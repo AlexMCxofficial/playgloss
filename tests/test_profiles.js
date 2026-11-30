@@ -29,18 +29,21 @@ assert.equal(Profile.sanitize({ avatar: avatar + "a".repeat(1400), banner: "data
 assert.equal(Profile.sanitize({ banner, shape: "roundish" }).shape, "circle");
 
 const terms = ["ไม่อนุญาต", "réservé", "[test]", "Straße", "τέλος", "  不可以  ", " ＲÉSERVÉ "];
+const nameFilterOptions = { symbolSwaps: true, ignoreSeparators: true };
 const names = Filter.forTerms(terms);
 for (const value of ["ทีมไม่อนุญาต", "RÉSERVÉ 7", "[test]x", "STRASSE", "ΤΈΛΟΣ", "不可以123", "s t f u"]) assert(names.bad(value), value);
 for (const value of ["reserve", "test", "ทีมสีฟ้า", "テスト"]) assert(!names.bad(value), value);
 assert.equal(Filter.custom(terms).length, 6);
-const config = { ...PGQuiz.defaults(24), nameFilters: terms, rules: {
+const config = { ...PGQuiz.defaults(24), nameFilters: terms.concat("Frick"), nameFilterOptions, rules: {
   extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights()
 } };
-assert.deepEqual(PGQuiz.readFile(PGQuiz.file("quiz-config", config), "quiz-config", 24).nameFilters, Filter.custom(terms));
+const importedConfig = PGQuiz.readFile(PGQuiz.file("quiz-config", config), "quiz-config", 24);
+assert.deepEqual(importedConfig.nameFilters, Filter.custom(terms.concat("Frick")));
+assert.deepEqual(importedConfig.nameFilterOptions, Filter.options(nameFilterOptions));
 
 {
   const key = Proto.newKey(), guests = new Map(), requests = [];
-  const host = new Session.Host({ K: key, Proto, Filter: names, profiles: Profile, profile: art,
+  const host = new Session.Host({ K: key, Proto, Filter: Filter.forTerms(importedConfig.nameFilters, importedConfig.nameFilterOptions), profiles: Profile, profile: art,
     send(id, text) { assert(text.length <= 20000); guests.get(id).guest.receive(text); },
     onEvent(e) { if (e.t === "request") requests.push(e); },
     onAction() {}, drop() {}, rnd: () => nacl.randomBytes(12)
@@ -58,6 +61,7 @@ assert.deepEqual(PGQuiz.readFile(PGQuiz.file("quiz-config", config), "quiz-confi
   }
   const blocked = join("bad", "ไม่อนุญาต");
   assert.equal(blocked.guest.state, "refused");
+  assert.equal(join("bad2", "F.R1ck").guest.state, "refused");
   assert.equal(requests.length, 0);
   const ok = join("guest", "Mina");
   assert.deepEqual(requests[0].profile, art);
@@ -96,6 +100,7 @@ assert.deepEqual(PGQuiz.readFile(PGQuiz.file("quiz-config", config), "quiz-confi
     return { id: hello.id, read: () => out.get(hello.id).splice(0).map(text => channel.recv(text)) };
   }
   assert.match(join("ＲÉSERVÉ").read()[0].why, /suitable name/);
+  assert.match(join("F.R1ck").read()[0].why, /suitable name/);
   // Fill the room with differently named players whose preview shows in the roster.
   for (let i = 1; i < 128; i++) {
     const name = "Player " + i;
