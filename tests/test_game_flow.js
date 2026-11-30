@@ -51,7 +51,7 @@ function makePage(html) {
   while ((m = re.exec(html))) { const e = mk(m[1]); e.hidden = /\bhidden\b/.test(m[2] + m[4]); e.disabled = /\bdisabled\b/.test(m[2] + m[4]); e.parent = mk("div"); byId[m[3]] = e; }
   ["game", "players", "board"].forEach((t) => { const b = mk("button"); b.dataset.tab = t; byId.mtabs.appendChild(b); });
   const createTextNode = (text) => { const node = mk("#text"); node.textContent = text; return node; };
-  return { byId, mk, doc: { getElementById: (id) => byId[id] || null, createElement: mk, createTextNode, body: mk("body"), hidden: false, addEventListener() {} } };
+  return { byId, mk, doc: { getElementById: (id) => byId[id] || null, createElement: mk, createTextNode, body: mk("body"), hidden: false, addEventListener() {}, querySelectorAll() { return []; } } };
 }
 // every button below an element (or the whole page) whose text matches
 function buttons(el, out) { out = out || []; if (el.tagName === "button") out.push(el); el.children.forEach((c) => buttons(c, out)); return out; }
@@ -103,7 +103,7 @@ function sandbox(htmlFile, extra) {
 (async function main() {
   let count = 0; const test = async (name, fn) => { await fn(); count++; console.log("ok  " + name); };
   const relay = newRelay();
-  const SHARED = ["js/audio.js", "js/vendor/nacl-fast.min.js", "js/core/wheel.js", "js/core/game.js", "js/core/filter.js"];
+  const SHARED = ["js/audio.js", "js/vendor/nacl-fast.min.js", "js/core/wheel.js", "js/core/game.js", "js/core/filter.js", "js/profile.js"];
 
   /* the host page (the app) */
   const tauri = {
@@ -154,8 +154,25 @@ function sandbox(htmlFile, extra) {
     const dialog = page.byId["hidden-rate-dialog"], cancel = page.byId["hidden-rate-cancel"];
     const proceed = page.byId["hidden-rate-proceed"], message = page.byId["hidden-rate-message"];
     const slider = () => find(setup, (node) => node.id === "egg-multiplier-slider");
+    const filters = () => find(setup, (node) => node.id === "custom-name-filters");
     assert.equal(btn(setup, "?"), undefined);
-    press("Solo"); press("Custom rules: Off"); press("Advanced"); press("?");
+    assert.equal(filters(), undefined);
+    D.ctx.PGAdvanced.setEnabled(false);
+    press("Solo"); press("Custom rules: Off");
+    assert(filters());
+    filters().value = "ไม่อนุญาต";
+    filters().oninput();
+    press("Teams");
+    const name = find(setup, (node) => node.tagName === "input" && node.attrs["aria-label"] === "Name");
+    name.value = "ไม่อนุญาต";
+    name.oninput();
+    click(page, page.byId.start);
+    assert(page.byId.warn.open);
+    click(page, page.byId["warn-ok"]);
+    name.value = "Mina";
+    name.oninput();
+    D.ctx.PGAdvanced.setEnabled(true);
+    press("Solo"); press("Advanced"); press("?");
     assert(dialog.open);
     assert.match(message.textContent, /^ᓵ𝙹リ/);
     assert.equal(cancel.textContent, "ᓵᔑリᓵᒷꖎ");
@@ -179,15 +196,21 @@ function sandbox(htmlFile, extra) {
     assert.equal(D.ctx.PGAdvanced.hiddenUnlocked(), true);
     D.ctx.PGAdvanced.setHiddenRate(true);
     for (const mode of ["Solo", "1 vs 1", "2 vs 2"]) {
-      press(mode); press("Advanced");
+      press(mode); press("General");
+      assert.equal(filters().value, "ไม่อนุญาต");
+      press("Advanced");
       assert.equal(slider().value, 1);
       assert.equal(slider().min, 1);
       assert.equal(slider().max, 1000);
       press("?"); click(page, cancel);
     }
-    press("Online"); press("Host a game"); press("Advanced");
+    press("Online"); press("Host a game"); press("General");
+    assert.equal(filters().value, "ไม่อนุญาต");
+    press("Advanced");
     assert(slider());
-    press("Kahoot-like");
+    press("Kahoot-like"); press("General");
+    assert.equal(filters().value, "ไม่อนุญาต");
+    press("Advanced");
     assert(slider());
     D.ctx.PGAdvanced.set({ eggMultiplier: 25 });
     press("?"); click(page, cancel);
