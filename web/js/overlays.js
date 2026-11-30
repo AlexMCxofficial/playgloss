@@ -109,12 +109,14 @@ var Overlays = (function () {
 
   // Generic ask dialog. Questions wait their turn, so a second one never tries to open over the first.
   var askQueue = Promise.resolve();
-  function ask(text, btns) {
+  function ask(text, btns, preview) {
     var p = askQueue.then(function () {
       return new Promise(function (res) {
         var d = $("dlg"), box = $("dlg-btns"); $("dlg-text").textContent = text; box.textContent = "";
+        $("dlg-preview").replaceChildren();
+        if (preview) $("dlg-preview").appendChild(preview);
         d.oncancel = function (e) { e.preventDefault(); };
-        btns.forEach(function (b, k) { var e = h("button", "small", b); e.onclick = function () { d.close(); res(k); }; box.appendChild(e); });
+        btns.forEach(function (b, k) { var e = h("button", "small", b); e.onclick = function () { $("dlg-preview").replaceChildren(); d.close(); res(k); }; box.appendChild(e); });
         d.showModal();
       });
     });

@@ -8,7 +8,7 @@
   var room, listener, refreshTimer, clockStop, relay, opening = false, stopping = false;
   var queues = new Map(), closing = new Set(), qrModule, joinUrl;
   var wheel, wheelBox, rotation = 0;
-  var lobby, lobbyList, lobbyButton, lobbyStatus, game, gameStatus, questionTarget, actions;
+  var lobby, lobbyList, lobbyButton, lobbyStatus, game, gameStatus, questionTarget, actions, artList;
   var lastPhase, lastRound;
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -95,19 +95,58 @@
     var table = el("ul", "quiz-player-list");
     players.forEach(function (p) {
       var row = el("li");
-      row.append(el("span", "", p.name + (p.away ? " (away)" : "")), button("Remove", function () {
+      var controls = el("div", "row"), toggle = artworkButton(p);
+      if (toggle) controls.append(toggle);
+      controls.append(button("Remove", function () {
         ask("Remove " + p.name + " from this room?", "Remove player", function () { room.remove(p); });
       }));
+      var art = room.art(p.name);
+      PGProfile.decorate(row, art);
+      row.append(PGProfile.identity(el("span", "", p.name + (p.away ? " (away)" : "")), art), controls);
       table.append(row);
     });
     room.pending.forEach(function (p, id) {
       var row = el("li"), actions = el("div", "row");
       actions.append(button("Approve", function () { room.approve(id); }), button("Decline", function () { room.refuse(id); }));
-      row.append(el("span", "", p.name + " (waiting for approval)"), actions);
+      if (p.profile) actions.append(button("Approve without artwork", function () { room.approve(id, true); }));
+      PGProfile.decorate(row, p.profile);
+      row.append(PGProfile.identity(el("span", "", p.name + " (waiting for approval)"), p.profile), actions);
       table.append(row);
     });
     lobbyList.replaceChildren(table);
     if (!players.length && !room.pending.size) lobbyList.append(el("p", "note", "Waiting for players to join."));
+  }
+
+  function artworkButton(player) {
+    if (!player.profile) return null;
+    var toggle = button(player.artHidden ? "Show artwork" : "Hide artwork", function () {
+      room.hideArt(player, !player.artHidden);
+      if (room.phase !== "lobby") {
+        drawArtControls();
+        if (room.phase === "leaderboard" || room.phase === "podium") drawRankings();
+      }
+    });
+    toggle.setAttribute("aria-label", toggle.textContent + " for " + player.name);
+    return toggle;
+  }
+
+  function drawArtControls() {
+    artList.replaceChildren();
+    room.players.forEach(function (p) {
+      var toggle = artworkButton(p);
+      if (!toggle) return;
+      var row = el("li"), art = room.art(p.name);
+      PGProfile.decorate(row, art);
+      row.append(PGProfile.identity(el("span", "", p.name), art), toggle);
+      artList.append(row);
+    });
+  }
+
+  function drawRankings() {
+    var art = room.art.bind(room);
+    questionTarget.replaceChildren(room.phase === "podium"
+      ? QuizView.podium(room.leaders.rows.slice(0, 3), art)
+      : QuizView.leaderboard(room.leaders.rows, room.leaders.highest, art));
   }
 
   function buildWheel(levels) {
@@ -150,7 +189,12 @@
       game.append(wheelBox);
     }
     game.append(gameStatus, questionTarget, actions);
-    body.append(game);
+    var manage = el("details", "quiz-panel profile-moderation");
+    artList = el("ul", "quiz-player-list");
+    manage.append(el("summary", "", "Manage player artwork"), artList);
+    drawArtControls();
+    manage.hidden = !artList.children.length;
+    body.append(game, manage);
   }
 
   function render() {
@@ -199,10 +243,10 @@
         questionTarget.append(el("h2", "", phase === "preview" ? "Players are previewing their questions" : "Players are answering"));
       }
     } else if (phase === "leaderboard") {
-      questionTarget.append(QuizView.leaderboard(room.leaders.rows, room.leaders.highest));
+      drawRankings();
     } else if (phase === "podium") {
       PGAudio.play("game_end");
-      questionTarget.append(QuizView.podium(room.leaders.rows.slice(0, 3)));
+      drawRankings();
     } else if (phase === "ready") {
       questionTarget.append(el("p", "note", "All players answer on their own devices."));
     } else if (phase === "finished") {
@@ -264,7 +308,7 @@
       if (!rules) throw new Error("Your wheel settings could not be loaded. Set up the room again.");
       if (!settings.tiers && !settings.questions.length) throw new Error("The question set is empty.");
       var levels = Wheel.getSlices(rules.levelColors).slice(0, 8);
-      room = new QuizRoom({ settings: settings, rules: rules, levels: levels, words: Words, eggRules: PGAdvanced.forEgg(),
+      room = new QuizRoom({ settings: settings, rules: rules, profiles: PGProfile, levels: levels, words: Words, eggRules: PGAdvanced.forEgg(),
         seconds: function (level) { return Game.seconds({ custom: { time: rules.time } }, level); },
         spinMs: reduce ? 350 : 2100, change: render, send: send, drop: drop });
       var qr = import("./lean-qr.js").then(function (module) { qrModule = module; }).catch(function () {});

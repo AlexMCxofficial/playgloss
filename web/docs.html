@@ -164,9 +164,9 @@
 
 <section data-doc="game-modes/custom" data-group="Game Modes" data-title="Custom">
 <h2>Custom</h2>
-<p>The Play page has a <strong>Custom</strong> tab, left of Online. Custom is played by two teams of two, like 2 vs 2, and it works on phones and iPads. Its settings are in tabs:</p>
+<p>Turn on <strong>Custom rules</strong> in Solo, 1 vs 1, 2 vs 2, or the online host setup. Its settings are in tabs:</p>
 <ul>
-<li><strong>General:</strong> Default or Extreme, and Infinite on or off.</li>
+<li><strong>General:</strong> Default or Extreme, Infinite on or off where available, and <strong>Custom Name Filters</strong>. Put one word or phrase per line in any language. The name filter checks for each phrase anywhere in a name, regardless of case. These filters apply alongside the built-in filter in local games and both online layouts. They are available with Advanced Mode on or off and are included in configuration exports.</li>
 <li><strong>Time:</strong> the time to answer for each level. Very Easy gives the most time, Impossible the least.</li>
 <li><strong>Colors:</strong> the color of each level on the wheel.</li>
 <li><strong>Teams:</strong> team names.</li>
@@ -218,6 +218,23 @@
 <p>Choose Image, then pick a picture. The Image button stays highlighted while you choose, and your earlier background stays in place until the picture is ready.</p>
 <h3>Documentation navigation</h3>
 <p>Under <strong>Documentation</strong> you choose whether the navigation sits on the <strong>Left</strong> or the <strong>Right</strong>. On large screens (1024 pixels wide and up) it is a sidebar, and the sidebar icon at the top right of the Documentation page switches it on or off. On tablets and phones the navigation is a drawer that opens with the <strong>Contents</strong> button. The Left/Right choice is greyed out on phones, where the drawer is always on the left.</p>
+</section>
+
+<section data-doc="settings/profile" data-group="Settings" data-title="Profile">
+<h2>Profile</h2>
+<p>Open <strong>Settings → Profile</strong> to import JPG, PNG or SVG artwork. Choose a shape and size before importing.</p>
+<div class="tablewrap">
+<table>
+<thead><tr><th>Artwork</th><th>Shape</th><th>Sizes in pixels</th></tr></thead>
+<tbody>
+<tr><td>Profile picture</td><td>Circle (default) or square</td><td>128 × 128, 256 × 256, 512 × 512</td></tr>
+<tr><td>Banner</td><td>2:1 rectangle</td><td>512 × 256, 1024 × 512, 2048 × 1024</td></tr>
+</tbody>
+</table>
+</div>
+<p>Set the position and zoom when cropping a circle or banner. Square imports are centered automatically. <strong>Export PNG</strong> saves the selected size. A circle exports as a square image and is masked to a circle on cards. Export your current art before importing a replacement if you want to keep it.</p>
+<p>Your full-size files stay on your device. A room receives smaller previews. Traditional cards place the profile picture beside the name, score and power-ups, with the banner behind them. Kahoot-like rooms use artwork in the lobby, leaderboard, and podium.</p>
+<p>Devices joining from the PlayGloss app can use the saved profile. When joining from a browser invite, expand <strong>Profile artwork</strong> and import the images there.</p>
 </section>
 
 <section data-doc="settings/modes" data-group="Settings" data-title="Modes">
@@ -308,7 +325,8 @@
 <li>Game messages are encrypted with the secret in the link. The host&apos;s server and the join client only pass them along and never read them.</li>
 <li>The camera is used only after you press the scan button and only while the preview is open. Nothing is saved or sent.</li>
 <li><strong>Paste link</strong> reads your clipboard only when you press it, once, and keeps nothing.</li>
-<li>The host&apos;s rules (mode, Infinite and Custom settings) are sent to guests so everybody plays by the same rules. They contain nothing about you.</li>
+<li>The host shares the game rules with guests and applies any Custom Name Filters when checking names.</li>
+<li>The host can approve a join request with the player&apos;s artwork hidden. In Traditional play, use <strong>Hide artwork</strong> in the lobby or on the player card. In Kahoot-like play, use it in the lobby or open <strong>Manage player artwork</strong> during the game. Hiding artwork updates the room for everyone.</li>
 </ul>
 </section>
 
@@ -387,9 +405,9 @@
 <h2>Privacy Policy</h2>
 <p><strong>PlayGloss collects nothing.</strong></p>
 <ul>
-<li>No analytics, cookies, ads or trackers, and no accounts. The game makes no network requests while you play.</li>
-<li>The only things stored are your settings, kept on your own device and never sent anywhere: theme, color scheme, mode, fonts, background, documentation navigation, and the Advanced Mode settings.</li>
-<li>A picture, a configuration file or a word list you choose is read only on your device and is never uploaded.</li>
+<li>No analytics, cookies, ads, trackers, or accounts. Offline games make no network requests.</li>
+<li>Preferences and full-size profile artwork stay on your device. Profile previews are shared with the room over the local network. Received previews stay in session memory.</li>
+<li>Background images, configuration files, and word lists are read on your device.</li>
 <li>Scores, power-ups and answers exist only while the page is open.</li>
 <li>Online play stays on your own local network, and the camera and clipboard are used only when you press the matching button.</li>
 </ul>

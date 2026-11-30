@@ -161,7 +161,7 @@ var QuizView = (function () {
     return block;
   }
 
-  function leaderboard(rows, highest) {
+  function leaderboard(rows, highest, artwork) {
     var section = el("section", "quiz-leaders");
     section.append(el("h2", "", "Leaderboard"));
     var list = el("ol", "quiz-ranking");
@@ -172,7 +172,9 @@ var QuizView = (function () {
       move.setAttribute("aria-label", row.move > 0 ? "Moved up" : row.move < 0 ? "Moved down" : "Rank unchanged");
       var name = el("strong", "", row.name);
       if (row.streak >= 3) name.append(el("span", "quiz-fire", " 🔥 " + row.streak));
-      li.append(el("span", "", "#" + row.rank), move, name, el("span", "", row.score + " pts"));
+      var art = artwork && artwork(row.name);
+      PGProfile.decorate(li, art);
+      li.append(el("span", "", "#" + row.rank), move, PGProfile.identity(name, art), el("span", "", row.score + " pts"));
       list.append(li);
     });
     section.append(list);
@@ -180,7 +182,7 @@ var QuizView = (function () {
     return section;
   }
 
-  function podium(rows) {
+  function podium(rows, artwork) {
     var section = el("section");
     section.append(el("h2", "", "Final podium"));
     var podium = el("ol", "quiz-podium");
@@ -190,7 +192,9 @@ var QuizView = (function () {
       var place = el("li", "quiz-place");
       place.dataset.rank = rank;
       if (rank === 1) place.append(el("span", "quiz-crown", "♛"));
-      place.append(el("strong", "", row.name), el("span", "", row.score + " pts"), el("b", "", rank));
+      var art = artwork && artwork(row.name);
+      PGProfile.decorate(place, art);
+      place.append(PGProfile.identity(el("strong", "", row.name), art), el("span", "", row.score + " pts"), el("b", "", rank));
       podium.append(place);
     });
     section.append(podium);

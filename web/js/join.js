@@ -110,6 +110,7 @@
     }
   });
 
+  var artwork = [];
   var mySeat = -1, myToken = null, myName = "", phase = "lobby", g = null, sd = false, tab = "game";
   var busy = false, qNow = -1, qDone = false, qResultPlayed = false, qTimer = null, spinN = 0, rot = 0, dlgKind = null;
   var away = false, rules = Session.cleanRules(null), wheelKey = null; // rules: the mode the host chose, from the lobby message
@@ -157,6 +158,9 @@
       away = false;
       $("lobby-status").textContent = "Seated at seat " + (mySeat + 1);
       show("lobby");
+    } else if (e.t === "profiles") {
+      artwork = Array.isArray(e.art) ? e.art.slice(0, 4).map(PGProfile.sanitize) : [];
+      if (g && phase === "game") paint();
     } else if (e.t === "lobby") {
       phase = e.phase;
       if (typeof e.you === "number") mySeat = e.you;
@@ -185,11 +189,12 @@
   // Join with name
   $("join-go").onclick = function () {
     var name = $("join-name").value;
-    if (!name.trim()) return;
+    if (!name.trim() || $("join-go").disabled) return;
     myName = name;
     $("join-go").disabled = true;
     $("join-status").textContent = "Connecting...";
-    guest.join(name, resumeToken);
+    artwork = [];
+    PGProfile.load().then(function (p) { guest.join(name, resumeToken, p.shared); });
   };
 
   // Lobby rendering
@@ -201,7 +206,8 @@
     seats.forEach(function (s, i) {
       var p = h("div", "panel"), taken = !!s.taken && you !== i; // the host sends name, open, taken and mine
       p.appendChild(h("h3", "", "Seat " + (i + 1) + (s.open ? " (open)" : "")));
-      p.appendChild(h("p", "", "Name: " + s.name));
+      PGProfile.decorate(p, artwork[i]);
+      p.appendChild(PGProfile.identity(h("p", "", "Name: " + s.name), artwork[i]));
       if (s.open && !taken) {
         var b = h("button", "small act", you === i ? "This is you" : "Take this seat");
         b.type = "button";
@@ -233,7 +239,7 @@
   // sending the same message twice does no harm. The host decides everything; this page only shows what it is
   // told and asks for things. Only the player whose turn it is gets the power-up choice and the question.
   function acts(pi) { return !!g && pi === mySeat && g.turn === pi && !busy && !sd && !g.over && !g.players[pi].out; }
-  function paint() { View.paint(g, Game, { tab: tab, sd: sd, acts: acts }); }
+  function paint() { View.paint(g, Game, { tab: tab, sd: sd, acts: acts, art: function (pi) { return artwork[pi]; } }); }
   function canSpin() { return !!g && mySeat >= 0 && g.turn === mySeat && !busy && !g.over && !g.players[mySeat].out; }
 
   function renderGame(x) {

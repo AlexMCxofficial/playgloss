@@ -5,6 +5,7 @@ var QuizRoom = (function () {
   function Room(o) {
     this.o = o;
     this.settings = o.settings;
+    this.nameFilter = Filter.forTerms(this.settings.nameFilters);
     this.key = Proto.newKey();
     this.peers = new Map();
     this.players = new Map();
@@ -78,7 +79,7 @@ var QuizRoom = (function () {
     }
     if (this.phase !== "lobby") return this.drop(peer, "The game has already started.");
     var name = typeof msg.name === "string" ? msg.name.trim().replace(/\s+/g, " ") : "";
-    if (!name || name.length > 16 || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(name) || Filter.bad(name)) {
+    if (!name || name.length > 16 || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(name) || this.nameFilter.bad(name)) {
       return this.drop(peer, "Enter a suitable name of 1–16 characters.");
     }
     if (this.players.size + this.pending.size >= this.settings.maxPlayers) return this.drop(peer, "The room is full.");
@@ -88,6 +89,7 @@ var QuizRoom = (function () {
       return this.drop(peer, "That player name is in use.");
     }
     peer.name = name;
+    peer.profile = this.o.profiles ? this.o.profiles.sanitize(msg.profile) : null;
     this.pending.set(peer.id, peer);
     if (this.settings.approve) {
       this.tell(peer, { t: "waiting" });
@@ -97,17 +99,20 @@ var QuizRoom = (function () {
 
   Room.prototype.connect = function (peer, player) {
     peer.player = player;
+    peer.artSent = new Map();
     player.peer = peer;
     player.away = false;
     this.tell(peer, { t: "joined", token: player.token, name: player.name });
     this.sendState(player);
   };
 
-  Room.prototype.approve = function (id) {
+  Room.prototype.approve = function (id, hideArt) {
     var peer = this.pending.get(id);
     if (!peer || this.phase !== "lobby") return;
     this.pending.delete(id);
-    var player = { id: id, name: peer.name, token: Proto.hexId(), score: 0, streak: 0, order: this.order++, away: false };
+    var player = { id: id, name: peer.name, token: Proto.hexId(), score: 0, streak: 0, order: this.order++, away: false,
+      profile: peer.profile, artHidden: !!hideArt };
+    peer.profile = null;
     this.players.set(id, player);
     this.tokens.set(player.token, player);
     this.connect(peer, player);
@@ -127,6 +132,39 @@ var QuizRoom = (function () {
     this.players.delete(player.id);
     if (player.peer) this.drop(player.peer, "You were removed from the room.");
     this.lobbyChanged();
+  };
+
+  Room.prototype.hideArt = function (player, hide) {
+    if (!this.players.has(player.id) || !player.profile) return;
+    player.artHidden = !!hide;
+    if (this.phase === "lobby") this.lobbyChanged();
+    else if (this.phase === "leaderboard" || this.phase === "podium") this.broadcast();
+  };
+
+  Room.prototype.art = function (name) {
+    for (var player of this.players.values()) {
+      if (player.name === name) return player.artHidden ? null : player.profile;
+    }
+    return null;
+  };
+
+  Room.prototype.sendArt = function (peer, names) {
+    var visible = new Map(), changes = [], removed = [];
+    this.players.forEach(function (p) { if (!p.artHidden && p.profile) visible.set(p.name, p.profile); });
+    if (this.phase === "lobby") peer.artSent.forEach(function (_, name) {
+      if (!visible.has(name)) { removed.push(name); peer.artSent.delete(name); }
+    });
+    names.forEach(function (name) {
+      var art = visible.get(name), old = peer.artSent.get(name);
+      if (art === old || !art && !old) return;
+      changes.push([name, art]);
+      if (art) peer.artSent.set(name, art);
+      else peer.artSent.delete(name);
+    });
+    if (removed.length) this.tell(peer, { t: "profiles", removed: removed });
+    // Four bounded previews fit the relay's existing message limit.
+    for (var i = 0; i < changes.length; i += 4) this.tell(peer, { t: "profiles", art: changes.slice(i, i + 4) });
+
   };
 
   Room.prototype.expire = function (peers) {
@@ -184,6 +222,8 @@ var QuizRoom = (function () {
     } else if (phase === "podium") {
       state.rows = this.leaders.rows.slice(0, 3);
     }
+    if (state.names) this.sendArt(player.peer, state.names);
+    else if (state.rows) this.sendArt(player.peer, state.rows.map(function (row) { return row.name; }));
     this.tell(player.peer, state);
   };
 

@@ -88,5 +88,36 @@ var Filter = (function () {
   function bad(name) {
     return check(normalize(name, true)) || check(normalize(name, false));
   }
-  return { bad:bad };
+  // Keep every script intact and treat host entries as literal substrings.
+  var MAX_TERMS = 100, MAX_TERM = 80, MAX_INPUT = MAX_TERMS * (MAX_TERM + 1);
+
+  function fold(value) {
+    return value.replace(/\p{Cf}/gu, "").normalize("NFKC").toLowerCase().replace(/ς/g, "σ").replace(/ß/g, "ss").replace(/\s+/g, " ").trim();
+  }
+
+  function custom(value) {
+    var terms = Array.isArray(value) ? value.slice(0, MAX_TERMS) : typeof value === "string"
+      ? value.slice(0, MAX_INPUT).split(/\r?\n/).slice(0, MAX_TERMS) : [];
+    var seen = new Set();
+    return terms.filter(function (term) {
+      if (typeof term !== "string" || term.length > MAX_TERM) return false;
+      var key = fold(term);
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).map(function (term) { return term.trim().replace(/\s+/g, " "); });
+  }
+
+  function forTerms(value) {
+    var terms = custom(value).map(fold);
+    return {
+      bad: function (name) {
+        if (bad(name)) return true;
+        var key = fold(String(name));
+        return terms.some(function (term) { return key.includes(term); });
+      }
+    };
+  }
+
+  return { bad:bad, custom:custom, forTerms:forTerms, MAX_TERMS:MAX_TERMS, MAX_TERM:MAX_TERM, MAX_INPUT:MAX_INPUT };
 })();

@@ -25,6 +25,10 @@
 <p id="quiz-status" class="note" role="status"></p>
 <form class="quiz-panel" id="quiz-join-form" hidden>
   <label class="quiz-field"><span>Player name</span><input id="quiz-name" type="text" maxlength="16" autocomplete="nickname" required></label>
+<details class="guest-audio">
+<summary>Profile artwork</summary>
+<div data-profile-editor="guest"></div>
+</details>
   <button class="spin" type="submit" id="quiz-join">Join game</button>
 </form>
 <div id="quiz-body"></div>
@@ -35,6 +39,7 @@
 <script src="js/online/link.js"></script>
 <script src="js/online/transport.js"></script>
 <script src="js/online/quiz.js"></script>
+<script src="js/profile.js"></script>
 <script src="js/online/quiz-view.js"></script>
 <script src="js/online/quiz-join.js"></script>
 </body>

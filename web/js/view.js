@@ -97,10 +97,16 @@ var View = (function () {
     var p = g.players[pi], on = !g.over && g.turn === pi, c = tint(g, h("div", "pcard" + (on ? " on" : "") + (p.out ? " out" : "")), p.team);
     // Infinite: the bar is this player's own hearts. Otherwise it is the whole side's progress toward the goal.
     c.appendChild(stripe(g, g.inf ? [pi] : g.teams[p.team].players));
-    c.appendChild(pname(p.name, p.fmt, p.out, p.dead));
-    c.appendChild(h("p", "score", fmt(p.score)));
-    if (g.inf) c.appendChild(hearts(p.hearts, maxHearts(g)));
-    c.appendChild(h("p", "inv", inv(p.inv)));
+    var art = o && o.art ? o.art(pi) : null;
+    var stats = art && art.avatar ? h("div") : c;
+    stats.appendChild(pname(p.name, p.fmt, p.out, p.dead));
+    stats.appendChild(h("p", "score", fmt(p.score)));
+    if (g.inf) stats.appendChild(hearts(p.hearts, maxHearts(g)));
+    stats.appendChild(h("p", "inv", inv(p.inv)));
+    if (art) {
+      PGProfile.decorate(c, art);
+      if (stats !== c) c.appendChild(PGProfile.identity(stats, art));
+    }
     if (btns) {
       var can = !!(o && o.acts && o.acts(pi)), r = h("div", "row"), d = h("button", "small", "Offer draw"), z = h("button", "small", "Resign");
       d.type = z.type = "button"; d.dataset.act = "draw"; z.dataset.act = "resign"; d.dataset.p = z.dataset.p = pi;
@@ -108,6 +114,8 @@ var View = (function () {
       d.disabled = !can || g.offered || !!(foe && foe.out); z.disabled = !can; // nobody is left to answer a draw offer
       r.appendChild(d); r.appendChild(z); c.appendChild(r);
     }
+    var moderation = o && o.moderate ? o.moderate(pi) : null;
+    if (moderation) c.appendChild(h("div", "row")).appendChild(moderation);
     return c;
   }
   function tbox(g, ti, Game) {
@@ -165,7 +173,10 @@ var View = (function () {
     mini.textContent = "";
     if (g.mode === "1v1") g.players.forEach(function (q, i) {
       var c = tint(g, h("span", "mchip" + (!g.over && g.turn === i ? " on" : "")), q.team);
-      c.appendChild(h("i", "dot")); c.appendChild(nm(q.name, q.fmt)); c.appendChild(h("span", "", " " + fmt(q.score)));
+      var art = o.art ? o.art(i) : null;
+      if (art) PGProfile.decorate(c, art);
+      c.appendChild((art && PGProfile.avatar(art)) || h("i", "dot"));
+      c.appendChild(nm(q.name, q.fmt)); c.appendChild(h("span", "", " " + fmt(q.score)));
       if (g.inf) c.appendChild(hearts(q.hearts, maxHearts(g)));
       mini.appendChild(c);
     });

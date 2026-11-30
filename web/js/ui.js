@@ -7,6 +7,7 @@
   var MODES = [["solo","Solo"],["1v1","1 vs 1"],["2v2","2 vs 2"]]; // Custom is a rules switch (cfg.customOn) on top of these
   var STYLES = [["b","Bold"],["i","Italic"],["u","Underline"]];
   var cfg = defaults(), g = null, sd = null, used = Overlays.used, busy = false, rot = 0, tm = null, tab = "game", pickers = [];
+  var localArt = null, deviceProfile = PGProfile.load();
   var quizSelected = false, quizCapacity = 0, quizSettings = null;
   var customTab = "general", wheelKey = null; // customTab: the open tab of the Custom setup. wheelKey: which colors the wheel is drawn with
   var gameWasOver = false;
@@ -60,6 +61,7 @@
   // (color is what the host puts on the guests' screens; it is only used when hosting).
   function customOf(c) {
     var k = Game.cleanCustom(c);
+    k.nameFilters = Filter.custom(c && c.nameFilters);
     k.extreme = !!(c && c.extreme); k.inf = !!(c && c.inf); k.color = c && c.color === "extreme" ? "extreme" : "default";
     return k;
   }
@@ -75,6 +77,7 @@
   }
   // The rules of a game on this device (a Custom game uses its own setup, the others use Settings).
   function localRun() { return cfg.customOn ? customRun() : settingsRun(); }
+  function nameFilter() { return cfg.customOn ? Filter.forTerms(cfg.custom.nameFilters) : Filter; }
   function okName(v, dflt) { v = clean(v); return v && !Filter.bad(v) ? v : dflt; }
   function apart(c) {
     if (CP.close(c.teams[0].color, c.teams[1].color)) c.teams[1].color = CP.close(c.teams[0].color, "#2f80ed") ? "#e03131" : "#2f80ed";
@@ -314,6 +317,7 @@
     // The configuration export and import: in the Advanced tab when Advanced Mode is on, at the end of General when it is off
     if (advMode) drawAdvancedTab(vs.advanced, online, quiz);
     else drawConfigBox(gen, false);
+    drawNameFilters(gen, quiz);
 
     // Teams: the sides of the chosen mode (one for Solo, two for 1 vs 1, two teams of two for 2 vs 2)
     var tm2 = vs.teams, panels = h("div", "panels");
@@ -324,6 +328,25 @@
     }
 
     show(names.some(function (t) { return t[0] === customTab; }) ? customTab : "general");
+  }
+
+  function drawNameFilters(parent, quiz) {
+    var box = h("section", "name-filters"), input = h("textarea", "xfer-text"), label = h("label", "setlabel", "Custom Name Filters");
+    input.id = "custom-name-filters"; label.htmlFor = input.id;
+    input.rows = 4; input.maxLength = Filter.MAX_INPUT; input.spellcheck = false;
+    input.value = cfg.custom.nameFilters.join("\n");
+    var note = h("p", "note", "Enter one word or phrase per line, in any language. Names containing a listed term are blocked, regardless of case.");
+    note.id = "name-filter-help"; input.setAttribute("aria-describedby", note.id);
+    var status = h("p", "note"); status.setAttribute("role", "status");
+    input.oninput = function () {
+      var lines = input.value.split("\n").map(function (line) { return line.trim(); }).filter(Boolean);
+      cfg.custom.nameFilters = Filter.custom(lines);
+      status.textContent = lines.length > Filter.MAX_TERMS || lines.some(function (line) { return line.trim().length > Filter.MAX_TERM; })
+        ? "Only the first " + Filter.MAX_TERMS + " lines are used. Entries over " + Filter.MAX_TERM + " characters are skipped." : "";
+      if (quiz) saveQuiz();
+      save();
+    };
+    box.append(label, input, note, status); parent.appendChild(box);
   }
 
   /* ---------- the Advanced tab (Advanced Mode on in Settings, and Custom rules on) ---------- */
@@ -348,6 +371,7 @@
   }
 
   function saveQuiz() {
+    quizSettings.nameFilters = cfg.custom.nameFilters;
     try { PGQuiz.save(quizSettings); }
     catch (err) { notice("Settings could not be saved in this window."); }
   }
@@ -450,8 +474,10 @@
     if (quiz) {
       var setup = h("div", "quiz-settings");
       parent.appendChild(setup);
+      quizSettings.nameFilters = cfg.custom.nameFilters;
       PGQuizSetup.draw(setup, quizSettings, quizCapacity, function (value, redraw) {
         quizSettings = value;
+        if (redraw) { cfg.custom.nameFilters = Filter.custom(value.nameFilters); save(); }
         probabilities.hidden = !value.tiers;
         saveQuiz();
         if (redraw) drawSetup();
@@ -628,7 +654,7 @@
   function configObject() {
     var c = cfg.custom, advOn = PGAdvanced.enabled();
     var o = { app: "PlayGloss", kind: advOn ? "advanced-custom-mode" : "custom-mode", version: 1,
-      custom: { extreme: !!c.extreme, inf: !!c.inf, hearts: c.hearts, targetScore: c.targetScore, time: c.time, levelColors: c.levelColors } };
+      custom: { extreme: !!c.extreme, inf: !!c.inf, hearts: c.hearts, targetScore: c.targetScore, time: c.time, levelColors: c.levelColors, nameFilters: c.nameFilters } };
     if (advOn) o.advanced = PGAdvanced.exportData();
     return o;
   }
@@ -652,7 +678,7 @@
       else skipped = true;
     }
     cfg.custom = customOf({ hearts: k.hearts, targetScore: k.targetScore, time: k.time, levelColors: k.levelColors,
-      extreme: d.custom.extreme === true, inf: d.custom.inf === true, color: cfg.custom.color });
+      extreme: d.custom.extreme === true, inf: d.custom.inf === true, color: cfg.custom.color, nameFilters: d.custom.nameFilters });
     return { ok: true, skipped: skipped };
   }
   function importConfig() {
@@ -772,6 +798,7 @@
       return notice("The probabilities in the Advanced tab must add up to 100%.");
     }
     try {
+      quizSettings.nameFilters = cfg.custom.nameFilters;
       PGQuiz.save(quizSettings);
       sessionStorage.setItem(PGQuiz.LAUNCH, "1");
       save();
@@ -896,7 +923,7 @@
     i.oninput = function () { set(i.value); save(); };
     i.onchange = function () {
       var v = clean(i.value);
-      if (v && Filter.bad(v)) { warn(); v = ok; } else if (v) ok = v;
+      if (v && nameFilter().bad(v)) { warn(); v = ok; } else if (v) ok = v;
       i.value = v || ok; set(i.value); save();
     };
     row.appendChild(i);
@@ -938,16 +965,24 @@
     return "";
   };
 
+  function blockedSetupNames() {
+    var filter = nameFilter(), solo = cfg.mode === "solo", two = cfg.mode === "2v2", teams = defaults().teams;
+    return cfg.teams.slice(0, solo ? 1 : 2).some(function (t, ti) {
+      return filter.bad(clean(t.name) || teams[ti].name) || (two && t.players.some(function (p, i) {
+        return filter.bad(clean(p) || teams[ti].players[i]);
+      }));
+    });
+  }
+
   /* ---------- start local game (non-hosting) ---------- */
   function start() {
-    var solo = cfg.mode === "solo", two = cfg.mode === "2v2" || cfg.mode === "custom", teams = [], bad = false, D = defaults();
+    var solo = cfg.mode === "solo", two = cfg.mode === "2v2" || cfg.mode === "custom", teams = [], D = defaults();
+    if (blockedSetupNames()) return warn();
     for (var ti = 0; ti < (solo ? 1 : 2); ti++) {
       var t = cfg.teams[ti], name = clean(t.name) || D.teams[ti].name;
       var players = two ? t.players.map(function (p, k) { return clean(p) || D.teams[ti].players[k]; }) : [name];
-      if (Filter.bad(name) || players.some(function (p) { return Filter.bad(p); })) bad = true;
       teams.push({ name:name, fmt:t.fmt, color:t.color, players:players, pfmt:two ? t.pfmt.slice() : [t.fmt] });
     }
-    if (bad) return warn();
     var problem = advProblem();
     if (problem) return notice(problem);
     var go = function (order) {
@@ -972,17 +1007,25 @@
   }
 
   /* ---------- HOSTING: start the LAN server ---------- */
-  function startHosting() {
+  async function startHosting() {
     if (stopping) { alert("Still stopping, please wait..."); return; }
+    if (host) return;
+    var profile = await deviceProfile;
+    if (host || stopping) return;
+    if (blockedSetupNames()) return warn();
     // Build seat config from current setup
     // Solo and 1v1 seats are named after the side (one player per side); 2v2 and Custom use the individual player names.
-    var seats = [];
-    if (cfg.mode === "solo") seats.push({ name: cfg.teams[0].name, open: false });
-    else if (cfg.mode === "1v1") cfg.teams.forEach(function (t) { seats.push({ name: t.name, open: false }); });
-    else cfg.teams.forEach(function (t) { t.players.forEach(function (n) { seats.push({ name: n, open: false }); }); });
-    // For 1v1 and 2v2, mark seats as "open for guest" if user wants (we'll add UI for this in lobby)
+    var seats = [], fallback = defaults().teams;
+    var teams = cfg.teams.map(function (t, i) {
+      return { name: clean(t.name) || fallback[i].name, fmt: t.fmt, color: t.color, pfmt: t.pfmt.slice(),
+        players: t.players.map(function (p, j) { return clean(p) || fallback[i].players[j]; }) };
+    });
+    teams.slice(0, cfg.mode === "solo" ? 1 : 2).forEach(function (t) {
+      (cfg.mode === "2v2" ? t.players : [t.name]).forEach(function (name) { seats.push({ name: name, open: false }); });
+    });
     var run = cfg.customOn ? customRun() : runOf();
-    hostCfg = { seats: seats, mode: cfg.mode, teams: cfg.teams, run: JSON.parse(JSON.stringify(run)) }; // a copy: the setup form can change later
+    hostCfg = { seats: seats, mode: cfg.mode, teams: teams, run: JSON.parse(JSON.stringify(run)),
+      profile: profile.shared, nameFilter: nameFilter() };
     conn = { type:"password", ssid:"", pass:"", show:false, username:"", loginpass:"" };
 
     // Load the QR module dynamically; the lobby waits for it so the code is drawn on the first try.
@@ -998,7 +1041,7 @@
         onGuestLeft: onGuestLeft,
         onGameStart: onGameStart,
         onAction: onGuestAction,
-        onResync: function () { broadcastSnap(); },
+        onResync: function () { if (g && !$("game").hidden) render(); else broadcastSnap(); },
         onStop: onHostStop
       },
       cfg: hostCfg,
@@ -1160,7 +1203,9 @@
       var ti = i < 2 ? 0 : 1, pi = i % 2;
       var label = hostCfg.mode === "solo" ? "You" : (hostCfg.mode === "1v1" ? "Player " + (i + 1) : "Team " + (ti + 1) + " - Player " + (pi + 1));
       p.appendChild(h("h3", "", label + (s.open ? " (open for guest)" : "")));
-      p.appendChild(h("p", "", "Name: " + s.name));
+      var art = hostArt(i);
+      PGProfile.decorate(p, art);
+      p.appendChild(PGProfile.identity(h("p", "", "Name: " + s.name), art));
 
       if (s.open) {
         if (taken) {
@@ -1189,7 +1234,12 @@
       var gp = h("section", "panel");
       gp.appendChild(h("h3", "", "Connected guests"));
       guests.forEach(function (id) {
-        var c = sess.conns[id], row = h("p", "", c.name + (c.seat >= 0 ? "" : " (no seat yet)") + (c.away ? " (away)" : "") + " ");
+        var c = sess.conns[id], row = h("div", "profile-guest-row");
+        var art = c.artHidden ? null : c.profile;
+        PGProfile.decorate(row, art);
+        row.appendChild(PGProfile.identity(h("span", "", c.name + (c.seat >= 0 ? "" : " (no seat yet)") + (c.away ? " (away)" : "")), art));
+        var toggle = artworkButton(c);
+        if (toggle) row.appendChild(toggle);
         var rb = h("button", "small act", "Remove"); rb.type = "button";
         rb.onclick = function () { try { removeGuest(id); } catch (e) { console.error("remove error:", e); } };
         row.appendChild(rb); gp.appendChild(row);
@@ -1206,6 +1256,21 @@
     $("stop-host").onclick = function () { try { stopHosting(); } catch (e) { console.error("stopHosting error:", e); } };
   }
 
+  function hostArt(seat) {
+    var sess = host.session;
+    if (sess.seats[seat] && !sess.seats[seat].open && seat === sess.localSeat()) return localArt;
+    return sess.art(seat);
+  }
+
+  function artworkButton(guest) {
+    if (!guest || !guest.profile) return null;
+    var b = h("button", "small", guest.artHidden ? "Show artwork" : "Hide artwork");
+    b.type = "button";
+    b.setAttribute("aria-label", b.textContent + " for " + guest.name);
+    b.onclick = function () { if (host && host.session) host.session.hideArt(guest.id, !guest.artHidden); };
+    return b;
+  }
+
   function removeGuest(id) {
     if (!host || !host.session) return;
     var sess = host.session, names = {};
@@ -1213,7 +1278,7 @@
     host.kick(id);
     // Put the seat's original name back now that its guest is gone.
     Object.keys(names).forEach(function (i) { if (sess.seats[i] && hostCfg.seats[i]) sess.seats[i].name = hostCfg.seats[i].name; });
-    renderLobby(sess.seats, sess.phase);
+    sess.lobby();
   }
 
   function setSeatControl(seatIndex, open) {
@@ -1236,11 +1301,19 @@
     renderLobby(seats, phase);
   }
 
-  function onGuestRequest(id, name) {
-    // Show approval dialog
-    Overlays.ask(name + " wants to join. Approve?", ["Approve", "Refuse"]).then(function (k) {
-      if (!host || !host.session) return; // hosting stopped while the question was open
-      if (k === 0) {
+  function onGuestRequest(id, name, art) {
+    if (!host || !host.session) return;
+    var session = host.session;
+    var preview = art ? h("div", "profile-guest-row") : null;
+    if (preview) {
+      PGProfile.decorate(preview, art);
+      preview.appendChild(PGProfile.identity(h("span", "", name), art));
+    }
+    var choices = art ? ["Approve", "Approve without artwork", "Refuse"] : ["Approve", "Refuse"];
+    Overlays.ask(name + " wants to join. Approve?", choices, preview).then(function (k) {
+      if (!host || host.session !== session) return; // hosting stopped while the question was open
+      if (choices[k] !== "Refuse") {
+        if (k === 1) session.hideArt(id, true);
         // Seat the guest in the first free open seat. If none is open yet, let them in anyway: they wait in the
         // lobby and can take a seat as soon as the host opens one.
         var seats = host.session.seats, seat = -1;
@@ -1378,7 +1451,10 @@
     $("mtabs").hidden = false; // render() only runs while the game is on screen
     build();
     var acts = function (pi) { return idle() && !g.over && !sd && g.turn === pi && !g.players[pi].out && !remote(pi); };
-    var shownTab = View.paint(g, Game, { tab: tab, sd: !!sd, acts: acts });
+    var sess = host && host.session;
+    var shownTab = View.paint(g, Game, { tab: tab, sd: !!sd, acts: acts,
+      art: function (pi) { return sess ? hostArt(pi) : pi === 0 ? localArt : null; },
+      moderate: sess ? function (pi) { return artworkButton(sess.conns[sess.guestOf(pi)]); } : null });
     tab = shownTab;
     $("spin").disabled = !idle() || g.over || remote(g.turn);
     $("new").hidden = !(g.over || g.mode === "solo");
@@ -1605,6 +1681,11 @@
     showSetup();
   } else if (g) { $("setup").hidden = true; $("game").hidden = false; if (skipped) say("Your turn was skipped because you left the page."); render(); }
   else showSetup();
+  deviceProfile.then(function (profile) {
+    localArt = profile.local;
+    if (g && !$("game").hidden) render();
+    else if (host && host.session) renderLobby(host.session.seats, host.session.phase);
+  });
   PGQuiz.deviceCapacity().then(function (value) {
     if (!value) return;
     quizCapacity = value;

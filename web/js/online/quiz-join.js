@@ -6,7 +6,7 @@
   var el = QuizView.el, status = $("quiz-status"), body = $("quiz-body"), title = $("quiz-title");
   var form = $("quiz-join-form"), input = $("quiz-name"), joinButton = $("quiz-join"), score = $("quiz-score");
   var hash = location.hash.slice(1), key, hello, channel, name, timeout, clockStop, lastState, token;
-  var lastPhase, lastRound;
+  var lastPhase, lastRound, profile, artwork = new Map();
   var host = new URLSearchParams(location.search).get("h");
 
   try { key = Proto.b64d(hash); } catch (err) {}
@@ -36,6 +36,7 @@
     channel = null;
     hello = null;
     lastState = null;
+    artwork.clear();
     lastPhase = lastRound = null;
     body.replaceChildren();
     status.textContent = message;
@@ -65,7 +66,7 @@
       if (!answer) return;
       if (!answer.ok) return disconnected(answer.why);
       channel = answer.chan;
-      send({ t: "join", name: name, token: token || null }).catch(function () {
+      send({ t: "join", name: name, token: token || null, profile: profile }).catch(function () {
         disconnected("Could not send your join request. Try again.");
       });
       return;
@@ -87,6 +88,15 @@
       token = msg.token;
       name = msg.name;
       try { sessionStorage.setItem(storage, JSON.stringify({ token: token, name: name })); } catch (err) {}
+    } else if (msg.t === "profiles") {
+      if (Array.isArray(msg.removed)) msg.removed.slice(0, 128).forEach(function (name) { artwork.delete(name); });
+      if (!Array.isArray(msg.art)) return;
+      msg.art.slice(0, 4).forEach(function (pair) {
+        if (!Array.isArray(pair) || typeof pair[0] !== "string" || pair[0].length > 16) return;
+        var art = PGProfile.sanitize(pair[1]);
+        if (!art) artwork.delete(pair[0]);
+        else if (artwork.has(pair[0]) || artwork.size < 128) artwork.set(pair[0], art);
+      });
     } else if (msg.t === "state") {
       lastState = msg;
       render(msg);
@@ -117,7 +127,14 @@
       title.textContent = "Waiting lobby";
       status.textContent = "You're in as " + name + ".";
       var lobby = el("section", "quiz-panel"), players = el("ul", "quiz-player-list");
-      state.names.forEach(function (n) { players.append(el("li", "", n)); });
+      var present = new Set(state.names);
+      artwork.forEach(function (_, key) { if (!present.has(key)) artwork.delete(key); });
+      state.names.forEach(function (n) {
+        var row = el("li"), art = artwork.get(n);
+        PGProfile.decorate(row, art);
+        row.append(PGProfile.identity(el("span", "", n), art));
+        players.append(row);
+      });
       lobby.append(el("h2", "", state.names.length + " joined"), players, QuizView.button("Leave room", leave));
       body.append(lobby);
       return;
@@ -158,18 +175,19 @@
       }
     } else if (phase === "leaderboard") {
       title.textContent = "Question " + state.round + " / " + state.total;
-      panel.append(QuizView.leaderboard(state.rows, state.highest));
+      panel.append(QuizView.leaderboard(state.rows, state.highest, artwork.get.bind(artwork)));
     } else if (phase === "podium" || phase === "finished") {
       title.textContent = "Game finished";
       status.textContent = name + ", you finished with " + state.score + " points.";
-      if (phase === "podium") panel.append(QuizView.podium(state.rows));
+      if (phase === "podium") panel.append(QuizView.podium(state.rows, artwork.get.bind(artwork)));
       else panel.append(el("h2", "", "All questions complete"));
       panel.append(QuizView.button("Leave room", leave));
     }
   }
 
-  form.onsubmit = function (e) {
+  form.onsubmit = async function (e) {
     e.preventDefault();
+    if (joinButton.disabled) return;
     var nextName = input.value.trim().replace(/\s+/g, " ");
     if (!nextName || nextName.length > 16 || Filter.bad(nextName)) {
       status.textContent = "Choose a different name (1–16 characters).";
@@ -177,9 +195,10 @@
     }
     if (token && name && name !== nextName) token = null;
     name = nextName;
+    joinButton.disabled = true;
+    profile = (await PGProfile.load()).shared;
     hello = Proto.guestHello(key, []);
     channel = null;
-    joinButton.disabled = true;
     form.hidden = true;
     status.textContent = "Connecting…";
     body.replaceChildren(QuizView.button("Cancel", leave));

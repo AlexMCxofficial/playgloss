@@ -148,6 +148,18 @@ var Session = (function () {
   Host.prototype.seatOf = function (id) { var c = this.conns[id]; return c && c.state === "ok" ? c.seat : -1; };
   Host.prototype.guestOf = function (seat) { var s = this.seats[seat]; return s && s.guest && this.conns[s.guest] ? s.guest : null; };
   Host.prototype.name = function (seat) { return this.seats[seat] ? this.seats[seat].name : ""; };
+  Host.prototype.localSeat = function () { return this.seats.findIndex(function (s) { return !s.open; }); };
+  Host.prototype.art = function (seat) {
+    var c = this.conns[this.guestOf(seat)];
+    if (c) return c.artHidden ? null : c.profile;
+    return seat === this.localSeat() ? this.o.profile || null : null;
+  };
+  Host.prototype.hideArt = function (id, hide) {
+    var c = this.conns[id];
+    if (!c || !c.profile) return;
+    c.artHidden = !!hide;
+    if (c.state === "ok") this.lobby();
+  };
 
   Host.prototype.tell = function (id, msg) {
     var c = this.conns[id];
@@ -161,10 +173,12 @@ var Session = (function () {
   Host.prototype.toAll = function (msg) { var me = this; Object.keys(this.conns).forEach(function (id) { me.tell(id, msg); }); };
 
   Host.prototype.lobby = function () {
-    var me = this;
+    var me = this, art = this.seats.map(function (_, i) { return me.art(i); });
+    var signature = art.some(Boolean) ? JSON.stringify(art) : "";
     Object.keys(this.conns).forEach(function (id) {
       var c = me.conns[id];
       if (c.state !== "ok") return;
+      if (signature !== (c.sentArt || "") && me.tell(id, { t:"profiles", art:art })) c.sentArt = signature;
       me.tell(id, { t:"lobby", phase:me.phase, you:c.seat, rules:me.rules, seats:me.seats.map(function (s, i) {
         return { name:s.name, open:s.open, taken:!!(s.guest && me.conns[s.guest]), mine:c.seat === i };
       }) });
@@ -190,11 +204,20 @@ var Session = (function () {
       var hello = o.Proto.hostReadHello(o.K, text);
       if (!hello) { o.drop(id); return; }
       var info = hello.names && typeof hello.names === "object" ? hello.names : {}, name = cleanName(info.name);
-      c = this.conns[id] = { id:id, hello:hello, name:name, state:"pending", chan:null, seat:-1, strikes:0, hits:[] };
+      var profile = o.profiles ? o.profiles.sanitize(info.profile) : null;
+      c = this.conns[id] = { id:id, hello:hello, name:name, profile:profile, artHidden:false,
+        state:"pending", chan:null, seat:-1, strikes:0, hits:[] };
       if (!name || o.Filter.bad(name)) { this.refuse(id, "That name is not allowed. Please choose a different one."); return; }
       var back = typeof info.resume === "string" ? this.seatByToken(info.resume) : -1;
-      if (back >= 0) { this.approve(id, back); return; } // a phone that went to sleep comes back to its own seat
-      o.onEvent({ t:"request", id:id, name:name });
+      if (back >= 0) {
+        var previous = this.conns[this.guestOf(back)];
+        if (previous) { c.profile = previous.profile; c.artHidden = previous.artHidden; }
+        this.approve(id, back);
+        return;
+      }
+      var request = { t:"request", id:id, name:name };
+      if (profile) request.profile = profile;
+      o.onEvent(request);
       return;
     }
     if (c.state !== "ok") { this.strike(c); return; } // someone who is not approved may not talk
@@ -213,14 +236,14 @@ var Session = (function () {
     var c = this.conns[id];
     if (!c || c.state !== "pending") return false;
     var r = this.o.Proto.hostAccept(this.o.K, c.hello);
+    c.hello = null;
     c.chan = r.chan; c.state = "ok"; this.o.send(id, r.text);
     if (seat >= 0 && this.seats[seat]) {
-      var old = this.seats[seat].guest;
+      var s = this.seats[seat], old = s.guest, token = s.token;
       if (old && old !== id) this.kick(old, "This seat was taken over");
-      var s = this.seats[seat];
       s.guest = id; c.seat = seat;
       if (c.name) s.name = c.name;
-      s.token = s.token || this.o.Proto.b64e(this.o.rnd());
+      s.token = token || this.o.Proto.b64e(this.o.rnd());
       this.tell(id, { t:"seated", seat:seat, token:s.token });
     }
     this.lobby();
@@ -241,7 +264,9 @@ var Session = (function () {
     this.lobby(); this.o.onEvent({ t:"left", id:id });
   };
   Host.prototype.release = function (id) {
-    this.seats.forEach(function (s) { if (s.guest === id) s.guest = null; });
+    this.seats.forEach(function (s) {
+      if (s.guest === id) { s.guest = null; s.token = null; }
+    });
   };
   // Free everything (the host stopped hosting).
   Host.prototype.closeAll = function () {
@@ -251,14 +276,14 @@ var Session = (function () {
   };
 
   Host.prototype.dispatch = function (c, m) {
-    var o = this.o, me = this;
+    var o = this.o;
     if (m.t === "take") {
       var seat = m.seat, s = this.seats[seat], nm = cleanName(m.name);
       if (this.phase !== "lobby") return this.tell(c.id, { t:"err", why:"The game has started." });
       if (typeof seat !== "number" || seat !== Math.floor(seat) || !s || !s.open) return this.strike(c);
       if (s.guest && s.guest !== c.id && this.conns[s.guest]) return this.tell(c.id, { t:"err", why:"That seat is taken." });
       if (nm && o.Filter.bad(nm)) return this.tell(c.id, { t:"err", why:"That name is not allowed. Please choose a different one." });
-      this.release(c.id);
+      if (c.seat !== seat) this.release(c.id);
       s.guest = c.id; c.seat = seat; if (nm) s.name = nm;
       s.token = s.token || o.Proto.b64e(o.rnd());
       this.tell(c.id, { t:"seated", seat:seat, token:s.token });
@@ -281,8 +306,8 @@ var Session = (function () {
   // o: { Proto, Filter, K, send(text), onEvent(e) }
   function Guest(o) { this.o = o; this.state = "new"; this.chan = null; this.hello = null; this.seat = -1; this.token = null; }
   // Ask to join. resume is the token from an earlier visit (or null).
-  Guest.prototype.join = function (name, resume) {
-    this.hello = this.o.Proto.guestHello(this.o.K, { name:cleanName(name), resume:resume || null });
+  Guest.prototype.join = function (name, resume, profile) {
+    this.hello = this.o.Proto.guestHello(this.o.K, { name:cleanName(name), resume:resume || null, profile:profile || undefined });
     this.state = "waiting";
     if (this.o.sendConnect) {
       this.o.sendConnect(this.hello.text, this.hello.id);

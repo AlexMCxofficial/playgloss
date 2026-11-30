@@ -99,7 +99,7 @@ The three red hearts used for Infinite mode come from the image supplied by the 
 
 ## Original work
 
-The wheel, rules, interface, name filter, color picker, settings and Easter egg are original to PlayGloss (MIT, AlexMC). The app icon and logo were supplied by AlexMC.
+The wheel, rules, interface, name filters, color picker, profile editor, settings and Easter egg are original to PlayGloss (MIT, AlexMC). The app icon and logo were supplied by AlexMC. Players supply their own profile artwork.
 
 ## Made with AI assistance
 

@@ -49,7 +49,9 @@ var Host = (function () {
       me.K = me.o.K || Proto.newKey();
       me.session = new Session.Host({
         Proto: Proto,
-        Filter: Filter,
+        Filter: me.o.cfg.nameFilter,
+        profiles: PGProfile,
+        profile: me.o.cfg.profile,
         K: me.K,
         send: function (id, text) { me.queue(id, "lan_send", { id: id, data: text }); },
         // lan_close empties the guest's outbox, so wait a little: the refusal or kick notice must be collected first.
@@ -116,7 +118,7 @@ var Host = (function () {
   Host.prototype.onSessionEvent = function (e) {
     var me = this;
     if (e.t === "request") {
-      me.o.ui.onGuestRequest(e.id, e.name);
+      me.o.ui.onGuestRequest(e.id, e.name, e.profile);
     } else if (e.t === "left") {
       me.o.ui.onGuestLeft(e.id);
     } else if (e.t === "lobby") {
