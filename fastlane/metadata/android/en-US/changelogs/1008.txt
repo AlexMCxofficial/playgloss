@@ -1,1 +1,3 @@
 Add a profile picture and banner in Settings → Profile. Import JPG, PNG or SVG, crop artwork and export PNGs. LAN rooms display previews, and hosts can hide player artwork. Add multilingual name filters under Custom rules → General.
+
+Export profile pictures and banners as PNG, JPG or SVG. Import and export Custom Name Filters as TXT, Markdown, ODT, CSV or ODS. Combine case, symbol, separator, repeated-letter and accent matching options. Custom word lists now support ODS alongside CSV.
