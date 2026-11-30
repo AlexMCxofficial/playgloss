@@ -641,3 +641,11 @@ main.docs-content{flex:1 1 0;min-width:0;max-width:46rem;margin:0;padding:1rem 0
 .profile-moderation summary{cursor:pointer}
 .profile-moderation ul{max-height:18rem;overflow-y:auto}
 .mchip .profile-avatar{width:1.35rem;height:1.35rem}
+.profile-export{display:inline-flex;align-items:stretch;min-width:0}
+.profile-export button{border-start-end-radius:0;border-end-end-radius:0}
+.profile-export select,.xfer-format select{border:1px solid var(--border);background:var(--surface);color:var(--fg);font:inherit;padding:.35rem .6rem}
+.profile-export select{border-inline-start:0;border-start-end-radius:.65rem;border-end-end-radius:.65rem}
+.xfer-format{display:grid;gap:.25rem;margin:.45rem 0}
+.xfer-format select{border-radius:.45rem;width:100%}
+.name-filter-options{display:grid;gap:.25rem;margin:.75rem 0;padding:.45rem .65rem;border:1px solid var(--border);border-radius:.65rem}
+.name-filter-options .xfer-check{margin:0;justify-content:flex-start}

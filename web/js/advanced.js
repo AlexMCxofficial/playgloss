@@ -194,52 +194,36 @@ var PGAdvanced = (function () {
     return set(p);
   }
 
-  /* ---------- word list (CSV) ---------- */
-  // Spreadsheets run text that starts with = + - or @ as a formula, so the file marks those cells with a leading '.
-  function csvCell(s) {
-    s = String(s);
-    if (/^[=+\-@]/.test(s)) s = "'" + s;
-    return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  /* ---------- word list ---------- */
+  function wordlistRows() {
+    return [WORDLIST_FORMAT.split(",")].concat(st.customQuestions.map(function (q) {
+      return [q.word, q.meaning, q.wrong[0] || "", q.wrong[1] || "", q.wrong[2] || "", String(q.choices)];
+    }));
   }
+
+  function tableCodec() {
+    return typeof module !== "undefined" && module.exports ? require("./table") : PGTable;
+  }
+
   function exportWordlist() {
-    var lines = [WORDLIST_FORMAT];
-    st.customQuestions.forEach(function (q) {
-      lines.push([q.word, q.meaning, q.wrong[0] || "", q.wrong[1] || "", q.wrong[2] || "", String(q.choices)].map(csvCell).join(","));
-    });
-    return lines.join("\r\n") + "\r\n";
+    return tableCodec().csv(wordlistRows());
   }
-  // The whole text at once (a quoted cell may hold a line break). Returns rows of cells.
-  function parseCsv(text) {
-    var rows = [], row = [], cur = "", q = false;
-    for (var i = 0; i < text.length; i++) {
-      var c = text[i];
-      if (q) {
-        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
-        else cur += c;
-      } else if (c === '"') q = true;
-      else if (c === ",") { row.push(cur); cur = ""; }
-      else if (c === "\n" || c === "\r") {
-        if (c === "\r" && text[i + 1] === "\n") i++;
-        row.push(cur); cur = "";
-        if (row.length > 1 || row[0] !== "") rows.push(row);
-        row = [];
-      } else cur += c;
-    }
-    row.push(cur);
-    if (row.length > 1 || row[0] !== "") rows.push(row);
-    return rows;
-  }
-  // Replaces the player's questions with the ones in the text. Nothing changes if any line is wrong.
+
   function importWordlist(text) {
-    text = String(text == null ? "" : text);
-    if (text.length > MAX_FILE) return { ok: false, error: "The file is too big." };
-    var rows = parseCsv(text.replace(/^\uFEFF/, ""));
+    if (String(text).length > MAX_FILE) return { ok: false, error: "The file is too big." };
+    try { return importWordlistRows(tableCodec().readCsv(text)); }
+    catch (err) { return { ok: false, error: err.message }; }
+  }
+
+  // Replaces the questions after every row has been validated.
+  function importWordlistRows(rows) {
     if (rows.length < 2) return { ok: false, error: "The file is empty or only has the header line. Expected: " + WORDLIST_FORMAT };
+    if (rows.length > MAX_QUESTIONS + 1) return { ok: false, error: "At most " + MAX_QUESTIONS + " questions are allowed." };
     var head = rows[0].map(function (x) { return x.trim().toLowerCase(); });
     if (head[0] !== "word" || head[1] !== "meaning") return { ok: false, error: "The first line must be: " + WORDLIST_FORMAT };
     var list = [];
     for (var i = 1; i < rows.length; i++) {
-      var r = rows[i].map(function (x) { return x.replace(/^'(?=[=+\-@])/, ""); });
+      var r = rows[i].slice();
       while (r.length < 6) r.push("");
       var res = cleanQuestion({ word: r[0], meaning: r[1], wrong: [r[2], r[3], r[4]], choices: parseInt(r[5], 10) });
       if (res.error) return { ok: false, error: "Line " + (i + 1) + ": " + res.error + "." };
@@ -255,7 +239,7 @@ var PGAdvanced = (function () {
     hiddenUnlocked: hiddenUnlocked, hiddenRateEnabled: hiddenRateEnabled, unlockHiddenRate: unlockHiddenRate,
     disableHiddenRate: disableHiddenRate, setHiddenRate: setHiddenRate,
     HIDDEN_RATE: HIDDEN_RATE, HIDDEN_UNLOCKED: HIDDEN_UNLOCKED, MAX_EGG_MULTIPLIER: MAX_EGG_MULTIPLIER,
-    exportData: exportData, importData: importData, exportWordlist: exportWordlist, importWordlist: importWordlist,
+    exportData: exportData, importData: importData, wordlistRows: wordlistRows, exportWordlist: exportWordlist, importWordlist: importWordlist,
     subscribe: function (f) { subs.push(f); },
     LEVEL_IDS: LEVEL_IDS, POWER_IDS: POWER_IDS, ALL_IDS: ALL_IDS, LEVEL_NAMES: LEVEL_NAMES, POWER_NAMES: POWER_NAMES,
     DEFAULT_WEIGHTS: DEFAULT_WEIGHTS, WORDLIST_FORMAT: WORDLIST_FORMAT, MAX_QUESTIONS: MAX_QUESTIONS, MAX_FILE: MAX_FILE,

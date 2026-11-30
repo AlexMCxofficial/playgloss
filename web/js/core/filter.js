@@ -91,33 +91,63 @@ var Filter = (function () {
   // Keep every script intact and treat host entries as literal substrings.
   var MAX_TERMS = 100, MAX_TERM = 80, MAX_INPUT = MAX_TERMS * (MAX_TERM + 1);
 
-  function fold(value) {
-    return value.replace(/\p{Cf}/gu, "").normalize("NFKC").toLowerCase().replace(/ς/g, "σ").replace(/ß/g, "ss").replace(/\s+/g, " ").trim();
+  function options(value) {
+    value = value || {};
+    return {
+      ignoreCase: value.ignoreCase !== false,
+      symbolSwaps: value.symbolSwaps === true,
+      ignoreSeparators: value.ignoreSeparators === true,
+      ignoreRepeatedLetters: value.ignoreRepeatedLetters === true,
+      ignoreLatinAccents: value.ignoreLatinAccents === true
+    };
   }
 
-  function custom(value) {
-    var terms = Array.isArray(value) ? value.slice(0, MAX_TERMS) : typeof value === "string"
+  function fold(value, ignoreCase) {
+    var key = value.replace(/\p{Cf}/gu, "").normalize("NFKC").replace(/\s+/g, " ").trim();
+    return ignoreCase ? key.toLowerCase().replace(/ς/g, "σ").replace(/ß/g, "ss") : key;
+  }
+
+  function variants(key, rules) {
+    if (rules.ignoreLatinAccents) {
+      key = key.normalize("NFD").replace(/(\p{Script=Latin})\p{M}+/gu, "$1").normalize("NFC");
+    }
+    if (rules.symbolSwaps) {
+      key = key.replace(/[@!|$+¢€£0-9]/g, function (c) { return SYM[c] || NUM[c] || c; });
+    }
+    if (rules.ignoreSeparators) key = key.replace(/[\s\p{P}]/gu, "");
+    if (rules.ignoreRepeatedLetters) key = key.replace(/(\p{L})\1+/gu, "$1");
+    return key;
+  }
+
+  function custom(value, settings) {
+    var rules = options(settings), terms = Array.isArray(value) ? value.slice(0, MAX_TERMS) : typeof value === "string"
       ? value.slice(0, MAX_INPUT).split(/\r?\n/).slice(0, MAX_TERMS) : [];
     var seen = new Set();
     return terms.filter(function (term) {
       if (typeof term !== "string" || term.length > MAX_TERM) return false;
-      var key = fold(term);
+      var key = fold(term, rules.ignoreCase);
       if (!key || seen.has(key)) return false;
       seen.add(key);
       return true;
     }).map(function (term) { return term.trim().replace(/\s+/g, " "); });
   }
 
-  function forTerms(value) {
-    var terms = custom(value).map(fold);
+  function forTerms(value, settings) {
+    var rules = options(settings);
+    var terms = custom(value, rules).map(function (term) { return fold(term, rules.ignoreCase); });
+    var flexible = rules.symbolSwaps || rules.ignoreSeparators || rules.ignoreRepeatedLetters || rules.ignoreLatinAccents;
+    var alternate = flexible ? Array.from(new Set(terms.map(function (term) { return variants(term, rules); }).filter(Boolean))) : [];
     return {
       bad: function (name) {
         if (bad(name)) return true;
-        var key = fold(String(name));
-        return terms.some(function (term) { return key.includes(term); });
+        var key = fold(String(name), rules.ignoreCase);
+        if (terms.some(function (term) { return key.includes(term); })) return true;
+        if (!alternate.length) return false;
+        var expanded = variants(key, rules);
+        return alternate.some(function (term) { return expanded.includes(term); });
       }
     };
   }
 
-  return { bad:bad, custom:custom, forTerms:forTerms, MAX_TERMS:MAX_TERMS, MAX_TERM:MAX_TERM, MAX_INPUT:MAX_INPUT };
+  return { bad:bad, options:options, custom:custom, forTerms:forTerms, MAX_TERMS:MAX_TERMS, MAX_TERM:MAX_TERM, MAX_INPUT:MAX_INPUT };
 })();

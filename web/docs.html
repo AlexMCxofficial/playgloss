@@ -166,12 +166,15 @@
 <h2>Custom</h2>
 <p>Turn on <strong>Custom rules</strong> in Solo, 1 vs 1, 2 vs 2, or the online host setup. Its settings are in tabs:</p>
 <ul>
-<li><strong>General:</strong> Default or Extreme, Infinite on or off where available, and <strong>Custom Name Filters</strong>. Put one word or phrase per line in any language. The name filter checks for each phrase anywhere in a name, regardless of case. These filters apply alongside the built-in filter in local games and both online layouts. They are available with Advanced Mode on or off and are included in configuration exports.</li>
+<li><strong>General:</strong> Default or Extreme, Infinite on or off where available, and <strong>Custom Name Filters</strong>. Put one word or phrase per line in any language. The name filter checks for each phrase anywhere in a name and ignores case by default. The matching options and list work alongside the built-in filter in local games and both online layouts. They are available with Advanced Mode on or off and go into full configuration exports.</li>
 <li><strong>Time:</strong> the time to answer for each level. Very Easy gives the most time, Impossible the least.</li>
 <li><strong>Colors:</strong> the color of each level on the wheel.</li>
 <li><strong>Teams:</strong> team names.</li>
 <li><strong>Hearts or target score:</strong> 1 to 10 hearts with Infinite, or a target score from 100 to 1000 without it.</li>
 </ul>
+<h3>Custom Name Filter files</h3>
+<p>Use <strong>Import filters</strong> or <strong>Export filters</strong> in General. TXT uses one term per line, Markdown accepts plain lines or list items, and ODT uses one term per paragraph. CSV and ODS read the first column, with an optional <code>term</code> heading. ODS imports use the first sheet. Import replaces the current list. Use a full game configuration to carry the matching options with the list.</p>
+<p>Turn on digit and symbol swaps for spellings such as <code>Fr1ck</code>, <code>R05e</code>, and <code>Ba55</code>. You can also ignore spaces and punctuation, repeated letters, or Latin accents. Turn on several options to combine them.</p>
 <p>With <a href="#settings/advanced">Advanced Mode</a> on, an <strong>Advanced</strong> tab appears before Teams. A progress bar above each name fills as you get closer to the goal. With Infinite it starts full and loses one share for every lost heart. It shows no number.</p>
 <p>Before every Start game or Host a game with Custom rules, PlayGloss asks &ldquo;Would you like to export this configuration?&rdquo;. Tick &ldquo;Don&apos;t show this again&rdquo; to stop it.</p>
 </section>
@@ -232,7 +235,7 @@
 </tbody>
 </table>
 </div>
-<p>Set the position and zoom when cropping a circle or banner. Square imports are centered automatically. <strong>Export PNG</strong> saves the selected size. A circle exports as a square image and is masked to a circle on cards. Export your current art before importing a replacement if you want to keep it.</p>
+<p>Set the position and zoom when cropping a circle or banner. Square imports are centered automatically. Choose <strong>PNG</strong>, <strong>JPG</strong>, or <strong>SVG</strong> next to <strong>Export</strong>. All formats save at the selected size. JPG fills transparency with white. SVG embeds the saved raster crop. A circle exports as a square image and is masked to a circle on cards. Export your current art before importing a replacement if you want to keep it.</p>
 <p>Your full-size files stay on your device. A room receives smaller previews. Traditional cards place the profile picture beside the name, score and power-ups, with the banner behind them. Kahoot-like rooms use artwork in the lobby, leaderboard, and podium.</p>
 <p>Devices joining from the PlayGloss app can use the saved profile. When joining from a browser invite, expand <strong>Profile artwork</strong> and import the images there.</p>
 </section>
@@ -253,7 +256,7 @@
 <ul>
 <li><strong>Probabilities:</strong> the chance of each of the 8 levels and of 2x, 3x, Shield and Free 5, in percent with up to two decimals. They must add up to exactly 100%. The page always shows how much is left to give out and the most each item can still take. Extreme mode still flips the eight level chances.</li>
 <li><strong>Enable/Disable &ldquo;?&rdquo;:</strong> switches the surprise slice on or off.</li>
-<li><strong>Questions:</strong> <em>Default</em> (the built-in words) or <em>Custom</em> (your own multiple-choice questions with 2, 3 or 4 choices, up to 1,000). Import and export them as a CSV word list: <code>word,meaning,wrong1,wrong2,wrong3,choices</code>.</li>
+<li><strong>Questions:</strong> <em>Default</em> (the built-in words) or <em>Custom</em> (your own multiple-choice questions with 2, 3 or 4 choices, up to 1,000). Import and export a CSV or ODS word list with the header <code>word,meaning,wrong1,wrong2,wrong3,choices</code>. Use the first sheet and paste formula results as values before importing an ODS file.</li>
 <li><strong>Advanced Custom Mode Configurations:</strong> export or import the whole Custom setup plus the Advanced settings as one JSON file. Saving a file, sharing it or copying the text all work in the apps and in the browser.</li>
 </ul>
 </section>

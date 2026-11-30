@@ -177,16 +177,40 @@ var PGProfile = (function () {
     });
   }
 
-  async function download(src, filename) {
-    var data = atob(src.slice(src.indexOf(",") + 1)), bytes = new Uint8Array(data.length);
-    for (var i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
-    var file = new File([bytes], filename, { type: "image/png" });
+  async function exportImage(state, filename, format, ratio, preview) {
+    var width = state.width, height = width / ratio;
+    var src = state.src, mime = "image/png", payload;
+
+    if (format === "svg") {
+      mime = "image/svg+xml";
+      // The saved crop is raster artwork. Wrap its PNG so every input format exports at the exact size.
+      payload = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' +
+        'width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">' +
+        '<image width="' + width + '" height="' + height + '" xlink:href="' + src + '"/></svg>';
+    } else {
+      if (format === "jpg") {
+        mime = "image/jpeg";
+        var canvas = node("canvas");
+        canvas.width = width; canvas.height = height;
+        var context = canvas.getContext("2d");
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, width, height);
+        var img = preview && preview.complete && preview.naturalWidth ? preview : await image(src);
+        context.drawImage(img, 0, 0, width, height);
+        src = canvas.toDataURL(mime, 0.92);
+        if (!src.startsWith("data:image/jpeg;base64,")) throw new Error("JPEG export is unavailable.");
+      }
+      var data = atob(src.slice(src.indexOf(",") + 1)), bytes = new Uint8Array(data.length);
+      for (var i = 0; i < data.length; i++) bytes[i] = data.charCodeAt(i);
+      payload = bytes;
+    }
+    var file = new File([payload], filename + "." + format, { type: mime });
     if (navigator.share && navigator.canShare && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file] }); return; }
       catch (err) { if (err.name === "AbortError") return; }
     }
     var a = node("a"), url = URL.createObjectURL(file);
-    a.href = url; a.download = filename;
+    a.href = url; a.download = file.name;
     document.body.append(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
@@ -207,13 +231,22 @@ var PGProfile = (function () {
     if (key === "avatar") fields.append(shapeLabel);
     fields.append(sizeLabel);
     var file = node("input"), pick = node("button", "small", "Import " + kind.label.toLowerCase());
-    var save = node("button", "small", "Export PNG"), clear = node("button", "small", "Remove");
+    var save = node("button", "small", "Export"), clear = node("button", "small", "Remove");
+    var exportFormat = node("select");
+    exportFormat.setAttribute("aria-label", kind.label + " export format");
+    ["PNG", "JPG", "SVG"].forEach(function (label) {
+      var option = node("option", "", label);
+      option.value = label.toLowerCase();
+      exportFormat.append(option);
+    });
+    var exportControls = node("div", "profile-export");
+    exportControls.append(save, exportFormat);
     var preview = node("div", "profile-preview"), row = node("div", "row"), status = node("p", "note");
     status.setAttribute("role", "status");
     var state;
     file.type = "file"; file.accept = ".jpg,.jpeg,.png,.svg"; file.hidden = true;
     pick.type = save.type = clear.type = "button";
-    row.append(pick, save, clear, file);
+    row.append(pick, exportControls, clear, file);
     root.append(title, fields, preview, row, status);
 
     function paint() {
@@ -234,7 +267,7 @@ var PGProfile = (function () {
     }
 
     async function commit(action) {
-      pick.disabled = save.disabled = clear.disabled = select.disabled = shape.disabled = true;
+      pick.disabled = save.disabled = exportFormat.disabled = clear.disabled = select.disabled = shape.disabled = true;
       status.textContent = "";
       try {
         var next = await action();
@@ -246,7 +279,7 @@ var PGProfile = (function () {
       if (!state) return;
       paint();
       pick.disabled = select.disabled = shape.disabled = false;
-      save.disabled = clear.disabled = !state.src;
+      save.disabled = exportFormat.disabled = clear.disabled = !state.src;
     }
 
     async function resize(next, img, area) {
@@ -276,7 +309,8 @@ var PGProfile = (function () {
       });
     };
     save.onclick = function () {
-      download(state.src, "playgloss-" + key + ".png").catch(function () { status.textContent = "The image could not be exported."; });
+      exportImage(state, "playgloss-" + key, exportFormat.value, kind.ratio, preview.firstElementChild)
+        .catch(function () { status.textContent = "The image could not be exported."; });
     };
     clear.onclick = function () { update(function () { return { width: state.width, shape: state.shape }; }); };
     update(async function () { state = await entry(key); });

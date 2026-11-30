@@ -5,7 +5,7 @@ var QuizRoom = (function () {
   function Room(o) {
     this.o = o;
     this.settings = o.settings;
-    this.nameFilter = Filter.forTerms(this.settings.nameFilters);
+    this.nameFilter = Filter.forTerms(this.settings.nameFilters, this.settings.nameFilterOptions);
     this.key = Proto.newKey();
     this.peers = new Map();
     this.players = new Map();

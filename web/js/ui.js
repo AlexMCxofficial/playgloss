@@ -61,7 +61,8 @@
   // (color is what the host puts on the guests' screens; it is only used when hosting).
   function customOf(c) {
     var k = Game.cleanCustom(c);
-    k.nameFilters = Filter.custom(c && c.nameFilters);
+    k.nameFilterOptions = Filter.options(c && c.nameFilterOptions);
+    k.nameFilters = Filter.custom(c && c.nameFilters, k.nameFilterOptions);
     k.extreme = !!(c && c.extreme); k.inf = !!(c && c.inf); k.color = c && c.color === "extreme" ? "extreme" : "default";
     return k;
   }
@@ -77,7 +78,7 @@
   }
   // The rules of a game on this device (a Custom game uses its own setup, the others use Settings).
   function localRun() { return cfg.customOn ? customRun() : settingsRun(); }
-  function nameFilter() { return cfg.customOn ? Filter.forTerms(cfg.custom.nameFilters) : Filter; }
+  function nameFilter() { return cfg.customOn ? Filter.forTerms(cfg.custom.nameFilters, cfg.custom.nameFilterOptions) : Filter; }
   function okName(v, dflt) { v = clean(v); return v && !Filter.bad(v) ? v : dflt; }
   function apart(c) {
     if (CP.close(c.teams[0].color, c.teams[1].color)) c.teams[1].color = CP.close(c.teams[0].color, "#2f80ed") ? "#e03131" : "#2f80ed";
@@ -335,18 +336,60 @@
     input.id = "custom-name-filters"; label.htmlFor = input.id;
     input.rows = 4; input.maxLength = Filter.MAX_INPUT; input.spellcheck = false;
     input.value = cfg.custom.nameFilters.join("\n");
-    var note = h("p", "note", "Enter one word or phrase per line, in any language. Names containing a listed term are blocked, regardless of case.");
+    var note = h("p", "note", "Enter one word or phrase per line, in any language. A name is blocked if it contains a matching term.");
     note.id = "name-filter-help"; input.setAttribute("aria-describedby", note.id);
     var status = h("p", "note"); status.setAttribute("role", "status");
-    input.oninput = function () {
-      var lines = input.value.split("\n").map(function (line) { return line.trim(); }).filter(Boolean);
-      cfg.custom.nameFilters = Filter.custom(lines);
-      status.textContent = lines.length > Filter.MAX_TERMS || lines.some(function (line) { return line.trim().length > Filter.MAX_TERM; })
-        ? "Only the first " + Filter.MAX_TERMS + " lines are used. Entries over " + Filter.MAX_TERM + " characters are skipped." : "";
+    var matching = h("fieldset", "name-filter-options");
+    matching.appendChild(h("legend", "", "Matching options"));
+    [
+      ["ignoreCase", "Ignore capitalization"],
+      ["symbolSwaps", "Match digit and symbol swaps (1/i, 0/o, 5/s, @/a)"],
+      ["ignoreSeparators", "Ignore spaces and punctuation"],
+      ["ignoreRepeatedLetters", "Ignore repeated letters"],
+      ["ignoreLatinAccents", "Ignore Latin accents"]
+    ].forEach(function (pair) {
+      var label = h("label", "xfer-check"), toggle = h("input");
+      toggle.type = "checkbox"; toggle.checked = cfg.custom.nameFilterOptions[pair[0]];
+      toggle.onchange = function () {
+        cfg.custom.nameFilterOptions[pair[0]] = toggle.checked;
+        input.oninput();
+      };
+      label.append(toggle, document.createTextNode(pair[1]));
+      matching.appendChild(label);
+    });
+    var row = h("div", "row"), importButton = h("button", "small", "Import filters"), exportButton = h("button", "small", "Export filters");
+    importButton.type = exportButton.type = "button";
+    exportButton.disabled = !cfg.custom.nameFilters.length;
+    function persist() {
+      exportButton.disabled = !cfg.custom.nameFilters.length;
       if (quiz) saveQuiz();
       save();
+    }
+    input.oninput = function () {
+      var lines = input.value.split("\n").map(function (line) { return line.trim(); }).filter(Boolean);
+      cfg.custom.nameFilters = Filter.custom(lines, cfg.custom.nameFilterOptions);
+      status.textContent = lines.length > Filter.MAX_TERMS || lines.some(function (line) { return line.trim().length > Filter.MAX_TERM; })
+        ? "Only the first " + Filter.MAX_TERMS + " lines are used. Entries over " + Filter.MAX_TERM + " characters are skipped." : "";
+      persist();
     };
-    box.append(label, input, note, status); parent.appendChild(box);
+    importButton.onclick = function () {
+      PGTransfer.importFile({
+        title: "Import Custom Name Filters", accept: PGNameFilterFiles.ACCEPT, maxArchive: PGOpenDocument.MAX_ARCHIVE, readFile: PGNameFilterFiles.readFile,
+        note: "Choose TXT, MD, ODT, CSV or ODS, or paste one term per line. Import replaces the current list.",
+        onText: function (text) { return PGNameFilterFiles.parse(text, cfg.custom.nameFilterOptions); },
+        onDone: function (result) {
+          cfg.custom.nameFilters = result.terms;
+          input.value = result.terms.join("\n");
+          status.textContent = "Imported " + result.terms.length + " filter terms.";
+          persist();
+        }
+      });
+    };
+    exportButton.onclick = function () {
+      PGTransfer.exportFile({ title: "Export Custom Name Filters", formats: PGNameFilterFiles.formats(cfg.custom.nameFilters) });
+    };
+    row.append(importButton, exportButton);
+    box.append(label, input, note, matching, row, status); parent.appendChild(box);
   }
 
   /* ---------- the Advanced tab (Advanced Mode on in Settings, and Custom rules on) ---------- */
@@ -370,8 +413,13 @@
     parent.appendChild(lab); parent.appendChild(row);
   }
 
-  function saveQuiz() {
+  function setQuizFilters() {
     quizSettings.nameFilters = cfg.custom.nameFilters;
+    quizSettings.nameFilterOptions = cfg.custom.nameFilterOptions;
+  }
+
+  function saveQuiz() {
+    setQuizFilters();
     try { PGQuiz.save(quizSettings); }
     catch (err) { notice("Settings could not be saved in this window."); }
   }
@@ -474,10 +522,14 @@
     if (quiz) {
       var setup = h("div", "quiz-settings");
       parent.appendChild(setup);
-      quizSettings.nameFilters = cfg.custom.nameFilters;
+      setQuizFilters();
       PGQuizSetup.draw(setup, quizSettings, quizCapacity, function (value, redraw) {
         quizSettings = value;
-        if (redraw) { cfg.custom.nameFilters = Filter.custom(value.nameFilters); save(); }
+        if (redraw) {
+          cfg.custom.nameFilterOptions = Filter.options(value.nameFilterOptions);
+          cfg.custom.nameFilters = Filter.custom(value.nameFilters, cfg.custom.nameFilterOptions);
+          save();
+        }
         probabilities.hidden = !value.tiers;
         saveQuiz();
         if (redraw) drawSetup();
@@ -623,7 +675,7 @@
     box.appendChild(h("h4", "", "Word list (import and export)"));
     var det = h("details", "qformat"), sum = h("summary", "", "The word list format");
     det.appendChild(sum);
-    det.appendChild(h("p", "note", "A text file in CSV format (you can make it in any spreadsheet and save as CSV). The first line is exactly:"));
+    det.appendChild(h("p", "note", "Use a CSV file or an ODS spreadsheet. The first row contains these column names:"));
     det.appendChild(h("pre", "", PGAdvanced.WORDLIST_FORMAT));
     det.appendChild(h("p", "note", "Every other line is one question: the word, the right meaning, up to three wrong meanings, and how many choices it has (2, 3 or 4). A 2-choice question only needs wrong1, a 3-choice question wrong1 and wrong2; leave the unused boxes empty. Put text that has a comma in double quotes. Example:"));
     det.appendChild(h("pre", "", "apple,a round fruit that grows on trees,a tool for cutting wood,a kind of fast car,a large body of water,4\nquick,moving fast,not moving at all,,,2"));
@@ -633,15 +685,25 @@
     imp.type = exp.type = "button"; exp.disabled = !qs.length;
     imp.onclick = function () {
       PGTransfer.importFile({
-        title: "Import a word list", accept: ".csv,.txt,text/csv,text/plain",
-        note: "Choose a CSV file or paste its text. Format: " + PGAdvanced.WORDLIST_FORMAT + ". This replaces your current questions.",
+        title: "Import a word list", accept: ".csv,.ods,.txt,text/csv,text/plain," + PGOpenDocument.MIME.ods,
+        note: "Choose CSV or ODS, or paste CSV text. This replaces your current questions.",
+        maxArchive: PGOpenDocument.MAX_ARCHIVE,
+        readFile: async function (file) {
+          if (!/\.ods$/i.test(file.name)) return file.text();
+          var rows = await PGOpenDocument.read(file, "ods", PGAdvanced.MAX_QUESTIONS + 1, 6);
+          return PGTable.csv(rows);
+        },
         onText: function (t) { return PGAdvanced.importWordlist(t); },
         onDone: function (r) { drawQuestions(box); var s = box.querySelector(".qstatus"); if (s) s.textContent = "Imported " + r.count + " question" + (r.count === 1 ? "" : "s") + "."; }
       });
     };
     exp.onclick = function () {
-      PGTransfer.exportFile({ title: "Export your word list", filename: "playgloss-word-list.csv", mime: "text/csv", text: PGAdvanced.exportWordlist(),
-        note: "Save this file to keep your questions, or to edit them in a spreadsheet." });
+      var wordlist = PGAdvanced.wordlistRows();
+      PGTransfer.exportFile({ title: "Export your word list", formats: [
+        { label: "CSV (.csv)", filename: "playgloss-word-list.csv", mime: "text/csv", text: PGTable.csv(wordlist) },
+        { label: "OpenDocument Spreadsheet (.ods)", filename: "playgloss-word-list.ods", mime: PGOpenDocument.MIME.ods,
+          make: function () { return PGOpenDocument.write("ods", wordlist); } }
+      ] });
     };
     row.appendChild(imp); row.appendChild(exp); box.appendChild(row);
     status.className = "note qstatus"; box.appendChild(status);
@@ -654,7 +716,7 @@
   function configObject() {
     var c = cfg.custom, advOn = PGAdvanced.enabled();
     var o = { app: "PlayGloss", kind: advOn ? "advanced-custom-mode" : "custom-mode", version: 1,
-      custom: { extreme: !!c.extreme, inf: !!c.inf, hearts: c.hearts, targetScore: c.targetScore, time: c.time, levelColors: c.levelColors, nameFilters: c.nameFilters } };
+      custom: { extreme: !!c.extreme, inf: !!c.inf, hearts: c.hearts, targetScore: c.targetScore, time: c.time, levelColors: c.levelColors, nameFilters: c.nameFilters, nameFilterOptions: c.nameFilterOptions } };
     if (advOn) o.advanced = PGAdvanced.exportData();
     return o;
   }
@@ -678,7 +740,7 @@
       else skipped = true;
     }
     cfg.custom = customOf({ hearts: k.hearts, targetScore: k.targetScore, time: k.time, levelColors: k.levelColors,
-      extreme: d.custom.extreme === true, inf: d.custom.inf === true, color: cfg.custom.color, nameFilters: d.custom.nameFilters });
+      extreme: d.custom.extreme === true, inf: d.custom.inf === true, color: cfg.custom.color, nameFilters: d.custom.nameFilters, nameFilterOptions: d.custom.nameFilterOptions });
     return { ok: true, skipped: skipped };
   }
   function importConfig() {
@@ -798,7 +860,7 @@
       return notice("The probabilities in the Advanced tab must add up to 100%.");
     }
     try {
-      quizSettings.nameFilters = cfg.custom.nameFilters;
+      setQuizFilters();
       PGQuiz.save(quizSettings);
       sessionStorage.setItem(PGQuiz.LAUNCH, "1");
       save();

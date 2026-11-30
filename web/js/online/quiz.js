@@ -90,7 +90,8 @@ var PGQuiz = (function () {
     result.format = data.format;
     result.questions = questions(data.questions, 0);
     if (data.rules !== undefined) result.rules = wheelRules(data.rules);
-    if (data.nameFilters !== undefined) result.nameFilters = Filter.custom(data.nameFilters);
+    if (data.nameFilterOptions !== undefined) result.nameFilterOptions = Filter.options(data.nameFilterOptions);
+    if (data.nameFilters !== undefined) result.nameFilters = Filter.custom(data.nameFilters, result.nameFilterOptions);
     return result;
   }
 
