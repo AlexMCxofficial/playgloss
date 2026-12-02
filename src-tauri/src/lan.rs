@@ -3,7 +3,7 @@
 // What it is: the app opens a tiny web server on the local network (only after the host presses "Host a game"),
 // hands out the guest page, and passes ENCRYPTED messages between the guests' browsers and the game running in the
 // app's own window. It never reads, decrypts or understands a message, so the game rules, the answers and the keys
-// stay in JavaScript. Only the standard library is used (no extra crates).
+// stay in JavaScript.
 //
 // How guests talk to it (plain HTTP/1.1, every connection is closed after one answer):
 //   GET  /                  the join page (and the other whitelisted files below)
@@ -39,11 +39,12 @@ const MAX_IP_HITS: usize = 150; // requests from one device per 10 seconds
 const POLL_SECS: u64 = 20; // how long a "wait for messages" request is held
 
 // The only files a guest may download. They come from the app's own embedded web folder.
-const ASSETS: [&str; 36] = [
+const ASSETS: [&str; 37] = [
     "/join.html",
     "/quiz-join.html",
     "/js/online/quiz.js",
     "/js/online/quiz-join.js",
+    "/js/online/quiz-flight.js",
     "/js/online/quiz-view.js",
     "/js/online/transport.js",
     "/css/style.css",
@@ -249,8 +250,13 @@ fn current(hub: &Hub) -> Option<Arc<Shared>> {
 
 /* ---------- finding this device's address on the local network ---------- */
 
-// Connecting a UDP socket sends nothing; it only makes the system pick the network card it would use.
 fn lan_ip() -> Option<Ipv4Addr> {
+    #[cfg(target_os = "android")]
+    if let Some(ip) = android_lan_ip() {
+        return Some(ip);
+    }
+
+    // Connecting a UDP socket sends nothing; it makes the system pick the network card it would use.
     for target in ["192.168.1.1:9", "192.168.0.1:9", "10.0.0.1:9", "172.16.0.1:9", "8.8.8.8:9"] {
         if let Ok(sock) = UdpSocket::bind("0.0.0.0:0") {
             if sock.connect(target).is_ok() {
@@ -264,6 +270,52 @@ fn lan_ip() -> Option<Ipv4Addr> {
         }
     }
     None
+}
+
+#[cfg(target_os = "android")]
+fn android_lan_ip() -> Option<Ipv4Addr> {
+    use std::ffi::CStr;
+    use std::ptr;
+
+    let mut interfaces = ptr::null_mut();
+    // SAFETY: getifaddrs initializes the list on success. Its entries and strings live until freeifaddrs.
+    if unsafe { libc::getifaddrs(&mut interfaces) } != 0 {
+        return None;
+    }
+    let mut found = None;
+    let mut current = interfaces;
+    while !current.is_null() {
+        // SAFETY: current is an entry in the list. The family check precedes the IPv4 cast.
+        let iface = unsafe { &*current };
+        current = iface.ifa_next;
+        if iface.ifa_addr.is_null() || iface.ifa_name.is_null() ||
+            iface.ifa_flags & libc::IFF_UP as u32 == 0 ||
+            unsafe { (*iface.ifa_addr).sa_family } as i32 != libc::AF_INET {
+            continue;
+        }
+        let name = unsafe { CStr::from_ptr(iface.ifa_name) }.to_bytes();
+        let address = unsafe { &*iface.ifa_addr.cast::<libc::sockaddr_in>() };
+        let ip = Ipv4Addr::from(address.sin_addr.s_addr.to_ne_bytes());
+        if !ip.is_private() && !ip.is_link_local() {
+            continue;
+        }
+        // Soft AP interfaces can remain usable when the default route goes through cellular or a VPN.
+        let priority = if [b"ap".as_slice(), b"softap", b"swlan"].iter().any(|p| name.starts_with(p)) {
+            3
+        } else if name.starts_with(b"wlan") {
+            2
+        } else if name.starts_with(b"eth") {
+            1
+        } else {
+            continue;
+        };
+        if found.map_or(true, |(best, _)| priority > best) {
+            found = Some((priority, ip));
+        }
+    }
+    // SAFETY: interfaces is the unchanged head returned by getifaddrs.
+    unsafe { libc::freeifaddrs(interfaces) };
+    found.map(|(_, ip)| ip)
 }
 
 fn allowed_peer(ip: &IpAddr) -> bool {
