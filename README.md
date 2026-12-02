@@ -12,7 +12,7 @@ An English guess-the-meaning game for one to four players sharing one screen. Sp
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
 
-The 0.1.9 downloads include `PlayGloss_0.1.9_android.apk` and `PlayGloss_0.1.9_Windows10_32bit-setup.exe`.
+The 0.2.2 installer filenames are `PlayGloss_0.2.2_android.apk` for Android and `PlayGloss_0.2.2_Windows10_32bit-setup.exe` for 32-bit Windows.
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
@@ -69,7 +69,8 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 - **Documentation navigation (0.1.7):** the Documentation page has tabs and sub-tabs (Getting Started, Game Modes, Settings, Online Play, Download and Install, Privacy and Legal) and a search bar. On large screens it is a sidebar with a toggle icon, and Settings → General → Documentation puts it on the left or the right. On tablets and phones it is a drawer opened with the Contents button (always on the left on phones, where the choice is greyed out). Fixed: choosing Image as the background type in Settings now shows the picture picker and highlights Image.
 - **App startup (0.1.8).** PlayGloss briefly shows its logo on launch and uses your saved Light or Dark theme. Turn it off under **Settings → General → Startup splash screen**. The website shows this setting disabled.
 - **Audio (0.1.9).** Game and interface sounds are on at 50% by default. Use **Settings → General** to turn audio off or set its volume from 0% to 100%. LAN guests can use **Audio settings** on the join page.
-- **Profile artwork:** **Settings → Profile** imports JPG, PNG, and SVG. Choose a circle or square profile picture at 128 × 128, 256 × 256, or 512 × 512. Banners use a 2:1 rectangle at 512 × 256, 1024 × 512, or 2048 × 1024. Crop circles and banners with position and zoom controls. Use the format dropdown to export either image as PNG, JPG, or SVG at its selected size. SVG embeds the saved raster image.
+- **Local player artwork:** In Solo, 1 vs 1, or 2 vs 2 setup, select **Edit artwork** next to a player. With Custom rules on, find the same button under **Teams**. Profile pictures and banners start blank and are saved per mode and player slot on this device.
+- **Online profile artwork:** **Settings → Profile** imports JPG, PNG, and SVG for online play. Choose a circle or square profile picture at 128 × 128, 256 × 256, or 512 × 512. Banners use a 2:1 rectangle at 512 × 256, 1024 × 512, or 2048 × 1024. Crop circles and banners with position and zoom controls. Use the format dropdown to export either image as PNG, JPG, or SVG at its selected size. SVG embeds the saved raster image.
 - **Artwork in multiplayer:** Traditional lobbies and game cards show the profile picture and banner. Kahoot-like rooms show artwork in the lobby, leaderboard, and podium. Full-size images stay on the device. Rooms receive smaller previews over the local network. Hosts can approve guests with their artwork hidden or hide it during play. Browser guests can import artwork directly from the join page.
 - **Online modes:** the host chooses Default, Extreme or Custom and Infinite in the Host a game tab; joining players see the same rules. The host can also set the guests' **Color** to Extreme: every guest gets the Extreme look (dark red), the host's own look never changes, and guests can still switch to light (Dark brings Extreme back). The lobby's Connection section helps identify open Wi-Fi, password Wi-Fi or a login-page network. For a login-page network you can note the Wi-Fi name, username (for example `ssxxxxx` at a school) and password on the host's screen. Wi-Fi names, usernames and passwords are not stored or sent by PlayGloss.
 - **Winning:** when someone reaches 100, the round finishes so everyone gets the same number of turns. The higher score wins, and a tie goes to a sudden-death spin.
@@ -82,6 +83,7 @@ The full rules, the exact odds and install steps for every platform are in [`web
 
 Use the Windows, macOS or Linux app with **Advanced Mode** and **Play Online** enabled. On the Play page, open **Online → Host a game → Custom rules → Advanced → Layout**, choose **Kahoot-like**, then host. Share the LAN invite link or QR code with at least two players. Guests can join on Android or in a browser. The desktop host controls the room and spectates.
 
+- Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to clear gates. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
 - With difficulty tiers on, one wheel spin sets each round's tier. Players get different questions at that tier. Set the number of rounds in Difficulty Tiers.
 - Turn tiers off to write or import an ordered set of up to 1,000 questions with per-question points, multipliers and answer formats. Multiple choice, tick box and matching pairs are supported.
 - Customize admission, the RAM-based room size, previews, timed scoring, the top-five leaderboard, streaks and the final podium. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.
@@ -94,6 +96,7 @@ Use the Windows, macOS or Linux app with **Advanced Mode** and **Play Online** e
 - The word list uses each word's most common meaning only.
 - Memory use differs a lot between systems because the apps use each system's own web engine. I have not measured it properly yet.
 - Online play only works on a local network (Wi-Fi or LAN), not over the internet. Hosting is off by default and only starts when you choose Online, then press "Host a game", after turning it on in Settings. Joining only connects to a private network address that you paste or scan. The website can join a game but cannot host one, and the in-app QR scanner needs a system or browser with a built-in QR reader (for example Chrome on Android).
+- Android hosts Traditional rooms. Keep PlayGloss open on the host phone and have guests connect to the same Wi-Fi or the phone's hotspot. A network that isolates clients can prevent guests from reaching the host.
 
 ## Run it locally
 
@@ -117,9 +120,13 @@ You need Rust and your system's Tauri prerequisites first. GitHub Actions builds
 - **Build Android APK:** the signed `.apk` (needs signing secrets in the repository settings)
 - **Deploy website:** publishes `web/` to GitHub Pages whenever it changes
 
-For local Android builds, copy the PlayGloss launcher resources into the project after running `npx tauri android init`. The Android workflow does this before building the APK.
+For local Android builds, install the same SDK and NDK versions as the Android workflow. After `npx tauri android init`, apply the release settings and copy the launcher resources before building:
 
+    python3 tools/configure-android.py
     cp -R src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
+    npx tauri android build --apk
+
+The release configuration compiles against and targets SDK 36. This keeps LAN access available on Android 17 with the existing network permission.
 
 ## Project layout
 
@@ -132,7 +139,8 @@ For local Android builds, copy the PlayGloss launcher resources into the project
       js/ui.js           screen, wheel drawing, timer, saving the game
       js/color.js        color picker (presets, hex, RGB, wheel)
       js/theme.js, js/settings.js   theme, color scheme, fonts and background
-      js/profile.js       profile image editor, device storage and LAN previews
+      js/profile.js       local seat artwork, online profiles and LAN previews
+      js/online/quiz-flight.js   guest waiting-lobby mini-game
       js/advanced.js     Advanced Mode (odds, "?" switch, own questions)
       js/transfer.js     saving, copying and loading configuration and word list files
       fonts/             Fira Code and JetBrains Mono (SIL OFL, see CREDITS.md)

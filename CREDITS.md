@@ -1,6 +1,6 @@
 # Credits
 
-PlayGloss itself is MIT licensed (see `LICENSE`). Everything below is third-party and keeps its own license.
+PlayGloss itself, including the code and graphics for Gloss Flight, is MIT licensed (see `LICENSE`). Everything below is third-party and keeps its own license.
 
 ## Shipped with the game
 
@@ -42,6 +42,8 @@ Both are licensed under the SIL Open Font License, Version 1.1. The license text
 ### Tauri 2 (MIT or Apache 2.0)
 
 The apps are built with [Tauri](https://tauri.app/), including its window and web view libraries (`tao` and `wry`) and the other Rust libraries it uses. They are compiled into the app. Each keeps its own license, mostly MIT and Apache 2.0. The full list with versions is in `src-tauri/Cargo.lock`.
+
+The Android app also uses the Rust project's `libc` bindings (MIT or Apache 2.0) to find its local network address.
 
 ### Web engines (provided by your system, not shipped by PlayGloss)
 

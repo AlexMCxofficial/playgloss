@@ -7,7 +7,7 @@
   var MODES = [["solo","Solo"],["1v1","1 vs 1"],["2v2","2 vs 2"]]; // Custom is a rules switch (cfg.customOn) on top of these
   var STYLES = [["b","Bold"],["i","Italic"],["u","Underline"]];
   var cfg = defaults(), g = null, sd = null, used = Overlays.used, busy = false, rot = 0, tm = null, tab = "game", pickers = [];
-  var localArt = null, deviceProfile = PGProfile.load();
+  var onlineArt = null, seatArt = [];
   var quizSelected = false, quizCapacity = 0, quizSettings = null;
   var customTab = "general", wheelKey = null; // customTab: the open tab of the Custom setup. wheelKey: which colors the wheel is drawn with
   var gameWasOver = false;
@@ -1002,13 +1002,25 @@
     wrap.appendChild(h("span", "flabel", label)); wrap.appendChild(row);
     return wrap;
   }
+  function seatArtwork(mode, seat, label) {
+    var row = h("div", "row"), button = h("button", "small", "Edit artwork");
+    button.type = "button";
+    button.setAttribute("aria-label", "Edit artwork for " + label);
+    button.onclick = function () { PGProfile.editSeat(mode, seat, label); };
+    row.appendChild(button);
+    return row;
+  }
+
   function panel(ti) {
     var t = cfg.teams[ti], solo = cfg.mode === "solo", two = cfg.mode === "2v2" || cfg.mode === "custom", p = h("section", "panel");
-    p.appendChild(h("h3", "", solo ? "You" : two ? "Team " + (ti + 1) : "Player " + (ti + 1)));
+    var side = solo ? "You" : two ? "Team " + (ti + 1) : "Player " + (ti + 1);
+    p.appendChild(h("h3", "", side));
     p.appendChild(field(two ? "Team name" : "Name", t.name, t.fmt, function (v) { t.name = v; }, function (f) { t.fmt = f; }));
     if (two) t.players.forEach(function (n, k) {
       p.appendChild(field("Player " + (k + 1), n, t.pfmt[k], function (v) { t.players[k] = v; }, function (f) { t.pfmt[k] = f; }));
+      if (!online) p.appendChild(seatArtwork(cfg.mode, ti * 2 + k, side + ", Player " + (k + 1)));
     });
+    if (!two && !online) p.appendChild(seatArtwork(cfg.mode, ti, solo ? "Solo player" : side));
     p.appendChild(h("span", "flabel", "Color"));
     var pk = CP.create({
       value:t.color, refuse:"That color is too close to the other side's color.",
@@ -1037,6 +1049,15 @@
   }
 
   /* ---------- start local game (non-hosting) ---------- */
+  function loadSeatArtwork(game) {
+    seatArt = [];
+    PGProfile.loadSeats(game.mode === "custom" ? "2v2" : game.mode, game.players.length).then(function (art) {
+      if (g !== game || hosting) return;
+      seatArt = art;
+      render();
+    });
+  }
+
   function start() {
     var solo = cfg.mode === "solo", two = cfg.mode === "2v2" || cfg.mode === "custom", teams = [], D = defaults();
     if (blockedSetupNames()) return warn();
@@ -1052,6 +1073,7 @@
       var run = localRun();
       g = Game.create({ mode:cfg.mode, teams:teams, extreme:run.extreme, infinite:run.inf, customOn:!!run.custom, custom:run.custom }, order);
       sd = null; used = {}; busy = false; tab = "game"; say(startNote(g));
+      loadSeatArtwork(g);
       $("setup").hidden = true; $("game").hidden = false; render();
     };
     var begin = function () {
@@ -1072,9 +1094,10 @@
   async function startHosting() {
     if (stopping) { alert("Still stopping, please wait..."); return; }
     if (host) return;
-    var profile = await deviceProfile;
-    if (host || stopping) return;
+    var profile = await PGProfile.load();
+    if (host || stopping || !online || oTab !== "host") return;
     if (blockedSetupNames()) return warn();
+    onlineArt = profile.local;
     // Build seat config from current setup
     // Solo and 1v1 seats are named after the side (one player per side); 2v2 and Custom use the individual player names.
     var seats = [], fallback = defaults().teams;
@@ -1320,7 +1343,7 @@
 
   function hostArt(seat) {
     var sess = host.session;
-    if (sess.seats[seat] && !sess.seats[seat].open && seat === sess.localSeat()) return localArt;
+    if (sess.seats[seat] && !sess.seats[seat].open && seat === sess.localSeat()) return onlineArt;
     return sess.art(seat);
   }
 
@@ -1515,7 +1538,7 @@
     var acts = function (pi) { return idle() && !g.over && !sd && g.turn === pi && !g.players[pi].out && !remote(pi); };
     var sess = host && host.session;
     var shownTab = View.paint(g, Game, { tab: tab, sd: !!sd, acts: acts,
-      art: function (pi) { return sess ? hostArt(pi) : pi === 0 ? localArt : null; },
+      art: function (pi) { return sess ? hostArt(pi) : seatArt[pi]; },
       moderate: sess ? function (pi) { return artworkButton(sess.conns[sess.guestOf(pi)]); } : null });
     tab = shownTab;
     $("spin").disabled = !idle() || g.over || remote(g.turn);
@@ -1741,13 +1764,13 @@
   if (returnFromQuiz) {
     online = true; oTab = "host"; cfg.customOn = true; customTab = "advanced";
     showSetup();
-  } else if (g) { $("setup").hidden = true; $("game").hidden = false; if (skipped) say("Your turn was skipped because you left the page."); render(); }
+  } else if (g) {
+    $("setup").hidden = true; $("game").hidden = false;
+    if (skipped) say("Your turn was skipped because you left the page.");
+    loadSeatArtwork(g);
+    render();
+  }
   else showSetup();
-  deviceProfile.then(function (profile) {
-    localArt = profile.local;
-    if (g && !$("game").hidden) render();
-    else if (host && host.session) renderLobby(host.session.seats, host.session.phase);
-  });
   PGQuiz.deviceCapacity().then(function (value) {
     if (!value) return;
     quizCapacity = value;

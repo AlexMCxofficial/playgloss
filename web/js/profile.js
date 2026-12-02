@@ -19,11 +19,12 @@ var PGProfile = (function () {
     return database;
   }
 
-  async function entry(kind, value) {
+  async function entry(kind, scope, value) {
     var db = await open(), write = value !== undefined;
+    var key = scope ? scope + "/" + kind : kind;
     return new Promise(function (resolve, reject) {
       var tx = db.transaction("profile", write ? "readwrite" : "readonly"), store = tx.objectStore("profile");
-      var request = write ? store.put(value, kind) : store.get(kind);
+      var request = write ? store.put(value, key) : store.get(key);
       tx.oncomplete = function () { resolve(write ? value : request.result || { width: kinds[kind].sizes[0], shape: "circle" }); };
       tx.onabort = function () { reject(tx.error); };
     });
@@ -99,6 +100,20 @@ var PGProfile = (function () {
       local: { avatar: a.src, banner: b.src, shape: a.shape },
       shared: sanitize({ avatar: a.preview, banner: b.preview, shape: a.shape })
     };
+  }
+
+  function localScope(mode, seat) { return "local/" + mode + "/" + seat; }
+
+  function loadSeats(mode, count) {
+    return Promise.all(Array.from({ length: count }, async function (_, seat) {
+      var scope = localScope(mode, seat);
+      try {
+        var values = await Promise.all([entry("avatar", scope), entry("banner", scope)]);
+        return { avatar: values[0].src, banner: values[1].src, shape: values[0].shape };
+      } catch (err) {
+        return null;
+      }
+    }));
   }
 
   function node(tag, cls, text) {
@@ -215,7 +230,7 @@ var PGProfile = (function () {
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
 
-  function editor(root, key) {
+  function editor(root, key, scope) {
     var kind = kinds[key], title = node("h3", "", kind.label), select = node("select"), shape = node("select");
     var sizeLabel = node("label", "", "Size"), shapeLabel = node("label", "", "Shape");
     kind.sizes.forEach(function (width) {
@@ -243,7 +258,7 @@ var PGProfile = (function () {
     exportControls.append(save, exportFormat);
     var preview = node("div", "profile-preview"), row = node("div", "row"), status = node("p", "note");
     status.setAttribute("role", "status");
-    var state;
+    var state, working = false;
     file.type = "file"; file.accept = ".jpg,.jpeg,.png,.svg"; file.hidden = true;
     pick.type = save.type = clear.type = "button";
     row.append(pick, exportControls, clear, file);
@@ -267,15 +282,17 @@ var PGProfile = (function () {
     }
 
     async function commit(action) {
+      working = true;
       pick.disabled = save.disabled = exportFormat.disabled = clear.disabled = select.disabled = shape.disabled = true;
       status.textContent = "";
       try {
         var next = await action();
         if (next) {
-          state = await entry(key, next);
+          state = await entry(key, scope, next);
           status.textContent = "Saved on this device.";
         }
       } catch (err) { status.textContent = err.message || "The change could not be saved."; }
+      working = false;
       if (!state) return;
       paint();
       pick.disabled = select.disabled = shape.disabled = false;
@@ -286,7 +303,7 @@ var PGProfile = (function () {
       var canvas = node("canvas");
       draw(canvas, img, next.width, next.width / kind.ratio, area[0], area[1], area[2]);
       next.src = canvas.toDataURL("image/png");
-      next.preview = thumbnail(canvas, await image(next.src), kind);
+      if (!scope) next.preview = thumbnail(canvas, await image(next.src), kind);
       return next;
     }
 
@@ -313,18 +330,38 @@ var PGProfile = (function () {
         .catch(function () { status.textContent = "The image could not be exported."; });
     };
     clear.onclick = function () { update(function () { return { width: state.width, shape: state.shape }; }); };
-    update(async function () { state = await entry(key); });
+    update(async function () { state = await entry(key, scope); });
+    return function () { return working; };
+  }
+
+  function editSeat(mode, seat, label) {
+    var scope = localScope(mode, seat);
+    var dialog = node("dialog", "xfer local-art-dialog"), title = node("h2", "", label + " artwork");
+    var done = node("button", "small act", "Done");
+    done.type = "button";
+    dialog.setAttribute("aria-label", title.textContent);
+    dialog.append(title, node("p", "note", "Saved for this player slot in this local mode."));
+    var editing = ["avatar", "banner"].map(function (kind) {
+      return editor(dialog.appendChild(node("section", "profile-editor")), kind, scope);
+    });
+    function busy() { return editing.some(function (isWorking) { return isWorking(); }); }
+    done.onclick = function () { if (!busy()) dialog.close(); };
+    dialog.oncancel = function (event) { if (busy()) event.preventDefault(); };
+    dialog.onclose = function () { dialog.remove(); };
+    dialog.appendChild(node("div", "row")).appendChild(done);
+    document.body.append(dialog);
+    dialog.showModal();
   }
 
   if (typeof document !== "undefined") document.querySelectorAll("[data-profile-editor]").forEach(function (root) {
     var purpose = root.dataset.profileEditor;
     root.append(node("p", "note", purpose === "guest"
       ? "Optional. Import a JPG, PNG, or SVG. The room sees smaller previews when you join."
-      : "Import a JPG, PNG, or SVG. The full-size artwork stays on this device. LAN rooms receive smaller previews."));
+      : "Import a JPG, PNG, or SVG for online play. The full-size artwork stays on this device. LAN rooms receive smaller previews."));
     editor(root.appendChild(node("section", "profile-editor")), "avatar");
     editor(root.appendChild(node("section", "profile-editor")), "banner");
   });
 
-  return { load: load, sanitize: sanitize, avatar: avatar, identity: identity, decorate: decorate };
+  return { load: load, loadSeats: loadSeats, editSeat: editSeat, sanitize: sanitize, avatar: avatar, identity: identity, decorate: decorate };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGProfile;

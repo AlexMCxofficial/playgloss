@@ -8,6 +8,7 @@ PlayGloss collects nothing.
 - If you install the website as a web app, your browser also keeps a copy of the game's own files so it works offline. Nothing about you is stored in it.
 - The installed PlayGloss app keeps your startup splash screen preference on your device.
 - Offline scores, power-ups and answers exist only while the page is open. Online games exchange the game state with the players on your network.
+- Local player-slot artwork stays on the device. Use Edit artwork in the local game setup to export or remove it.
 - The Custom setup (hearts, target score, time to answer, wheel colors and team names) is kept only in the browser tab's temporary session storage, like names and colors, and is erased when you close the tab or app. When you host a Custom game, these rules are sent to the guests on your own network, together with the game itself. Custom Name Filters and their matching options stay with the host and are included in exported configurations.
 - The optional Wi-Fi name, username and password in the lobby's Login page helper only exist on the host's screen while the lobby is open. They are not saved, not sent to guests and not part of any link or QR code.
 - When a host chooses the Extreme color for guests, the guest's page shows that look for the length of the game. It is never saved on the guest's device.
@@ -31,6 +32,7 @@ The Play page has an **Online** option to host or join a game. Hosting never run
 - Traditional room hosts approve every guest who asks to join and can remove guests at any time.
 - After a Traditional game, "New game" returns to the lobby with the same guests still connected.
 - In a Kahoot-like room, guest approval defaults to on, and the host can switch it off. The link contains a random room key in its fragment. The join handshake sets up an encrypted channel per guest. A temporary rejoin token stays in that guest's session storage and travels only inside that channel. The host's setup and custom question set remain in session storage, or in an export file if the host saves one. Players receive their own question for each round, the lobby roster, and the results the host chooses to show. The room remains open through the final results until the host closes it.
+- Gloss Flight runs on the guest's device during the Kahoot-like waiting lobby. Runs, scores and medals stay in page memory and are discarded when the guest leaves the lobby.
 - Your IP address and any data on your local network are never sent to PlayGloss, to GitHub, or anywhere else.
 
 Where you get the game from may keep its own standard server logs (for example your IP address) or collect its own data. That is outside the game's code:

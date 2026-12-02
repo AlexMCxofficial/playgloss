@@ -38,13 +38,9 @@ var Host = (function () {
     return q;
   };
 
-  Host.prototype.start = function () {
+  Host.prototype.start = async function () {
     var me = this;
-    return invoke("lan_start").then(function (res) {
-      var info = typeof res === "string" ? JSON.parse(res) : res;
-      me.port = info.port;
-      me.ips = info.ips || [];
-      me.running = true;
+    try {
       me.queues = {};
       me.K = me.o.K || Proto.newKey();
       me.session = new Session.Host({
@@ -64,8 +60,7 @@ var Host = (function () {
       if (me.o.cfg.run) me.session.setRules(me.o.cfg.run);
       // Set up seats from UI config
       me.session.setSeats(me.o.cfg.seats);
-      // Listen for relay messages
-      // listen() returns a Promise of the unlisten function; stop() unwraps it.
+      // Register the listeners before opening the relay so the first join can be handled immediately.
       me.listeners.push(listen("lan-msg", function (ev) {
         var p = payload(ev);
         if (p && me.session && typeof p.data === "string") me.session.receive(p.id, p.data);
@@ -74,11 +69,31 @@ var Host = (function () {
         var p = payload(ev);
         if (p && me.session) me.onRelayClose(p.id);
       }));
+      await Promise.all(me.listeners);
+      var res = await invoke("lan_start");
+      me.running = true;
+      var info = typeof res === "string" ? JSON.parse(res) : res;
+      me.port = info.port;
+      me.ips = info.ips || [];
       // Poll status for idle guests
       me.statusTimer = setInterval(function () { me.pollStatus(); }, 5000);
       me.o.ui.onLobbyUpdate(me.session.seats, "lobby");
       return { port: me.port, ips: me.ips, K: me.K };
+    } catch (err) {
+      if (me.running) await me.stop();
+      else {
+        me.unlisten();
+        me.session = null;
+      }
+      throw err;
+    }
+  };
+
+  Host.prototype.unlisten = function () {
+    this.listeners.forEach(function (p) {
+      Promise.resolve(p).then(function (unlisten) { if (typeof unlisten === "function") unlisten(); }).catch(function () {});
     });
+    this.listeners = [];
   };
 
   Host.prototype.onRelayClose = function (id) {
@@ -172,10 +187,7 @@ var Host = (function () {
     if (!me.running) return Promise.resolve();
     me.running = false;
     if (me.statusTimer) { clearInterval(me.statusTimer); me.statusTimer = null; }
-    me.listeners.forEach(function (p) {
-      Promise.resolve(p).then(function (unlisten) { if (typeof unlisten === "function") unlisten(); }).catch(function () {});
-    });
-    me.listeners = [];
+    me.unlisten();
     me.awayIds = {};
     try { if (me.session) me.session.closeAll(); } catch (e) {}
     me.session = null;

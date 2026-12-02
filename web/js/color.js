@@ -1,5 +1,5 @@
 // Color picker: 16 presets, hex, RGB sliders and a color wheel. MIT License (see LICENSE).
-// Used for team colors on the play page and for the custom accent color in Settings.
+// Used for team colors on the play page and accent and background colors in Settings.
 var ColorPicker = (function () {
   var PRESETS = [["White","#ffffff"],["Light Gray","#c8c8c8"],["Gray","#808080"],["Black","#000000"],
     ["Brown","#8b5a2b"],["Red","#e03131"],["Orange","#f28c1c"],["Yellow","#f2d024"],
@@ -114,7 +114,7 @@ var ColorPicker = (function () {
 
     /* wheel */
     var SIZE = 168, K = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
-    var vWheel = mk("div", "cp-wheelbox"), cv = mk("canvas", "cp-wheel"), ctx = null, base = null, baseV = -1, down = false;
+    var vWheel = mk("div", "cp-wheelbox"), cv = mk("canvas", "cp-wheel"), ctx = null, base = null, down = false;
     cv.width = cv.height = Math.round(SIZE * K); cv.style.width = cv.style.height = SIZE + "px";
     cv.setAttribute("aria-hidden", "true");
     var bright = mk("input"), bl = mk("label", "cp-bright");
@@ -128,16 +128,16 @@ var ColorPicker = (function () {
       if (!ctx) ctx = cv.getContext && cv.getContext("2d");
       if (!ctx) return;
       var n = cv.width, R = n / 2;
-      if (baseV !== st.v) {
+      // Brightness belongs to the slider. Keep every hue visible even when the selected value is black.
+      if (!base) {
         base = ctx.createImageData(n, n);
         var d = base.data;
         for (var y = 0; y < n; y++) for (var x = 0; x < n; x++) {
           var dx = x + .5 - R, dy = y + .5 - R, r = Math.sqrt(dx * dx + dy * dy);
           if (r > R) continue;
-          var c = fromHsv((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, r / R, st.v), i = (y * n + x) * 4;
+          var c = fromHsv((Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360, r / R, 1), i = (y * n + x) * 4;
           d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
         }
-        baseV = st.v;
       }
       ctx.putImageData(base, 0, 0);
       var a = st.h * Math.PI / 180, mx = R + Math.cos(a) * st.s * R, my = R + Math.sin(a) * st.s * R;
@@ -188,7 +188,7 @@ var ColorPicker = (function () {
     show("presets");
 
     return { el:root, refresh:function () { paint(); }, get:function () { return cur; },
-      set:function (c) { c = norm(c); if (c) { adopt(c); cur = c; paint(true); } } };
+      set:function (c) { c = norm(c); if (c && c !== cur) { adopt(c); cur = c; paint(true); } } };
   }
 
   return { PRESETS:PRESETS, norm:norm, name:name, close:close, diff:diff, rgb:rgb, create:create };

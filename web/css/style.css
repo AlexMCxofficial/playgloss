@@ -261,6 +261,7 @@ dialog.warn .small{background:#fff;color:#8b1a1a;border-color:#fff}
 .cp-tabs{display:flex;flex-wrap:wrap;gap:.3rem;margin:.6rem 0 .5rem}
 .cp-tab{min-height:40px;padding:0 .8rem;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font:inherit;font-size:.9rem;cursor:pointer}
 .cp-tab[aria-selected="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.cp > [role="tabpanel"][hidden]{display:none}
 .cp-hex{display:flex;align-items:center;gap:.6rem}
 .cp-hex input{flex:1;min-height:44px;padding:0 .75rem;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--fg);font:inherit;font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
 .cp-rgb{display:grid;gap:.5rem}
@@ -556,6 +557,19 @@ main.docs-content{flex:1 1 0;min-width:0;max-width:46rem;margin:0;padding:1rem 0
 .quiz-player-list .row{margin:0}
 .quiz-stage{display:grid;gap:.8rem}
 .quiz-stage .row{margin:0}
+.quiz-flight{margin-bottom:.8rem}
+.quiz-flight summary{font-weight:700;cursor:pointer}
+.quiz-flight[open] > .note{margin:.55rem 0}
+.quiz-flight-stage{position:relative;max-width:28rem;margin:auto}
+.quiz-flight-stage canvas{display:block;width:100%;height:auto;border-radius:.6rem;touch-action:none;cursor:pointer}
+.quiz-flight-result{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;gap:.45rem;
+  border-radius:.6rem;background:#172345ed;color:#fff;text-align:center}
+.quiz-flight-result h2,.quiz-flight-result p{margin:0}
+.quiz-flight-medal{padding:.22rem .7rem;border-radius:999px;background:#e3aa7d;color:#25170e;font-weight:700}
+.quiz-flight-medal[data-medal="silver"]{background:#cbd5e1}
+.quiz-flight-medal[data-medal="gold"]{background:#f6d464}
+.quiz-flight-controls{display:flex;align-items:center;justify-content:space-between;gap:.6rem;max-width:28rem;margin:.65rem auto 0}
+.quiz-flight-score{font-variant-numeric:tabular-nums}
 .quiz-controls:empty{display:none}
 .quiz-question{display:grid;gap:.45rem}
 .quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}

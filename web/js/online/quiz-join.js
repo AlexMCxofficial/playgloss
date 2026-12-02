@@ -7,6 +7,7 @@
   var form = $("quiz-join-form"), input = $("quiz-name"), joinButton = $("quiz-join"), score = $("quiz-score");
   var hash = location.hash.slice(1), key, hello, channel, name, timeout, clockStop, lastState, token;
   var lastPhase, lastRound, profile, artwork = new Map();
+  var flight, joinedCount, players;
   var host = new URLSearchParams(location.search).get("h");
 
   try { key = Proto.b64d(hash); } catch (err) {}
@@ -28,10 +29,16 @@
     if (clockStop) { clockStop(); clockStop = null; }
   }
 
+  function clearLobby() {
+    if (flight) flight.dispose();
+    flight = joinedCount = players = null;
+  }
+
   function disconnected(message) {
     PGAudio.stop();
     clearTimeout(timeout);
     clearClock();
+    clearLobby();
     transport.close();
     channel = null;
     hello = null;
@@ -108,7 +115,6 @@
 
   function render(state) {
     clearClock();
-    body.replaceChildren();
     status.textContent = "";
     score.hidden = state.phase === "lobby" || state.phase === "egg";
     score.textContent = state.score + " pts";
@@ -126,19 +132,28 @@
     if (phase === "lobby") {
       title.textContent = "Waiting lobby";
       status.textContent = "You're in as " + name + ".";
-      var lobby = el("section", "quiz-panel"), players = el("ul", "quiz-player-list");
+      if (!joinedCount) {
+        var lobby = el("section", "quiz-panel");
+        joinedCount = el("h2");
+        players = el("ul", "quiz-player-list");
+        lobby.append(joinedCount, players, QuizView.button("Leave room", leave));
+        flight = QuizFlight.create();
+        body.replaceChildren(lobby);
+        if (flight) lobby.before(flight.el);
+      }
       var present = new Set(state.names);
       artwork.forEach(function (_, key) { if (!present.has(key)) artwork.delete(key); });
-      state.names.forEach(function (n) {
+      joinedCount.textContent = state.names.length + " joined";
+      players.replaceChildren(...state.names.map(function (n) {
         var row = el("li"), art = artwork.get(n);
         PGProfile.decorate(row, art);
         row.append(PGProfile.identity(el("span", "", n), art));
-        players.append(row);
-      });
-      lobby.append(el("h2", "", state.names.length + " joined"), players, QuizView.button("Leave room", leave));
-      body.append(lobby);
+        return row;
+      }));
       return;
     }
+    clearLobby();
+    body.replaceChildren();
     if (phase === "ready" || phase === "spinning") {
       title.textContent = phase === "ready" ? "Get ready" : state.level;
       status.textContent = phase === "ready" ? "Waiting for the first question." : "The host spun the wheel.";
@@ -213,5 +228,5 @@
 
   form.hidden = false;
   if (token && input.value) { name = input.value; joinButton.textContent = "Rejoin game"; }
-  window.addEventListener("pagehide", function () { clearTimeout(timeout); clearClock(); transport.close(); });
+  window.addEventListener("pagehide", function () { clearTimeout(timeout); clearClock(); clearLobby(); transport.close(); });
 })();
