@@ -20,8 +20,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BUILD_TOOLS: 34.0.0
-  NDK: 27.0.12077973
+  BUILD_TOOLS: 36.0.0
+  COMPILE_SDK: 36
+  NDK: 28.2.13676358
 
 jobs:
   build-android:
@@ -89,7 +90,7 @@ jobs:
       - name: Install Android platform, build-tools and NDK
         run: |
           yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-34" "build-tools;${BUILD_TOOLS}" "ndk;${NDK}"
+          sdkmanager "platform-tools" "platforms;android-${COMPILE_SDK}" "build-tools;${BUILD_TOOLS}" "ndk;${NDK}"
           echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK}" >> "$GITHUB_ENV"
 
       - name: Install the Tauri tools
@@ -104,15 +105,8 @@ jobs:
       - name: Install PlayGloss launcher icons
         run: cp -R src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
 
-      # The QR scanner in Online > Join a game needs the camera. The camera is only used after the player presses
-      # "Scan QR code", and it is optional (devices without a camera can still install the app).
-      - name: Allow the camera for QR scanning
-        run: |
-          M=src-tauri/gen/android/app/src/main/AndroidManifest.xml
-          if ! grep -q "android.permission.CAMERA" "$M"; then
-            sed -i '0,/<application/s//<uses-permission android:name="android.permission.CAMERA" \/>\n    <uses-feature android:name="android.hardware.camera" android:required="false" \/>\n    <application/' "$M"
-          fi
-          grep -n "CAMERA\|hardware.camera" "$M"
+      - name: Configure Android LAN access and QR scanning
+        run: python3 tools/configure-android.py
 
       # Build one universal APK for all phone types.
       - name: Build the universal APK
@@ -138,8 +132,10 @@ jobs:
             echo "::error::The build made no APK"
             exit 1
           fi
+          "$BT/aapt" dump badging "$APK" | grep -x "targetSdkVersion:'36'"
+          "$BT/aapt" dump permissions "$APK" | grep -F "android.permission.INTERNET"
           OUT="dist/PlayGloss_${VERSION}_android.apk"
-          "$BT/zipalign" -p -f 4 "$APK" "$RUNNER_TEMP/aligned.apk"
+          "$BT/zipalign" -P 16 -f 4 "$APK" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" sign \
             --ks "$KS" \
             --ks-key-alias "$KEY_ALIAS" \
@@ -149,6 +145,7 @@ jobs:
             "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" verify --print-certs "$OUT" | grep -i "SHA-256 digest" || true
           "$BT/apksigner" verify "$OUT"
+          "$BT/zipalign" -c -P 16 4 "$OUT"
           rm -f "$RUNNER_TEMP/aligned.apk" "$OUT.idsig"
           ls -lh "$OUT"
           sha256sum "$OUT"
