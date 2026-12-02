@@ -1,0 +1,1 @@
+Pick a profile picture and banner for each local Solo, 1 vs 1 or 2 vs 2 player. Settings artwork is for online play. Background color tabs now show one picker at a time. Play Gloss Flight while waiting as a guest in a Kahoot-like room. Traditional Android hosting prefers local Wi-Fi and hotspot addresses.
