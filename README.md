@@ -12,7 +12,7 @@ An English guess-the-meaning game for one to four players sharing one screen. Sp
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
 
-The 0.2.2 installer filenames are `PlayGloss_0.2.2_android.apk` for Android and `PlayGloss_0.2.2_Windows10_32bit-setup.exe` for 32-bit Windows.
+The 0.2.3 installer filenames are `PlayGloss_0.2.3_android.apk` for Android and `PlayGloss_0.2.3_Windows10_32bit-setup.exe` for 32-bit Windows.
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 

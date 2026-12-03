@@ -555,6 +555,14 @@ main.docs-content{flex:1 1 0;min-width:0;max-width:46rem;margin:0;padding:1rem 0
 .quiz-player-list li{display:flex;justify-content:space-between;align-items:center;gap:.4rem;padding:.48rem 0;border-bottom:1px solid var(--border)}
 .quiz-player-list li > span{min-width:0;overflow-wrap:anywhere}
 .quiz-player-list .row{margin:0}
+.quiz-host-roster li{flex-wrap:wrap;gap:.6rem}
+.quiz-host-roster li > span,.quiz-host-roster li > .profile-identity{flex:1 1 8rem}
+.quiz-host-roster .row{justify-content:flex-start}
+.quiz-host-roster li.quiz-approval{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;
+  margin:.5rem 0;padding:.65rem;border:1px solid var(--border);border-radius:.65rem}
+.quiz-host-roster .quiz-approval > div{min-width:0;overflow-wrap:anywhere}
+.quiz-approval-status{display:block;color:var(--muted);font-size:.82rem}
+.quiz-approval-banner{display:block;width:min(100%,20rem);aspect-ratio:2;object-fit:contain;border-radius:.35rem}
 .quiz-stage{display:grid;gap:.8rem}
 .quiz-stage .row{margin:0}
 .quiz-flight{margin-bottom:.8rem}

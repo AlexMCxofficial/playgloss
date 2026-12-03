@@ -89,7 +89,7 @@ var QuizRoom = (function () {
       return this.drop(peer, "That player name is in use.");
     }
     peer.name = name;
-    peer.profile = this.o.profiles ? this.o.profiles.sanitize(msg.profile) : null;
+    peer.profile = this.o.profiles ? this.o.profiles.sanitizeQuiz(msg.profile) : null;
     this.pending.set(peer.id, peer);
     if (this.settings.approve) {
       this.tell(peer, { t: "waiting" });
@@ -162,9 +162,8 @@ var QuizRoom = (function () {
       else peer.artSent.delete(name);
     });
     if (removed.length) this.tell(peer, { t: "profiles", removed: removed });
-    // Four bounded previews fit the relay's existing message limit.
-    for (var i = 0; i < changes.length; i += 4) this.tell(peer, { t: "profiles", art: changes.slice(i, i + 4) });
-
+    // Three larger profiles fit the 24 KiB relay limit after encryption and base64 encoding.
+    for (var i = 0; i < changes.length; i += 3) this.tell(peer, { t: "profiles", art: changes.slice(i, i + 3) });
   };
 
   Room.prototype.expire = function (peers) {

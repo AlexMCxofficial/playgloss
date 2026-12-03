@@ -60,7 +60,14 @@ var QuizFlight = (function () {
     return run;
   }
 
-  function draw(context, run) {
+  function cover(context, img, x, y, width, height) {
+    var scale = Math.max(width / img.naturalWidth, height / img.naturalHeight);
+    var sourceWidth = width / scale, sourceHeight = height / scale;
+    context.drawImage(img, (img.naturalWidth - sourceWidth) / 2, (img.naturalHeight - sourceHeight) / 2,
+      sourceWidth, sourceHeight, x, y, width, height);
+  }
+
+  function drawSky(context) {
     var sky = context.createLinearGradient(0, 0, 0, HEIGHT);
     sky.addColorStop(0, "#15234a");
     sky.addColorStop(1, "#40376e");
@@ -70,6 +77,10 @@ var QuizFlight = (function () {
     [[27, 34], [63, 197], [112, 61], [166, 23], [192, 175], [246, 95], [310, 40], [360, 166]].forEach(function (star) {
       context.fillRect(star[0], star[1], 2, 2);
     });
+  }
+
+  function draw(context, run, sky, avatar, square) {
+    context.drawImage(sky, 0, 0, WIDTH, HEIGHT);
     var halfGap = run.halfGap();
     run.gates.forEach(function (gate) {
       var top = gate.center - halfGap, bottom = gate.center + halfGap;
@@ -83,29 +94,48 @@ var QuizFlight = (function () {
     context.save();
     context.translate(GLIDER_X, run.y);
     context.rotate(Math.max(-0.4, Math.min(0.55, run.velocity / 550)));
-    context.fillStyle = "#ffd365";
     context.beginPath();
-    context.moveTo(12, 0);
-    context.lineTo(-10, -8);
-    context.lineTo(-6, 0);
-    context.lineTo(-10, 8);
-    context.closePath();
-    context.fill();
+    if (avatar) {
+      if (square) context.rect(-RADIUS, -RADIUS, 2 * RADIUS, 2 * RADIUS);
+      else context.arc(0, 0, RADIUS, 0, Math.PI * 2);
+      context.save();
+      context.clip();
+      context.fillStyle = "#24263c";
+      context.fillRect(-RADIUS, -RADIUS, 2 * RADIUS, 2 * RADIUS);
+      cover(context, avatar, -RADIUS, -RADIUS, 2 * RADIUS, 2 * RADIUS);
+      context.restore();
+      context.lineWidth = 1.5;
+      context.strokeStyle = "#fff";
+      context.stroke();
+    } else {
+      context.fillStyle = "#ffd365";
+      context.moveTo(12, 0);
+      context.lineTo(-10, -8);
+      context.lineTo(-6, 0);
+      context.lineTo(-10, 8);
+      context.closePath();
+      context.fill();
+    }
     context.restore();
   }
 
-  function create() {
+  function create(art) {
     var el = QuizView.el;
     var root = el("details", "quiz-panel quiz-flight"), stage = el("div", "quiz-flight-stage");
     var canvas = el("canvas"), result = el("div", "quiz-flight-result");
     var heading = el("h2"), finalScore = el("p"), medal = el("span", "quiz-flight-medal");
     var score = el("span", "quiz-flight-score"), button = QuizView.button("Start flight", activate);
-    var context = canvas.getContext("2d");
-    if (!context) return null;
+    var sky = el("canvas"), context = canvas.getContext("2d"), skyContext = sky.getContext("2d");
+    if (!context || !skyContext) return null;
     var run = createRun(Math.random), playing = false, disposed = false, frame = 0, previous = 0, elapsed = 0;
+    var avatar, square = art && art.shape === "square";
 
-    canvas.width = WIDTH;
-    canvas.height = HEIGHT;
+    var scale = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+    canvas.width = sky.width = Math.round(WIDTH * scale);
+    canvas.height = sky.height = Math.round(HEIGHT * scale);
+    context.scale(canvas.width / WIDTH, canvas.height / HEIGHT);
+    skyContext.scale(sky.width / WIDTH, sky.height / HEIGHT);
+    drawSky(skyContext);
     canvas.tabIndex = 0;
     canvas.setAttribute("aria-label", "Flight controls. Press Space or Up to flap.");
     result.setAttribute("role", "status");
@@ -116,7 +146,28 @@ var QuizFlight = (function () {
     controls.append(button, score);
     root.append(el("summary", "", "Play Gloss Flight"), el("p", "note", "Tap or press Space to fly through 100 gates."), stage, controls);
     score.textContent = "0 / " + GOAL;
-    draw(context, run);
+    paint();
+    if (art) {
+      loadArtwork(art.avatar, function (img) { avatar = img; });
+      loadArtwork(art.banner, function (img) {
+        cover(skyContext, img, 0, 0, WIDTH, HEIGHT);
+        skyContext.fillStyle = "rgba(16, 23, 44, 0.26)";
+        skyContext.fillRect(0, 0, WIDTH, HEIGHT);
+      });
+    }
+
+    function paint() { draw(context, run, sky, avatar, square); }
+
+    function loadArtwork(src, apply) {
+      if (!src) return;
+      var img = new Image();
+      img.onload = function () {
+        if (disposed || !img.naturalWidth || !img.naturalHeight) return;
+        apply(img);
+        paint();
+      };
+      img.src = src;
+    }
 
     function pause() {
       if (frame) cancelAnimationFrame(frame);
@@ -150,7 +201,7 @@ var QuizFlight = (function () {
         elapsed -= STEP;
       }
       if (run.score !== before) score.textContent = run.score + " / " + GOAL;
-      draw(context, run);
+      paint();
       if (!run.ended) return resume();
 
       playing = false;

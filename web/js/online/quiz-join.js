@@ -73,7 +73,7 @@
       if (!answer) return;
       if (!answer.ok) return disconnected(answer.why);
       channel = answer.chan;
-      send({ t: "join", name: name, token: token || null, profile: profile }).catch(function () {
+      send({ t: "join", name: name, token: token || null, profile: profile.shared }).catch(function () {
         disconnected("Could not send your join request. Try again.");
       });
       return;
@@ -100,7 +100,7 @@
       if (!Array.isArray(msg.art)) return;
       msg.art.slice(0, 4).forEach(function (pair) {
         if (!Array.isArray(pair) || typeof pair[0] !== "string" || pair[0].length > 16) return;
-        var art = PGProfile.sanitize(pair[1]);
+        var art = PGProfile.sanitizeQuiz(pair[1]);
         if (!art) artwork.delete(pair[0]);
         else if (artwork.has(pair[0]) || artwork.size < 128) artwork.set(pair[0], art);
       });
@@ -137,7 +137,7 @@
         joinedCount = el("h2");
         players = el("ul", "quiz-player-list");
         lobby.append(joinedCount, players, QuizView.button("Leave room", leave));
-        flight = QuizFlight.create();
+        flight = QuizFlight.create(profile.local);
         body.replaceChildren(lobby);
         if (flight) lobby.before(flight.el);
       }
@@ -211,7 +211,7 @@
     if (token && name && name !== nextName) token = null;
     name = nextName;
     joinButton.disabled = true;
-    profile = (await PGProfile.load()).shared;
+    profile = await PGProfile.load(true);
     hello = Proto.guestHello(key, []);
     channel = null;
     form.hidden = true;

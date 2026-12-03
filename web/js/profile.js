@@ -7,6 +7,9 @@ var PGProfile = (function () {
     avatar: { label: "Profile picture", sizes: avatarSizes, ratio: 1, previewWidth: 48, minWidth: 16, limit: 1400 },
     banner: { label: "Banner", sizes: bannerSizes, ratio: 2, previewWidth: 96, minWidth: 24, limit: 2100 }
   };
+  // Keep the banner and avatar under the relay's 8 KiB encrypted join limit.
+  var quizBanner = { ratio: 2, previewWidth: 320, minWidth: kinds.banner.minWidth, limit: 4400,
+    step: 32, qualities: [0.86, 0.66, 0.46] };
   var database, pending = new Set();
 
   function open() {
@@ -43,6 +46,7 @@ var PGProfile = (function () {
     canvas.width = width;
     canvas.height = height;
     var context = canvas.getContext("2d");
+    context.imageSmoothingQuality = "high";
     if (fill) {
       context.fillStyle = "#272933";
       context.fillRect(0, 0, width, height);
@@ -54,9 +58,10 @@ var PGProfile = (function () {
   }
 
   function thumbnail(canvas, img, kind) {
-    for (var width = kind.previewWidth; width >= kind.minWidth; width -= 8) {
+    var step = kind.step || 8, qualities = kind.qualities || [0.68, 0.42, 0.22];
+    for (var width = kind.previewWidth; width >= kind.minWidth; width -= step) {
       draw(canvas, img, width, width / kind.ratio, 0.5, 0.5, 1, true);
-      for (var quality of [0.68, 0.42, 0.22]) {
+      for (var quality of qualities) {
         var src = canvas.toDataURL("image/jpeg", quality);
         if (jpegPreview(src, kind)) return src;
       }
@@ -86,19 +91,30 @@ var PGProfile = (function () {
     return null;
   }
 
-  function sanitize(value) {
+  function sanitizeArtwork(value, bannerKind) {
     if (!value || typeof value !== "object") return null;
-    var avatar = jpegPreview(value.avatar, kinds.avatar), banner = jpegPreview(value.banner, kinds.banner);
+    var avatar = jpegPreview(value.avatar, kinds.avatar), banner = jpegPreview(value.banner, bannerKind);
     return avatar || banner ? { avatar: avatar, banner: banner, shape: value.shape === "square" ? "square" : "circle" } : null;
   }
 
-  async function load() {
+  function sanitize(value) { return sanitizeArtwork(value, kinds.banner); }
+  function sanitizeQuiz(value) { return sanitizeArtwork(value, quizBanner); }
+
+  async function load(quiz) {
     await Promise.allSettled(pending);
     var values = await Promise.all([entry("avatar"), entry("banner")]).catch(function () { return [{}, {}]; });
     var a = values[0], b = values[1];
+    var banner = b.preview;
+    if (quiz && b.src) {
+      try {
+        // Re-encode the saved crop so existing profiles also get the sharper preview.
+        banner = thumbnail(node("canvas"), await image(b.src), quizBanner) || banner;
+      } catch (err) {}
+    }
+    var shared = { avatar: a.preview, banner: banner, shape: a.shape };
     return {
       local: { avatar: a.src, banner: b.src, shape: a.shape },
-      shared: sanitize({ avatar: a.preview, banner: b.preview, shape: a.shape })
+      shared: quiz ? sanitizeQuiz(shared) : sanitize(shared)
     };
   }
 
@@ -362,6 +378,7 @@ var PGProfile = (function () {
     editor(root.appendChild(node("section", "profile-editor")), "banner");
   });
 
-  return { load: load, loadSeats: loadSeats, editSeat: editSeat, sanitize: sanitize, avatar: avatar, identity: identity, decorate: decorate };
+  return { load: load, loadSeats: loadSeats, editSeat: editSeat, sanitize: sanitize, sanitizeQuiz: sanitizeQuiz,
+    avatar: avatar, identity: identity, decorate: decorate };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGProfile;

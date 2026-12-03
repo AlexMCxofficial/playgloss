@@ -92,7 +92,7 @@
     var present = players.filter(function (p) { return !p.away; }).length;
     lobbyStatus.textContent = present + " connected · " + players.length + " / " + room.settings.maxPlayers + " places taken";
     lobbyButton.disabled = present < 2;
-    var table = el("ul", "quiz-player-list");
+    var table = el("ul", "quiz-player-list quiz-host-roster");
     players.forEach(function (p) {
       var row = el("li");
       var controls = el("div", "row"), toggle = artworkButton(p);
@@ -106,11 +106,20 @@
       table.append(row);
     });
     room.pending.forEach(function (p, id) {
-      var row = el("li"), actions = el("div", "row");
+      var row = el("li", "quiz-approval"), actions = el("div", "row");
+      var identity = el("div");
+      identity.append(el("strong", "", p.name), el("span", "quiz-approval-status", "Waiting for approval"));
+      row.append(PGProfile.identity(identity, p.profile));
+      if (p.profile && p.profile.banner) {
+        var banner = el("img", "quiz-approval-banner");
+        banner.src = p.profile.banner;
+        banner.alt = "Banner preview for " + p.name;
+        banner.loading = "lazy";
+        row.append(banner);
+      }
       actions.append(button("Approve", function () { room.approve(id); }), button("Decline", function () { room.refuse(id); }));
       if (p.profile) actions.append(button("Approve without artwork", function () { room.approve(id, true); }));
-      PGProfile.decorate(row, p.profile);
-      row.append(PGProfile.identity(el("span", "", p.name + " (waiting for approval)"), p.profile), actions);
+      row.append(actions);
       table.append(row);
     });
     lobbyList.replaceChildren(table);
