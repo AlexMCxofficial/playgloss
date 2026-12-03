@@ -27,6 +27,30 @@ assert.deepEqual(Profile.sanitize(art), art);
 assert.equal(Profile.sanitize({ avatar: banner }), null);
 assert.equal(Profile.sanitize({ avatar: avatar + "a".repeat(1400), banner: "data:image/svg+xml;base64,AAAA" }), null);
 assert.equal(Profile.sanitize({ banner, shape: "roundish" }).shape, "circle");
+assert.deepEqual(Profile.sanitizeQuiz(art), art);
+
+const wideBanner = jpeg +
+  "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/" +
+  "2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCACgAUADASIAAhEBAxEB/8QA" +
+  "FQABAQAAAAAAAAAAAAAAAAAAAAb/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAEG/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/a" +
+  "AAwDAQACEQMRAD8AmgGsQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
+  "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//9k=";
+
+// Insert an application segment to exercise the LAN limits with valid, near-max previews.
+function padJpeg(src, limit) {
+  const bytes = Buffer.from(src.slice(jpeg.length), "base64");
+  const segment = Buffer.alloc(Math.floor((limit - jpeg.length) / 4) * 3 - bytes.length);
+  segment.writeUInt16BE(0xffef);
+  segment.writeUInt16BE(segment.length - 2, 2);
+  return jpeg + Buffer.concat([bytes.subarray(0, 2), segment, bytes.subarray(2)]).toString("base64");
+}
+const quizArt = { avatar: padJpeg(avatar, 1400), banner: padJpeg(wideBanner, 4400), shape: "circle" };
+assert.equal(Profile.sanitize({ banner: wideBanner }), null);
+assert.equal(Profile.sanitizeQuiz({ banner: wideBanner }).banner, wideBanner);
+assert.equal(Profile.sanitizeQuiz({ banner: padJpeg(wideBanner, 4410) }), null);
+assert.deepEqual(Profile.sanitizeQuiz(quizArt), quizArt);
 
 const terms = ["ไม่อนุญาต", "réservé", "[test]", "Straße", "τέλος", "  不可以  ", " ＲÉSERVÉ "];
 const nameFilterOptions = { symbolSwaps: true, ignoreSeparators: true };
@@ -94,7 +118,7 @@ assert.deepEqual(importedConfig.nameFilterOptions, Filter.options(nameFilterOpti
     const hello = Proto.guestHello(room.key, []);
     room.receive(hello.id, hello.text);
     const channel = Proto.guestAnswer(room.key, hello.pair, out.get(hello.id).shift()).chan;
-    const request = channel.send({ t: "join", name, token, profile: art });
+    const request = channel.send({ t: "join", name, token, profile: quizArt });
     assert(request.length <= 8192);
     room.receive(hello.id, request);
     return { id: hello.id, read: () => out.get(hello.id).splice(0).map(text => channel.recv(text)) };
@@ -104,16 +128,18 @@ assert.deepEqual(importedConfig.nameFilterOptions, Filter.options(nameFilterOpti
   // Fill the room with differently named players whose preview shows in the roster.
   for (let i = 1; i < 128; i++) {
     const name = "Player " + i;
-    room.players.set(name, { id: name, name, profile: art, score: 0 });
+    room.players.set(name, { id: name, name, profile: quizArt, score: 0 });
   }
   const guest = join("Mina");
   assert.equal(guest.read()[0].t, "waiting");
+  assert.deepEqual(room.pending.get(guest.id).profile, quizArt);
   room.approve(guest.id, true);
   const joined = guest.read();
   assert.equal(joined[0].t, "joined");
   assert.equal(joined.find(e => e.t === "state").names.length, 128);
-  assert.equal(joined.filter(e => e.t === "profiles").length, 32);
+  assert.equal(joined.filter(e => e.t === "profiles").length, 43);
   assert.equal(joined.filter(e => e.t === "profiles").flatMap(e => e.art).length, 127);
+  assert.deepEqual(joined.find(e => e.t === "profiles").art[0], ["Player 1", quizArt]);
   const player = room.players.get(guest.id);
   assert.equal(room.art(player.name), null);
   room.broadcast();
@@ -128,7 +154,7 @@ assert.deepEqual(importedConfig.nameFilterOptions, Filter.options(nameFilterOpti
   room.phase = "leaderboard";
   room.leaders = { rows: [{ name: player.name, rank: 1 }], highest: null };
   room.hideArt(player, false);
-  assert.deepEqual(guest.read()[0].art, [[player.name, art]]);
+  assert.deepEqual(guest.read()[0].art, [[player.name, quizArt]]);
   room.phase = "podium";
   room.hideArt(player, true);
   assert.deepEqual(guest.read()[0].art, [[player.name, null]]);
