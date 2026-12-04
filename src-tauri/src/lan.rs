@@ -39,7 +39,7 @@ const MAX_IP_HITS: usize = 150; // requests from one device per 10 seconds
 const POLL_SECS: u64 = 20; // how long a "wait for messages" request is held
 
 // The only files a guest may download. They come from the app's own embedded web folder.
-const ASSETS: [&str; 37] = [
+const ASSETS: [&str; 43] = [
     "/join.html",
     "/quiz-join.html",
     "/js/online/quiz.js",
@@ -49,6 +49,12 @@ const ASSETS: [&str; 37] = [
     "/js/online/transport.js",
     "/css/style.css",
     "/js/theme.js",
+    "/js/core/power.js",
+    "/js/media.js",
+    "/js/wallpaper.js",
+    "/js/mkv.js",
+    "/js/vendor/mediabunny.min.mjs",
+    "/js/vendor/omggif.js",
     "/js/pwa.js",
     "/js/app.js",
     "/js/audio.js",
@@ -445,7 +451,7 @@ fn handle(mut s: TcpStream, ip: IpAddr, sh: &Arc<Shared>, app: &AppHandle) {
     } else if req.method == "GET" {
         match asset(app, &req.path) {
             Some((mime, bytes)) => {
-                let csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+                let csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
                 if mime.starts_with("text/html") {
                     reply(&mut s, 200, &mime, &bytes, &[("Content-Security-Policy", csp), ("X-Frame-Options", "DENY")]);
                 } else {
@@ -562,7 +568,8 @@ fn asset(app: &AppHandle, path: &str) -> Option<(String, Vec<u8>)> {
     let found = resolver
         .get(name.to_string())
         .or_else(|| resolver.get(name.trim_start_matches('/').to_string()))?;
-    Some((found.mime_type, found.bytes))
+    let mime = if name.ends_with(".mjs") { "text/javascript".into() } else { found.mime_type };
+    Some((mime, found.bytes))
 }
 
 /* ---------- small helpers ---------- */
