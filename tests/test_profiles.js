@@ -7,6 +7,7 @@ function load(file, symbol) {
   return new Function(fs.readFileSync(path.join(__dirname, "../web/js", file), "utf8") + "\nreturn " + symbol)();
 }
 
+global.PGPower = require("../web/js/core/power");
 global.nacl = require("../web/js/vendor/nacl-fast.min.js");
 global.Proto = require("../web/js/online/proto");
 global.Filter = load("core/filter.js", "Filter");

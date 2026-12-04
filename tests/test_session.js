@@ -6,7 +6,7 @@ global.nacl = require("../web/js/vendor/nacl-fast.min.js");
 const Proto = require("../web/js/online/proto.js"), Session = require("../web/js/online/session.js");
 const ctx = {}; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(__dirname + "/../web/js/core/filter.js", "utf8") + "\nthis.Filter = Filter;", ctx);
-const Filter = ctx.Filter, Game = (() => { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(__dirname + "/../web/js/core/wheel.js", "utf8") + fs.readFileSync(__dirname + "/../web/js/core/game.js", "utf8") + "\nthis.Game = Game;", c); return c.Game; })();
+const Filter = ctx.Filter, Game = (() => { const c = {}; vm.createContext(c); vm.runInContext(fs.readFileSync(__dirname + "/../web/js/core/power.js", "utf8") + fs.readFileSync(__dirname + "/../web/js/core/wheel.js", "utf8") + fs.readFileSync(__dirname + "/../web/js/core/game.js", "utf8") + "\nthis.Game = Game;", c); return c.Game; })();
 let n = 0;
 const test = (name, fn) => { fn(); n++; console.log("ok  " + name); };
 

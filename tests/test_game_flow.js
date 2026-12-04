@@ -103,7 +103,7 @@ function sandbox(htmlFile, extra) {
 (async function main() {
   let count = 0; const test = async (name, fn) => { await fn(); count++; console.log("ok  " + name); };
   const relay = newRelay();
-  const SHARED = ["js/audio.js", "js/vendor/nacl-fast.min.js", "js/core/wheel.js", "js/core/game.js", "js/core/filter.js", "js/profile.js"];
+  const SHARED = ["js/core/power.js", "js/audio.js", "js/vendor/nacl-fast.min.js", "js/core/wheel.js", "js/core/game.js", "js/core/filter.js", "js/profile.js", "js/config.js"];
 
   /* the host page (the app) */
   const tauri = {
@@ -114,15 +114,19 @@ function sandbox(htmlFile, extra) {
     } },
     event: { listen: (name, cb) => { if (name === "lan-msg") relay.hostIn.cb = cb; return Promise.resolve(() => {}); } }
   };
-  const H = sandbox("play.html", { __TAURI__: tauri, localStorage: { getItem: (k) => (k === "online" ? "1" : null) } });
+  const hostStorage = new Map([["online", "1"], ["advanced-mode", "1"], ["adv-dont-show-export", "1"],
+    ["playgloss-custom-rules", JSON.stringify({ power: { enabled: ["x10", "free-6"], colors: { x10: "#abcdef" } } })]]);
+  const H = sandbox("play.html", { __TAURI__: tauri, localStorage: {
+    getItem: key => hostStorage.get(key) ?? null, setItem: (key, value) => hostStorage.set(key, value)
+  } });
   H.load(SHARED.concat(["js/words.js"]));
   vm.runInContext("var ColorPicker={norm:function(c){return /^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null;},close:function(){return false;},create:function(){return {el:document.createElement('div'),refresh:function(){}};}};", H.ctx);
   let seed = 7;
   H.ctx.__rnd = () => { if (H.ctx.__rq && H.ctx.__rq.length) return H.ctx.__rq.shift(); seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   vm.runInContext("Math.random = __rnd;", H.ctx);
-  H.load(["js/view.js", "js/overlays.js", "js/online/proto.js", "js/online/session.js", "js/online/host.js", "js/online/link.js", "js/online/quiz.js", "js/ui.js"]);
+  H.load(["js/view.js", "js/overlays.js", "js/online/proto.js", "js/online/session.js", "js/online/host.js", "js/online/link.js", "js/advanced.js", "js/online/quiz.js", "js/ui.js"]);
   const hp = H.page, $h = (id) => hp.byId[id];
-  const pick = (id) => { H.ctx.Wheel.pick = () => H.ctx.Wheel.slices.find((s) => s.id === id); };
+  const pick = (id) => { H.ctx.Wheel.pick = (_extreme, _advanced, power) => H.ctx.Wheel.active(power).find((s) => s.id === id); };
   let G, gp; const $g = (id) => gp.byId[id];
 
   await test("traditional hosts send the Easter egg screen only to the player who landed on it", async () => {
@@ -270,6 +274,7 @@ function sandbox(htmlFile, extra) {
   await test("host opens a lobby; the iPad joins, is approved and takes seat 2", async () => {
     click(hp, btn($h("setup-body"), "Online")); await settle();
     click(hp, btn($h("setup-body"), "Host a game")); await settle();   // the tab
+    click(hp, btn($h("setup-body"), "Custom rules: Off")); await settle();
     click(hp, buttons($h("setup-body")).filter((b) => b.textContent === "Host a game").pop()); await settle(); // the button
     assert.strictEqual($h("lobby").hidden, false, "lobby is shown");
     assert.strictEqual($h("mtabs").hidden, true, "phone game tabs stay hidden in the host lobby");
@@ -342,19 +347,21 @@ function sandbox(htmlFile, extra) {
   });
 
   await test("power-ups: the guest chooses on their own screen, the host sees nothing", async () => {
-    pick("x2"); click(gp, $g("spin")); await advance(4300);          // the guest wins a 2x
+    pick("x10"); click(gp, $g("spin")); await advance(4300);         // the guest wins a configured 10x
     assert.strictEqual($g("spin").disabled, true);
     pick("very-easy"); click(hp, $h("spin")); await advance(4300); await finishQuestionOnHost(0);
     pick("hard"); click(gp, $g("spin")); await advance(4300);
     assert.strictEqual($h("pu").hidden, true, "no power-up choice on the host");
     assert.strictEqual($g("pu").hidden, false, "power-up choice on the guest");
-    click(gp, btn($g("pu-btns"), "2x (1)")); await advance(300);
-    assert.strictEqual(btn($g("pu-btns"), "2x (1)").attrs["aria-pressed"], "true", "2x shows as chosen");
+    assert(btn($g("pu-btns"), "10x (1)").classList.contains("power-tinted"));
+    assert.equal(btn($g("pu-btns"), "2x (1)"), undefined);
+    click(gp, btn($g("pu-btns"), "10x (1)")); await advance(300);
+    assert.strictEqual(btn($g("pu-btns"), "10x (1)").attrs["aria-pressed"], "true", "10x shows as chosen");
     assert.strictEqual($g("pu").hidden, false, "the choice stays open after choosing");
     click(gp, $g("pu-go")); await advance(300);
     assert.strictEqual($g("pu").hidden, true);
     assert.strictEqual($g("q").hidden, false);
-    assert(/2x active/.test($g("q-level").textContent), $g("q-level").textContent);
+    assert(/10x active/.test($g("q-level").textContent), $g("q-level").textContent);
     assert.strictEqual($h("q").hidden, true);
     await finishQuestionOnGuest(0);
   });

@@ -5,6 +5,7 @@ const path = require("node:path");
 function load(file, name) {
   return new Function(fs.readFileSync(path.join(__dirname, "../web/js", file), "utf8") + "\nreturn " + name)();
 }
+global.PGPower = require("../web/js/core/power");
 global.nacl = require("../web/js/vendor/nacl-fast.min.js");
 global.Proto = require("../web/js/online/proto");
 global.Filter = load("core/filter.js", "Filter");
@@ -29,6 +30,10 @@ assert.equal(defaults.tiers, true);
 assert.equal(defaults.previewSeconds, 10);
 assert.equal(defaults.podium, true);
 assert.equal(defaults.timed, false);
+assert.equal(defaults.partial, true);
+assert.equal(PGQuiz.config({ ...defaults, partial: undefined }, 128).partial, true);
+assert.equal(PGQuiz.config({ ...defaults, partial: false }, 128).partial, false);
+
 const custom = { ...defaults, tiers: false, maxPlayers: 2, questions: [base, tick, pairs] };
 const ruleSet = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
 assert.equal(Object.values(ruleSet.weights).reduce((sum, n) => sum + Math.round(n * 100), 0), 10000);
@@ -49,6 +54,16 @@ const match = PGQuiz.customQuestion(pairs, () => 0);
 assert.deepEqual(match.correct.map(i => match.options[i]), ["1", "2", "3"]);
 assert.equal(PGQuiz.validAnswer(match, [1, 1, 0]), false);
 assert.equal(PGQuiz.grade(match, match.correct.slice().reverse(), false, 0, 20000).correct, false);
+const tickQuestion = PGQuiz.customQuestion(tick, Math.random);
+assert.deepEqual(PGQuiz.grade(tickQuestion, [0], false, 0, 20000, true), { correct: false, points: 100 });
+assert.deepEqual(PGQuiz.grade(tickQuestion, [0], true, 10000, 20000, true), { correct: false, points: 75 });
+assert.deepEqual(PGQuiz.grade(tickQuestion, [0, 1], false, 0, 20000, true), { correct: false, points: 0 });
+assert.deepEqual(PGQuiz.grade(tickQuestion, [0], false, 0, 20000, false), { correct: false, points: 0 });
+const partlyMatched = match.correct.slice();
+partlyMatched[0] = match.correct[1];
+assert.equal(PGQuiz.grade(match, partlyMatched, false, 0, 20000, true).points, 200);
+assert.equal(PGQuiz.grade(match, partlyMatched, false, 0, 20000, false).points, 0);
+
 const link = Link.parse("http://192.168.1.23:40000/quiz-join.html#" + "A".repeat(43));
 assert.equal(link.page, "quiz-join.html");
 assert.equal(Link.appUrl(link), "quiz-join.html?h=192.168.1.23%3A40000#" + "A".repeat(43));
@@ -77,10 +92,10 @@ assert.equal(ranking.highest.name, "Player 1");
 assert.equal(PGQuiz.standings(rankingPlayers, new Map(), false, () => 0).highest, null);
 console.log("ok  configuration, 1,000-question import, formats, scoring, links and 128 distinct questions per tier");
 
-function harness(settings, eggRules, random = () => 0.4) {
+function harness(settings, eggRules, random = () => 0.4, power) {
   const out = new Map(), dropped = new Set();
   let time = 1000;
-  const room = new Room({ settings, levels, words, rules: { extreme: false, weights }, eggRules, random,
+  const room = new Room({ settings, levels, words, rules: { extreme: false, weights }, eggRules, random, power,
     now: () => time, seconds: () => 20, spinMs: 1, change: () => {},
     send(id, value) {
       if (!out.has(id)) out.set(id, []);
@@ -235,3 +250,63 @@ defaultEgg.room.land();
 assert.equal(defaultFirst.read().at(-1).eggOdds, 146751);
 defaultEgg.room.stop();
 console.log("ok  spectator rooms display the odds and resume the round with regular scoring");
+
+for (const partial of [true, false]) {
+  const scoring = harness({ ...custom, approve: false, leaderboard: false, questions: [tick], partial });
+  const first = scoring.join("Mia"), second = scoring.join("Zoe");
+  first.read();
+  second.read();
+  scoring.room.start();
+  scoring.room.next();
+  first.read();
+  second.read();
+  first.send({ t: "answer", round: 1, answer: [0] });
+  second.send({ t: "answer", round: 1, answer: [0, 2] });
+  const revealed = first.read().at(-1);
+  assert.equal(revealed.result.points, partial ? 100 : 0);
+  assert.equal(scoring.room.roundSummary().partial, partial ? 1 : 0);
+  assert.equal(revealed.distribution.summary.correct, 1);
+  assert.equal(scoring.room.players.get(first.id).streak, 0);
+  scoring.room.stop();
+}
+console.log("ok  partial scoring reaches player results and aggregate host statistics");
+
+const powered = harness({ ...custom, approve: false, leaderboard: false }, { egg: false }, () => 0.95,
+  { enabled: ["x2", "x10", "shield", "free-50"], shield: 0.01, colors: { x2: "#123456" } });
+const one = powered.join("Alex"), two = powered.join("Jamie");
+powered.room.start();
+powered.room.next();
+const boost = one.read().at(-1);
+assert.deepEqual(boost.powerOptions, [{ id: "x2", count: 1 }]);
+assert.equal(boost.power.colors.x2, "#123456");
+one.send({ t: "answer", round: 1, answer: [0], power: "x2" });
+two.send({ t: "answer", round: 1, answer: [0], power: "x10" });
+assert.equal(one.read().at(-1).result.points, 400);
+assert.equal(two.read().at(-1).result.points, 200);
+powered.room.next();
+assert.equal(one.read().at(-1).powerOptions.some(option => option.id === "shield"), true);
+one.send({ t: "answer", round: 2, answer: [1], power: "shield" });
+two.send({ t: "answer", round: 2, answer: [1] });
+assert.equal(one.read().at(-1).result.points, 0.02);
+assert.equal(two.read().at(-1).result.points, 0);
+powered.room.next();
+const free = one.read().at(-1);
+assert.equal(free.reward, "free-50");
+assert.equal(free.score, 450.02);
+powered.room.stop();
+console.log("ok  encrypted Kahoot-like power-ups, inventory, forged selection, and Free points");
+
+const freeRoom = harness({ ...custom, approve: false, leaderboard: false }, { egg: false }, () => 0.25,
+  { enabled: ["free-6"], colors: { "free-6": "#123456" } });
+const guest1 = freeRoom.join("Dana"), guest2 = freeRoom.join("Riley");
+freeRoom.room.start();
+freeRoom.room.next();
+for (const guest of [guest1, guest2]) {
+  const state = guest.read().at(-1);
+  assert.equal(state.reward, "free-6");
+  assert.equal(state.power.colors["free-6"], "#123456");
+  assert.deepEqual(state.powerOptions, []);
+  assert.equal(state.score, 6);
+}
+freeRoom.room.stop();
+console.log("ok  shared custom Free 6 in a room with all default power-ups removed");

@@ -4,7 +4,7 @@
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
 const ctx = { document: { getElementById: () => null, createElement: () => ({ style: {}, setAttribute() {}, appendChild() {} }) } };
 vm.createContext(ctx);
-for (const f of ["web/js/core/wheel.js", "web/js/core/game.js", "web/js/online/session.js", "web/js/view.js"])
+for (const f of ["web/js/core/power.js", "web/js/core/wheel.js", "web/js/core/game.js", "web/js/online/session.js", "web/js/view.js"])
   vm.runInContext(fs.readFileSync(f, "utf8"), ctx, { filename: f });
 const { Game, Wheel, Session, View } = ctx;
 const json = (v) => JSON.stringify(v);

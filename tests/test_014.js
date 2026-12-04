@@ -2,7 +2,7 @@
 "use strict";
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
 const ctx = {}; vm.createContext(ctx);
-for (const f of ["web/js/core/wheel.js", "web/js/core/game.js", "web/js/online/session.js"])
+for (const f of ["web/js/core/power.js", "web/js/core/wheel.js", "web/js/core/game.js", "web/js/online/session.js"])
   vm.runInContext(fs.readFileSync(f, "utf8"), ctx, { filename:f });
 
 const slices = ctx.Wheel.slices;

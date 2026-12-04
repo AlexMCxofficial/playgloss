@@ -8,7 +8,7 @@ const style = { setProperty() {}, removeProperty() {} };
 const root = { attrs: {}, style, setAttribute(k, v) { this.attrs[k] = v; } };
 const ctx = { localStorage, document: { documentElement: root, querySelector: () => null, addEventListener() {}, getElementById: () => null } };
 vm.createContext(ctx);
-for (const f of ["web/js/words.js", "web/js/core/wheel.js", "web/js/core/game.js", "web/js/online/session.js", "web/js/table.js", "web/js/advanced.js", "web/js/overlays.js", "web/js/theme.js"])
+for (const f of ["web/js/words.js", "web/js/core/power.js", "web/js/core/wheel.js", "web/js/core/game.js", "web/js/online/session.js", "web/js/table.js", "web/js/advanced.js", "web/js/overlays.js", "web/js/theme.js"])
   vm.runInContext(fs.readFileSync(f, "utf8"), ctx, { filename: f });
 const { Wheel, Game, Session, PGAdvanced, Overlays, PGTheme, Words } = ctx;
 const slice = (id) => Wheel.slices.find((s) => s.id === id);
