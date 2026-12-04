@@ -11,6 +11,9 @@ var PGAdvanced = (function () {
   // The Easter egg ("?") is configured separately from the twelve regular slices.
   var POWER_IDS = ["x2", "x3", "shield", "free"];
   var ALL_IDS = LEVEL_IDS.concat(POWER_IDS);
+  var Power = typeof module !== "undefined" && module.exports ? require("./core/power") : PGPower;
+  var EXTRA_IDS = Power.ids.filter(function (id) { return !POWER_IDS.includes(id); });
+  var PRESET_RATE = "playgloss-preset-egg-multiplier";
   var LEVEL_NAMES = {
     "very-easy": "Very Easy", "easy": "Easy", "normal": "Normal", "hard": "Hard",
     "very-hard": "Very Hard", "extremely-hard": "Extremely Hard", "insanely-hard": "Insanely Hard", "impossible": "Impossible"
@@ -35,7 +38,7 @@ var PGAdvanced = (function () {
   function checkWeights(w) {
     if (!w || typeof w !== "object") return { ok: false, total: 0, error: "No probabilities found." };
     var sum = 0, bad = null;
-    ALL_IDS.forEach(function (id) {
+    weightIds(w).forEach(function (id) {
       var v = w[id];
       if (typeof v !== "number" || !isFinite(v) || v < 0 || v > 100 || Math.abs(v * 100 - hundredths(v)) > 1e-6) bad = bad || id;
       else sum += hundredths(v);
@@ -44,7 +47,21 @@ var PGAdvanced = (function () {
     if (sum !== 10000) return { ok: false, total: sum / 100, error: "The probabilities add up to " + (sum / 100).toFixed(2) + "%, they must add up to 100%." };
     return { ok: true, total: 100 };
   }
-  function pickWeights(w) { var o = {}; ALL_IDS.forEach(function (id) { o[id] = hundredths(w[id]) / 100; }); return o; }
+  function weightIds(w) { return ALL_IDS.concat(EXTRA_IDS.filter(function (id) { return w[id] !== undefined; })); }
+  function pickWeights(w) { var o = {}; weightIds(w).forEach(function (id) { o[id] = hundredths(w[id]) / 100; }); return o; }
+  function gameWeights(power) {
+    var w = copy(st.weights), remaining = 0, enabled = Power.enabled(power);
+    Power.ids.forEach(function (id) {
+      if (enabled.includes(id)) w[id] = w[id] || 0;
+      else {
+        remaining += hundredths(w[id] || 0);
+        if (POWER_IDS.includes(id)) w[id] = 0;
+        else delete w[id];
+      }
+    });
+    w[LEVEL_IDS[0]] = (hundredths(w[LEVEL_IDS[0]]) + remaining) / 100;
+    return w;
+  }
 
   // One question -> { q } (a clean copy) or { error }. choices is 2, 3 or 4 (the right meaning plus choices - 1 wrong ones).
   function cleanText(v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max); }
@@ -123,6 +140,7 @@ var PGAdvanced = (function () {
     if (enabled()) {
       if (!st.eggEnabled) rules.egg = false;
       if (hiddenRateEnabled()) rules.eggMultiplier = eggMultiplier();
+      else if (validMultiplier(Number(read(PRESET_RATE)))) rules.eggMultiplier = Number(read(PRESET_RATE));
     }
     return rules;
   }
@@ -164,10 +182,10 @@ var PGAdvanced = (function () {
   function resetWeights() { return set({ weights: DEFAULT_WEIGHTS }); }
 
   // What a Custom game takes from Advanced Mode: null when Advanced Mode is off or nothing differs from the standard game.
-  function forGame() {
+  function forGame(power) {
     if (!enabled()) return null;
-    var a = forEgg(), w = pickWeights(st.weights);
-    if (JSON.stringify(w) !== JSON.stringify(DEFAULT_WEIGHTS)) a.weights = w;
+    var a = forEgg(), w = gameWeights(power);
+    if (ALL_IDS.some(function (id) { return w[id] !== DEFAULT_WEIGHTS[id]; }) || EXTRA_IDS.some(function (id) { return w[id] > 0; })) a.weights = w;
     if (st.questionsMode === "custom" && st.customQuestions.length) a.questions = "custom";
     return Object.keys(a).length ? a : null;
   }
@@ -178,10 +196,11 @@ var PGAdvanced = (function () {
   function exportData() {
     var data = { weights: copy(st.weights), eggEnabled: st.eggEnabled, questionsMode: st.questionsMode, customQuestions: copy(st.customQuestions) };
     if (enabled() && hiddenRateEnabled()) data.eggMultiplier = eggMultiplier();
+    else if (validMultiplier(Number(read(PRESET_RATE)))) data.eggMultiplier = Number(read(PRESET_RATE));
     return data;
   }
   // Checks everything first, then saves it all or nothing.
-  function importData(d) {
+  function importData(d, preset) {
     if (!d || typeof d !== "object") return { ok: false, error: "The advanced part of the file is missing." };
     var p = {};
     if (d.weights !== undefined) p.weights = d.weights;
@@ -191,7 +210,14 @@ var PGAdvanced = (function () {
       p.eggMultiplier = d.eggMultiplier === 0 ? 1 : d.eggMultiplier; // Older files used 0 for the standard chance.
     }
     if (d.questionsMode === "default" || d.questionsMode === "custom") p.questionsMode = d.questionsMode;
-    return set(p);
+    if (preset && d.eggMultiplier !== undefined && !validMultiplier(d.eggMultiplier)) return { ok:false, error:"Invalid Easter Egg multiplier." };
+    var result = set(p);
+    if (result.ok && preset) save(PRESET_RATE, String(d.eggMultiplier || 1));
+    return result;
+  }
+  function reset() {
+    [PRESET_RATE, EGG_MULTIPLIER].forEach(function (key) { localStorage.removeItem(key); });
+    return set({ weights: DEFAULT_WEIGHTS, eggEnabled: true, questionsMode: "default", customQuestions: [], dontShowExportPrompt: false });
   }
 
   /* ---------- word list ---------- */
@@ -235,7 +261,7 @@ var PGAdvanced = (function () {
 
   return {
     enabled: enabled, setEnabled: setEnabled, get: get, set: set, resetWeights: resetWeights, checkWeights: checkWeights,
-    forGame: forGame, forEgg: forEgg, questions: questions, cleanQuestion: cleanQuestion,
+    forGame: forGame, forEgg: forEgg, reset: reset, gameWeights: gameWeights, questions: questions, cleanQuestion: cleanQuestion,
     hiddenUnlocked: hiddenUnlocked, hiddenRateEnabled: hiddenRateEnabled, unlockHiddenRate: unlockHiddenRate,
     disableHiddenRate: disableHiddenRate, setHiddenRate: setHiddenRate,
     HIDDEN_RATE: HIDDEN_RATE, HIDDEN_UNLOCKED: HIDDEN_UNLOCKED, MAX_EGG_MULTIPLIER: MAX_EGG_MULTIPLIER,

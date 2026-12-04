@@ -13,14 +13,20 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PlayGloss">
 <link rel="stylesheet" href="css/style.css">
+<script src="js/mkv.js"></script>
+<script src="js/media.js"></script>
 <script src="js/theme.js"></script>
+<script src="js/wallpaper.js"></script>
 <script src="js/docsprefs.js"></script>
 <script src="js/pwa.js"></script>
 <script src="js/app.js"></script>
 </head>
 <body>
 <header class="bar">
+<div class="bar-tools">
 <a class="toggle gear" href="settings.html" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 5.1 L10.2 2.0 L13.8 2.0 L14.1 5.1 L15.4 5.6 L17.9 3.6 L20.4 6.1 L18.4 8.6 L18.9 9.9 L22.0 10.2 L22.0 13.8 L18.9 14.1 L18.4 15.4 L20.4 17.9 L17.9 20.4 L15.4 18.4 L14.1 18.9 L13.8 22.0 L10.2 22.0 L9.9 18.9 L8.6 18.4 L6.1 20.4 L3.6 17.9 L5.6 15.4 L5.1 14.1 L2.0 13.8 L2.0 10.2 L5.1 9.9 L5.6 8.6 L3.6 6.1 L6.1 3.6 L8.6 5.6Z"/><circle cx="12" cy="12" r="2.8"/></svg></a>
+<a class="toggle market-button" href="marketplace.html" aria-label="Marketplace" title="Marketplace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-2-5H6L4 9Zm0 0v2a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0V9M5 13v7h14v-7m-9 7v-4h4v4"/></svg></a>
+</div>
 <nav class="tabs" aria-label="Main">
 <a href="index.html">Home</a>
 <a href="play.html">Play</a>
@@ -105,7 +111,7 @@
 <li><strong>Shield</strong> gives half the points if you are wrong (2.56%).</li>
 <li><strong>Free 5</strong> gives 5 points straight away (0.34%).</li>
 </ul>
-<p>You choose 2x, 3x or Shield after you see the level and before you see the word. You can use one power-up per question, and it is used up either way. There is also a very rare Easter egg. Good luck.</p>
+<p>Choose an earned multiplier or Shield after you see the level and before you see the word. You can use one power-up per question, and it is used up either way. Turn on Custom rules and open <a href="#settings/advanced">Advanced</a> to add or remove rewards. Set power-up colors in the Custom Mode Colors tab. There is also a very rare Easter egg.</p>
 <h3>Winning</h3>
 <p>When someone reaches 100 points, the round finishes so everyone gets the same number of turns. The higher score wins, and a tie goes to a sudden-death spin.</p>
 <h3>Switching pages</h3>
@@ -218,9 +224,22 @@
 <li><strong>Color:</strong> one solid color from the color picker. Text and cards adapt so they stay readable.</li>
 <li><strong>Image:</strong> your own picture. It is shrunk to fit a screen and kept only on your device. <em>Fit</em> Cover fills the screen and crops, Contain shows the whole picture. <em>Blur</em> goes from 0 (off) to 10.</li>
 </ul>
-<p>Choose Image, then pick a picture. The Image button stays highlighted while you choose, and your earlier background stays in place until the picture is ready.</p>
+<p>Choose Image, then import JPEG, PNG or WebP for a still background. GIF, MP4, MKV and WebM support motion. MP3 plays audio in Preview. Playback loops through the first 15 seconds. Export Wallpaper saves the original animated or audio file. Available video codecs depend on the device.</p>
 <h3>Documentation navigation</h3>
 <p>Under <strong>Documentation</strong> you choose whether the navigation sits on the <strong>Left</strong> or the <strong>Right</strong>. On large screens (1024 pixels wide and up) it is a sidebar, and the sidebar icon at the top right of the Documentation page switches it on or off. On tablets and phones the navigation is a drawer that opens with the <strong>Contents</strong> button. The Left/Right choice is greyed out on phones, where the drawer is always on the left.</p>
+</section>
+
+<section data-doc="settings/marketplace" data-group="Settings" data-title="Marketplace">
+<h2>Marketplace</h2>
+<p>Open the storefront beside the Settings gear to browse Custom Mode configurations, Settings presets, and wallpaper sites. Each preset can be applied immediately or applied and added as a named profile.</p>
+<p>Custom Mode presets include Challenging, Impossible, Easiest, and Extremely Challenging. Settings presets include Extreme, Average Linux, Catpuccin (Mocha), and Average Windows.</p>
+<p>Download a wallpaper from a linked site and select it under <strong>Settings → General → Background</strong>.</p>
+</section>
+<section data-doc="settings/profiles" data-group="Settings" data-title="Backups and Profiles">
+<h2>Backups and Profiles</h2>
+<p>Open <strong>Settings backup and profiles</strong> to export or import Settings as JSON. The file contains device-local wallpaper and profile artwork references. Select those files again if the references cannot be found. Export artwork separately from the wallpaper or profile editor to move it between devices.</p>
+<p>Save the current Settings as a named profile with an optional description. Apply, overwrite, reorder or delete saved profiles from Settings or the Marketplace. <strong>Reset PlayGloss Settings</strong> asks for confirmation before restoring active defaults and clearing the active artwork.</p>
+<p>With Custom rules on, use the configuration panel under <strong>General</strong> or <strong>Advanced</strong> to save a Custom Mode profile and switch to it later. <strong>Reset Custom Mode</strong> restores the current Custom rules, filters, probabilities, questions and Kahoot-like setup after confirmation. Saved profiles remain available to apply.</p>
 </section>
 
 <section data-doc="settings/profile" data-group="Settings" data-title="Profile">
@@ -237,7 +256,8 @@
 </table>
 </div>
 <p>Set the position and zoom when cropping a circle or banner. Square imports are centered automatically. Choose <strong>PNG</strong>, <strong>JPG</strong>, or <strong>SVG</strong> next to <strong>Export</strong>. All formats save at the selected size. JPG fills transparency with white. SVG embeds the saved raster crop. A circle exports as a square image and is masked to a circle on cards. Export your current art before importing a replacement if you want to keep it.</p>
-<p>Your full-size files stay on your device. A room receives smaller previews. Traditional cards place the profile picture beside the name, score and power-ups, with the banner behind them. Kahoot-like rooms use artwork in the lobby, leaderboard, and podium.</p>
+<p>GIF, MP4, MKV and WebM can play as animated artwork. MP3 plays audio when you select <strong>Play preview</strong>. Animated artwork loops through the first 15 seconds. Choose <strong>Original media</strong> to export the imported file. GIF is a good choice when video codec support varies by device.</p>
+<p>Your full-size files stay on your device. A room receives smaller still or animated previews without audio. Traditional cards place the profile picture beside the name, score and power-ups, with the banner behind them. Kahoot-like rooms use artwork in the lobby, leaderboard, and podium.</p>
 <p>Devices joining from the PlayGloss app can use the saved profile. When joining from a browser invite, expand <strong>Profile artwork</strong> and import the images there.</p>
 </section>
 
@@ -255,11 +275,13 @@
 <h2>Advanced Mode</h2>
 <p>The last section of Settings. It is off by default and changes nothing until you turn it on <em>and</em> switch on Custom rules on the Play page. Then an <strong>Advanced</strong> tab appears before Teams with:</p>
 <ul>
-<li><strong>Probabilities:</strong> the chance of each of the 8 levels and of 2x, 3x, Shield and Free 5, in percent with up to two decimals. They must add up to exactly 100%. The page always shows how much is left to give out and the most each item can still take. Extreme mode still flips the eight level chances.</li>
+<li><strong>Probabilities:</strong> the chance of each of the eight levels and each selected power-up, in percent with up to two decimals. They must add up to exactly 100%. The page always shows how much is left to give out and the most each item can still take. Extreme mode still flips the eight level chances.</li>
 <li><strong>Enable/Disable &ldquo;?&rdquo;:</strong> switches the surprise slice on or off.</li>
 <li><strong>Questions:</strong> <em>Default</em> (the built-in words) or <em>Custom</em> (your own multiple-choice questions with 2, 3 or 4 choices, up to 1,000). Import and export a CSV or ODS word list with the header <code>word,meaning,wrong1,wrong2,wrong3,choices</code>. Use the first sheet and paste formula results as values before importing an ODS file.</li>
 <li><strong>Advanced Custom Mode Configurations:</strong> export or import the whole Custom setup plus the Advanced settings as one JSON file. Saving a file, sharing it or copying the text all work in the apps and in the browser.</li>
 </ul>
+<p>In <strong>Custom → Advanced</strong>, use <strong>+ Add Power Up</strong> to add a multiplier or a separate Free reward, such as Free 6 alongside Free 5. You can remove any reward, including defaults, and add it again later. In wheel games, a newly added reward starts at 0%. Removing a reward moves its saved probability to the Very Easy row. Shield's reward accepts 0.01% to 100% with a slider or typed input.</p>
+<p>Use <strong>Custom → Colors</strong> to customize each power-up with presets, hex, RGB, or the color wheel. The host’s selected power-ups and colors also apply in LAN games. Kahoot-like rounds draw shared rewards from the host’s list.</p>
 </section>
 
 <section data-doc="settings/play-online" data-group="Settings" data-title="Play Online">
@@ -295,6 +317,7 @@
 <li>With <strong>Difficulty Tiers</strong> on, spin once per question. Each player gets a different question at the same tier, with the same points and time limit. Use the player selector to view individual questions on the host screen.</li>
 <li>With <strong>Difficulty Tiers</strong> off, add 1–1,000 custom questions in the order you want to ask them. Set the answer format, 1–1,000 points and an optional 2× or 3× multiplier for each. Each question has 20 seconds. Use the separate question-set import and export in this tab to reuse a list.</li>
 <li>Choose multiple choice, tick box with one or more correct answers, or matching pairs. Preview Question gives players 5–20 seconds to read the prompt before choices appear. Timed Scores adjusts earned points by response time. Partial scoring starts on for tick-box and matching-pair questions. Incorrect tick-box selections offset correct ones, and each correct matching pair earns a share of the points. Turn it off in Answer Format to require every answer to be correct for points. Only fully correct answers build streaks.</li>
+<li>Power-ups are on by default. Everyone receives the same reward each round from the host’s list and may spend one power-up when submitting an answer. Free rewards are credited immediately. An empty list or a disabled power-up setting awards none.</li>
 <li>See the answer distribution after each round. If enabled, Show leaderboard displays the top five with rank changes and optional streaks. A streak starts after three correct answers in a row. At the end, Show podium displays up to three finishers.</li>
 </ul>
 <p>While players answer, the host sees the wheel, timer and answer count. When everyone answers or the timer expires, the host sees a chart of correct, partial, incorrect and unanswered results across all players. Each player sees the breakdown for their own question.</p>
@@ -412,9 +435,9 @@
 <p><strong>PlayGloss collects nothing.</strong></p>
 <ul>
 <li>No analytics, cookies, ads, trackers, or accounts. Offline games make no network requests.</li>
-<li>Local player artwork and full-size online artwork stay on your device. Online rooms receive smaller previews over the local network and keep them in session memory.</li>
+<li>Local player artwork and full-size online artwork stay on your device. Online rooms receive smaller, silent previews over the local network and keep them in session memory.</li>
 <li>Gloss Flight runs, scores and medals stay in the guest's page while the Kahoot-like lobby is open.</li>
-<li>Background images, configuration files, and word lists are read on your device.</li>
+<li>Wallpapers, configuration files, local profiles and word lists are stored and read on your device. Third-party wallpaper sites open when you choose a link.</li>
 <li>Scores, power-ups and answers exist only while the page is open.</li>
 <li>Online play stays on your own local network, and the camera and clipboard are used only when you press the matching button.</li>
 </ul>
@@ -423,13 +446,14 @@
 
 <section data-doc="privacy-legal/license" data-group="Privacy and Legal" data-title="License">
 <h2>License</h2>
-<p>PlayGloss is free and open source under the <a href="https://github.com/AlexMCxofficial/playgloss/blob/main/LICENSE">MIT License</a>. You can read, use, change and share all of it.</p>
+<p>PlayGloss is free and open source under the <a href="https://github.com/AlexMCxofficial/playgloss/blob/main/LICENSE">MIT License</a>. Bundled third-party components follow the licenses listed in Credits.</p>
 <p>The GitHub Privacy Statement and Terms of Service, linked in the footer, apply to the repository on GitHub.</p>
 </section>
 
 <section data-doc="privacy-legal/credits" data-group="Privacy and Legal" data-title="Credits">
 <h2>Credits</h2>
 <p>Word meanings come from Princeton WordNet. Fira Code and JetBrains Mono are open source (SIL Open Font License). Third-party material is listed with its license in <a href="https://github.com/AlexMCxofficial/playgloss/blob/main/CREDITS.md">CREDITS.md</a>.</p>
+<p>Mediabunny and omggif process media locally. Marketplace wallpaper links credit 4K Wallpapers, Wallpaper Cave, Unsplash, Wallpapers.com, and Official Minecraft Wallpapers. PlayGloss is unaffiliated with these sites.</p>
 <p>PlayGloss was built by AlexMC together with an AI assistant, Claude, made by Anthropic. AlexMC decided what to build and tested it on real devices. The app icon and the Easter egg screen design were supplied by AlexMC.</p>
 </section>
 

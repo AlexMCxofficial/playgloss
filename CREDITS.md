@@ -108,3 +108,12 @@ The wheel, rules, interface, name filters, color picker, profile editor, setting
 ## Made with AI assistance
 
 Some of the code was written by Claude, an AI assistant made by Anthropic, from instructions and testing by AlexMC. See "How this project was made" in `README.md`.
+
+## Media playback
+
+- [Mediabunny 1.66.5](https://mediabunny.dev/) by Vanilagy and contributors repackages supported MKV video for local playback. The bundled file is covered by the [Mozilla Public License 2.0](web/js/vendor/MEDIABUNNY-MPL.txt). The [upstream package](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.5.tgz) contains the corresponding source.
+- [omggif 1.0.10](https://github.com/deanm/omggif) by Dean McNamee decodes GIF frames for small LAN previews when the browser lacks a native frame decoder. Its MIT notice is in the [bundled source](web/js/vendor/omggif.js).
+
+## Marketplace wallpaper links
+
+PlayGloss is unaffiliated with the linked sites. The artwork and licensing belong to the respective creators and rights holders. The Marketplace links to [4K Wallpapers](https://4kwallpapers.com/), [Wallpaper Cave](https://wallpapercave.com/), [Unsplash](https://unsplash.com/wallpapers), [Wallpapers.com](https://wallpapers.com/), and [Official Minecraft Wallpapers](https://www.minecraft.net/en-us/collectibles?tabs=%7B%22tab%22%3A0%7D) from Mojang Studios and Microsoft.

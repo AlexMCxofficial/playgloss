@@ -22,7 +22,7 @@
 //   questions "custom" asks the player's own questions (the questions themselves stay on the host's device)
 // Hearts exist if and only if Infinite is on, in every mode.
 var Game = (function () {
-  var MULT = { x2:2, x3:3, shield:1 };
+  var Power = PGPower;
   var HEARTS = 3, TARGET = 100;
   var LEVELS = ["very-easy", "easy", "normal", "hard", "very-hard", "extremely-hard", "insanely-hard", "impossible"];
   // Time to answer: every base time of the wheel is multiplied by this. "normal" is the standard game.
@@ -54,7 +54,7 @@ var Game = (function () {
     var out = {}, any = false;
     if (a.weights && typeof a.weights === "object") {
       var w = {}, sum = 0, ok = true;
-      ADV_IDS.forEach(function (id) {
+      ADV_IDS.concat(Power.ids.filter(function (id) { return !Power.defaults.includes(id) && a.weights[id] !== undefined; })).forEach(function (id) {
         var v = a.weights[id], cents = typeof v === "number" ? Math.round(v * 100) : NaN;
         if (!isFinite(cents) || cents < 0 || cents > 10000 || Math.abs(v * 100 - cents) > 1e-6) { ok = false; return; }
         w[id] = cents / 100; sum += cents;
@@ -86,6 +86,7 @@ var Game = (function () {
     var custom = customOn ? cleanCustom(cfg.custom) : { hearts:HEARTS, targetScore:TARGET, time:"normal", levelColors:{} };
     var g = { mode:mode, customOn:customOn, teams:[], players:[], order:[], pos:0, turn:0, turns:0,
       offered:false, over:false, winner:null, reason:"", extreme:!!cfg.extreme, inf:!!cfg.infinite, custom:custom };
+    if (cfg.power) g.power = Power.clean(cfg.power);
     cfg.teams.forEach(function (t, ti) {
       var ids = t.players.map(function (name, k) {
         g.players.push({ name:name, fmt:(t.pfmt && t.pfmt[k]) || "", team:ti, score:0, inv:{ x2:0, x3:0, shield:0 }, armed:null, out:false });
@@ -100,7 +101,7 @@ var Game = (function () {
   }
 
   function teamScore(g, t) {
-    return g.teams[t].players.reduce(function (s, i) { return s + g.players[i].score; }, 0);
+    return Number(Power.format(g.teams[t].players.reduce(function (s, i) { return s + g.players[i].score; }, 0)));
   }
   // First player of a team who has not resigned (used for sudden death).
   function rep(g, t) {
@@ -132,20 +133,26 @@ var Game = (function () {
 
   function grant(g, id) {
     var p = cur(g);
-    if (id === "free") p.score += 5; else if (id in MULT) p.inv[id]++;
+    if (!Power.enabled(g.power).includes(id)) return;
+    var points = Power.freePoints(id, g.power);
+    if (points) addPoints(p, points);
+    else if (Power.armed.includes(id)) p.inv[id] = (p.inv[id] || 0) + 1;
   }
   // Toggle a power-up for the current question (only one at a time).
   function arm(g, id) {
     var p = cur(g);
-    if (!(id in MULT) || p.inv[id] < 1) return;
+    if (!Power.armed.includes(id) || !Power.enabled(g.power).includes(id) || !(p.inv[id] > 0)) return;
     p.armed = p.armed === id ? null : id;
+  }
+  function addPoints(player, points) {
+    player.score = Number(Power.format(player.score + points));
   }
   function answer(g, lv, ok) {
     var p = cur(g), m = p.armed, pts = 0;
     if (m) { p.inv[m]--; p.armed = null; }
-    if (ok) pts = lv.points * (m ? MULT[m] : 1);
-    else if (m === "shield") pts = lv.points / 2;
-    p.score += pts;
+    if (ok) pts = lv.points * Power.multiplier(m);
+    else if (m === "shield") pts = Number(Power.format(lv.points * (g.power ? g.power.shield : 50) / 100));
+    addPoints(p, pts);
     if (!ok && g.inf && p.hearts > 0) p.hearts--; // a wrong answer or a time-up costs a heart, a Shield or not
     return pts;
   }
@@ -179,7 +186,7 @@ var Game = (function () {
     }
     return "";
   }
-  function fmtN(n) { return n % 1 ? n.toFixed(1) : String(n); }
+  function fmtN(n) { return Power.format(n); }
 
   // Returns "next", "win" or "sudden".
   function endTurn(g) {
@@ -218,7 +225,7 @@ var Game = (function () {
     return advance(g) ? roundEnd(g) : "next";
   }
   function draw(g) { g.over = true; g.winner = null; g.reason = "draw agreed"; }
-  function value(s) { return s.points !== undefined ? s.points : s.id === "free" ? 5 : 0; }
+  function value(s, power) { return s.points !== undefined ? s.points : Power.freePoints(s.id, power); }
 
   // 1 vs 1 first turn. teams: [{ name }, { name }]. Each side draws 0 to 9; the higher number goes first,
   // equal numbers draw again.

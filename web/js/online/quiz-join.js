@@ -177,13 +177,35 @@
         status.textContent = "Answer recorded. Waiting for the other players.";
         panel.append(QuizView.question(state.question));
       } else if (phase === "question") {
+        var selectedPower = null;
+        if (state.power && Array.isArray(state.powerOptions)) {
+          var rules = PGPower.clean(state.power), buttons = [];
+          var powers = el("div", "row quiz-powers");
+          powers.setAttribute("role", "group"); powers.setAttribute("aria-label", "Question power-up");
+          if (rules.enabled.includes(state.reward)) {
+            var reward = PGPower.tint(el("span", "quiz-reward", PGPower.label(state.reward, rules)), state.reward, rules);
+            var rewardLine = el("p", "note", "Round reward · ");
+            rewardLine.append(reward); panel.append(rewardLine);
+          }
+          state.powerOptions.slice(0, PGPower.armed.length).forEach(function (option) {
+            if (!option || !PGPower.armed.includes(option.id) || !Number.isInteger(option.count) || option.count < 1) return;
+            var button = QuizView.button(PGPower.label(option.id, rules) + " (" + option.count + ")", function () {
+              selectedPower = selectedPower === option.id ? null : option.id;
+              buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b === button && selectedPower !== null)); });
+            });
+            button.setAttribute("aria-pressed", "false");
+            buttons.push(PGPower.tint(button, option.id, rules)); powers.append(button);
+          });
+          if (buttons.length) panel.append(powers);
+        }
         panel.append(QuizView.question(state.question, null, function (answer) {
-          return send({ t: "answer", round: state.round, answer: answer });
+          return send({ t: "answer", round: state.round, answer: answer, power: selectedPower });
         }));
       } else {
         panel.append(QuizView.question(state.question, state.result));
         if (state.result) {
-          var message = !state.result.answer ? "No answer submitted" : state.result.ok ? "✓ Correct" : state.result.points > 0 ? "◐ Partly correct" : "✗ Incorrect";
+          var message = !state.result.answer ? "No answer submitted" : state.result.ok ? "✓ Correct" : state.result.partial ? "◐ Partly correct" : "✗ Incorrect";
+          if (state.result.power && PGPower.armed.includes(state.result.power)) message += " · " + PGPower.label(state.result.power);
           status.textContent = message + " · +" + state.result.points + " pts";
           panel.append(QuizView.distribution(state.question, state.distribution));
         }

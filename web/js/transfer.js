@@ -136,11 +136,18 @@ var PGTransfer = (function () {
         if (selected === selection) { area.readOnly = false; go.disabled = false; }
       }
     };
-    go.onclick = function () {
+    go.onclick = async function () {
       var text = area.value;
       if (!text.trim()) { m.msg.textContent = "Choose a file or paste the text first."; return; }
       if (text.length > limit) { m.msg.textContent = "That text is too big (the limit is " + (limit / (1024 * 1024)) + " MB)."; return; }
-      var res = o.onText(text) || {};
+      go.disabled = true;
+      pick.disabled = true;
+      m.dlg.oncancel = function (event) { event.preventDefault(); };
+      m.close.disabled = true;
+      var res;
+      try { res = await o.onText(text) || {}; }
+      catch (err) { res = { error: err.message || "The file could not be imported." }; }
+      finally { go.disabled = pick.disabled = m.close.disabled = false; m.dlg.oncancel = null; }
       if (res.ok) { m.dlg.close(); if (o.onDone) o.onDone(res); } else m.msg.textContent = "Import failed: " + (res.error || "unknown problem") + " Nothing was changed.";
     };
     m.row.appendChild(go);

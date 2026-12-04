@@ -5,10 +5,10 @@
 var View = (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
-  var PU = [["x2", "2x"], ["x3", "3x"], ["shield", "Shield"]];
+  var PU = PGPower.armed.map(function (id) { return [id, PGPower.label(id)]; });
 
   var h = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-  var fmt = function (n) { return n % 1 ? n.toFixed(1) : String(n); };
+  var fmt = PGPower.format;
   var pl = function (n, w) { return fmt(n) + " " + w + (n === 1 ? "" : "s"); };
   // A name with the player's bold / italic / underline choices.
   var nm = function (name, f) { return h("span", "nm" + (f ? f.replace(/./g, " $&") : ""), name); };

@@ -12,7 +12,7 @@ var Session = (function () {
   "use strict";
   var MAX_GUESTS = 8, MAX_STRIKES = 5, MAX_NAME = 16, RATE = 30; // at most RATE messages from one guest per 10 seconds
   var ACTIONS = { spin:1, arm:1, go:1, ans:1, next:1, resign:1, draw:1, yes:1, no:1, ok:1 };
-  var POWER = { x2:1, x3:1, shield:1 };
+  var Power = typeof module !== "undefined" && module.exports ? require("../core/power") : PGPower;
 
   function cleanName(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, MAX_NAME); }
 
@@ -20,7 +20,7 @@ var Session = (function () {
   function checkAction(o) {
     if (!o || o.t !== "do" || typeof o.a !== "string" || !Object.prototype.hasOwnProperty.call(ACTIONS, o.a)) return null;
     var r = { a:o.a };
-    if (o.a === "arm") { if (typeof o.p !== "string" || !Object.prototype.hasOwnProperty.call(POWER, o.p)) return null; r.p = o.p; }
+    if (o.a === "arm") { if (typeof o.p !== "string" || !Power.armed.includes(o.p)) return null; r.p = o.p; }
     if (o.a === "ans") { if (typeof o.i !== "number" || o.i !== Math.floor(o.i) || o.i < -1 || o.i > 9) return null; r.i = o.i; } // -1 means time is up
     return r;
   }
@@ -67,12 +67,16 @@ var Session = (function () {
     if (!Array.isArray(g.players) || g.players.length !== np || !Array.isArray(g.teams) || g.teams.length !== nt || !Array.isArray(g.order)) return null;
     var out = { mode:mode, customOn:customOn, teams:[], players:[], order:[], pos:0, turn:0, turns:0, offered:!!g.offered, over:!!g.over, winner:null, reason:"", extreme:!!g.extreme, inf:!!g.inf, custom:null };
     out.custom = cleanCustom(customOn ? g.custom : null); // games without Custom rules always use the standard rules
+    if (g.power) out.power = Power.clean(g.power);
     for (var i = 0; i < np; i++) {
       var p = g.players[i];
       if (!p || !num(p.score) || (p.team !== 0 && p.team !== 1) || !p.inv) return null;
       var v = { x2:p.inv.x2, x3:p.inv.x3, shield:p.inv.shield };
       if (!num(v.x2) || !num(v.x3) || !num(v.shield)) return null;
-      var pl = { name:name(p.name, "Player " + (i + 1)), fmt:fmt(p.fmt), team:Math.min(p.team, nt - 1), score:p.score, inv:v, armed:POWER[p.armed] ? p.armed : null, out:!!p.out };
+      Power.armed.filter(function (id) { return !Power.defaults.includes(id); }).forEach(function (id) {
+        if (Power.enabled(out.power).includes(id) && Number.isSafeInteger(p.inv[id]) && p.inv[id] > 0) v[id] = Math.min(p.inv[id], 9999);
+      });
+      var pl = { name:name(p.name, "Player " + (i + 1)), fmt:fmt(p.fmt), team:Math.min(p.team, nt - 1), score:p.score, inv:v, armed:Power.armed.includes(p.armed) ? p.armed : null, out:!!p.out };
       if (out.inf) { // Infinite: hearts left (3, or the Custom game's number)
         var maxHearts = customOn ? out.custom.hearts : 3;
         if (!(p.hearts >= 0 && p.hearts <= maxHearts) || p.hearts !== Math.floor(p.hearts)) return null;
@@ -100,21 +104,20 @@ var Session = (function () {
   // returns a safe copy. Nothing from the network is used as it came. The right answer is never part of a question
   // before it has been answered.
   function cleanExtras(e) {
-    var POW = { x2:1, x3:1, shield:1 };
     var str = function (v, n) { return String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").slice(0, n); };
     var num = function (v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
     var o = { msg:str(e && e.msg, 200), busy:!!(e && e.busy), spin:null, pu:null, q:null, egg:null, drawOffer:null };
     if (!e || typeof e !== "object") return o;
     if (e.spin && typeof e.spin === "object") o.spin = { n:num(e.spin.n, 0, 1e9), index:Math.floor(num(e.spin.index, 0, 99)) };
     if (e.pu && typeof e.pu === "object") {
-      o.pu = { level:str(e.pu.level, 40), points:num(e.pu.points, 0, 100), time:num(e.pu.time, 0, 120), options:(Array.isArray(e.pu.options) ? e.pu.options : []).slice(0, 3)
-        .filter(function (b) { return b && typeof b.id === "string" && Object.prototype.hasOwnProperty.call(POW, b.id); })
+      o.pu = { level:str(e.pu.level, 40), points:num(e.pu.points, 0, 100), time:num(e.pu.time, 0, 120), options:(Array.isArray(e.pu.options) ? e.pu.options : []).slice(0, Power.armed.length)
+        .filter(function (b) { return b && Power.armed.includes(b.id); })
         .map(function (b) { return { id:b.id, name:str(b.name, 20), count:Math.floor(num(b.count, 0, 99)) }; }) };
     }
     if (e.q && typeof e.q === "object" && Array.isArray(e.q.opts) && e.q.opts.length >= 2 && e.q.opts.length <= 8) {
       var r = e.q.res && typeof e.q.res === "object" ? e.q.res : null;
       o.q = { n:Math.floor(num(e.q.n, 0, 1e9)), word:str(e.q.word, 80), level:str(e.q.level, 40), points:num(e.q.points, 0, 100), secs:Math.max(1, num(e.q.secs, 0, 120)),
-        boost:POW[e.q.boost] ? e.q.boost : null, opts:e.q.opts.map(function (t) { return str(t, 300); }),
+        boost:Power.armed.includes(e.q.boost) ? e.q.boost : null, opts:e.q.opts.map(function (t) { return str(t, 300); }),
         res:r ? { k:Math.floor(num(r.k, -1, 9)), right:Math.floor(num(r.right, 0, 9)), ok:!!r.ok, pts:num(r.pts, -1000, 1000) } : null };
     }
     if (e.egg && typeof e.egg === "object") {

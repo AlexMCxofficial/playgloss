@@ -174,7 +174,7 @@
       if (ng) {
         if (g && !g.over && ng.over) PGAudio.play("game_end");
         g = ng; sd = !!e.sd; show("game");
-        buildWheel(g.custom.levelColors); // only redrawn when the colors are different
+        buildWheel(g.custom.levelColors, g.power); // only redrawn when the colors are different
         renderGame(Session.cleanExtras(e)); }
     } else if (e.t === "kick") {
       transport.close(); clearGame(); applyGuestColor(false);
@@ -264,11 +264,11 @@
   }
 
   // Draw the wheel (same drawing as the host page, with the level colors the host chose for a Custom game).
-  function buildWheel(levelColors) {
-    var key = JSON.stringify(levelColors || {});
+  function buildWheel(levelColors, power) {
+    var key = JSON.stringify([levelColors, power]);
     if (key === wheelKey) return;
     wheelKey = key;
-    var slices = Wheel.getSlices(levelColors);
+    var slices = Wheel.getSlices(levelColors, power);
     var n = slices.length, a = 360 / n, R = 96;
     var pt = function (d, r) { var t = (d - 90) * Math.PI / 180; return [100 + r * Math.cos(t), 100 + r * Math.sin(t)].map(function (v) { return v.toFixed(2); }); };
     var s = '<svg viewBox="0 0 200 200" aria-hidden="true">';
@@ -284,13 +284,13 @@
 
   // Same turning as the host's wheel: it keeps turning forward from where it stopped.
   function animateWheel(index) {
-    var a = 360 / Wheel.slices.length, want = ((-(index + .5) * a) % 360 + 360) % 360, cur = ((rot % 360) + 360) % 360, w = $("wheel");
+    var count = Wheel.active(g && g.power).length, a = 360 / count, want = ((-(index + .5) * a) % 360 + 360) % 360, cur = ((rot % 360) + 360) % 360, w = $("wheel");
     var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var from = rot;
     rot += ((want - cur + 360) % 360) + 1800;
     w.style.transition = rm ? "transform .2s" : "transform 4s cubic-bezier(.15,.7,.1,1)";
     w.style.transform = "rotate(" + rot + "deg)";
-    PGAudio.spin(from, rot, Wheel.slices.length, rm ? 0.2 : 4, rm ? null : [0.15, 0.7, 0.1, 1]);
+    PGAudio.spin(from, rot, count, rm ? 0.2 : 4, rm ? null : [0.15, 0.7, 0.1, 1]);
   }
 
   // One dialog (#dlg) is shared by the draw offer and the resign question. dlgKind says which one is open.
@@ -317,6 +317,7 @@
     pu.options.forEach(function (o) {
       var b = h("button", "small", o.name + " (" + o.count + ")"); b.type = "button";
       b.setAttribute("aria-pressed", p.armed === o.id);
+      PGPower.tint(b, o.id, g.power);
       b.onclick = function () { guest.sendAction("arm", { p: o.id }); };
       box.appendChild(b);
     });
@@ -399,7 +400,7 @@
     else openDlg("resign", "Resign the game?" + (g.mode === "2v2" || g.mode === "custom" ? " Your teammate can keep playing." : ""), ["Resign", "Cancel"], function (k) { if (k === 0) guest.sendAction("resign"); });
   });
 
-  var fmt = function (n) { return n % 1 ? n.toFixed(1) : String(n); };
+  var fmt = PGPower.format;
   var pl = function (n, w) { return fmt(n) + " " + w + (n === 1 ? "" : "s"); };
 
   // Tab switching

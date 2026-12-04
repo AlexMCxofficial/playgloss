@@ -3,7 +3,6 @@
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var SL = Wheel.slices, CP = ColorPicker, KEY = "playgloss-session-v3";
-  var PU = [["x2","2x"],["x3","3x"],["shield","Shield"]];
   var MODES = [["solo","Solo"],["1v1","1 vs 1"],["2v2","2 vs 2"]]; // Custom is a rules switch (cfg.customOn) on top of these
   var STYLES = [["b","Bold"],["i","Italic"],["u","Underline"]];
   var cfg = defaults(), g = null, sd = null, used = Overlays.used, busy = false, rot = 0, tm = null, tab = "game", pickers = [];
@@ -37,7 +36,7 @@
   };
 
   var h = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-  var fmt = function (n) { return n % 1 ? n.toFixed(1) : String(n); };
+  var fmt = PGPower.format;
   var pl = function (n, w) { return fmt(n) + " " + w + (n === 1 ? "" : "s"); };
   var say = function (t) { $("msg").textContent = t; };
   var who = function () { return g.players[g.turn].name; };
@@ -61,6 +60,7 @@
   // (color is what the host puts on the guests' screens; it is only used when hosting).
   function customOf(c) {
     var k = Game.cleanCustom(c);
+    k.power = PGPower.clean(c && c.power);
     k.nameFilterOptions = Filter.options(c && c.nameFilterOptions);
     k.nameFilters = Filter.custom(c && c.nameFilters, k.nameFilterOptions);
     k.extreme = !!(c && c.extreme); k.inf = !!(c && c.inf); k.color = c && c.color === "extreme" ? "extreme" : "default";
@@ -70,11 +70,14 @@
   function settingsRun() { var m = window.PGMode ? PGMode.get() : null; return { extreme:!!(m && m.extreme), inf:!!(m && m.infinite), color:"default" }; }
   function runOf() { return cfg.run ? { extreme:!!cfg.run.extreme, inf:!!cfg.run.inf, color:cfg.run.color || "default" } : settingsRun(); }
   // The rules of a Custom game, in the shape the lobby, Game.create and the guests use.
+  function powerForCustom() {
+    return PGAdvanced.enabled() ? cfg.custom.power : PGPower.clean({ colors: cfg.custom.power.colors });
+  }
   function customRun() {
     var c = cfg.custom, k = { hearts:c.hearts, targetScore:c.targetScore, time:c.time, levelColors:c.levelColors };
-    var adv = window.PGAdvanced ? PGAdvanced.forGame() : null; // only while Advanced Mode is on, and only what differs from the standard game
+    var power = powerForCustom(), adv = PGAdvanced.forGame(power); // only while Advanced Mode is on, and only what differs from the standard game
     if (adv) k.adv = adv;
-    return { extreme:c.extreme, inf:c.inf, color:c.color, custom:k };
+    return { extreme:c.extreme, inf:c.inf, color:c.color, custom:k, power:power };
   }
   // The rules of a game on this device (a Custom game uses its own setup, the others use Settings).
   function localRun() { return cfg.customOn ? customRun() : settingsRun(); }
@@ -102,6 +105,7 @@
 
   /* ---------- session storage ---------- */
   function save() {
+    try { PGConfig.keepCustom(cfg.custom); } catch (e) {}
     try { sessionStorage.setItem(KEY, JSON.stringify({ v:3, cfg:cfg, g:g, sd:sd, used:used, tab:tab, pending:busy && !S.egg, hosting:hosting })); } catch (e) {}
   }
   function restore() {
@@ -303,17 +307,29 @@
     col.appendChild(h("h3", "", "Difficulty colors"));
     col.appendChild(h("p", "note", "These are the colors of the level slices on the wheel. They change the look only, not the odds, points or time."));
     SL.slice(0, 8).forEach(function (lv) {
-      var d = h("details", "lvcolor"), sm = h("summary"), chip = h("span", "cp-chip"), cur = c.levelColors[lv.id] || lv.color;
-      chip.style.backgroundColor = cur;
-      sm.appendChild(chip); sm.appendChild(h("span", "", lv.name)); d.appendChild(sm);
-      var pk = CP.create({ value:cur, onChange:function (hex) { c.levelColors[lv.id] = hex; chip.style.backgroundColor = hex; reset.disabled = false; saveRules(); } });
-      d.appendChild(pk.el); col.appendChild(d);
+      appendWheelColor(col, lv.name, c.levelColors[lv.id] || lv.color, function (hex) {
+        c.levelColors[lv.id] = hex; reset.disabled = false; saveRules();
+      });
     });
     var reset = h("button", "small", "Reset to default colors"); reset.type = "button";
     reset.disabled = !Object.keys(c.levelColors).length;
     reset.onclick = function () { c.levelColors = {}; drawSetup(); saveRules(); };
     reset.dataset.role = "reset";
     col.appendChild(h("div", "row")).appendChild(reset);
+
+    col.appendChild(h("h3", "", "Power-up colors"));
+    var power = cfg.custom.power;
+    var colorReset = PGConfig.button("Reset power-up colors", function () {
+      if (!window.confirm("Restore the default power-up colors?")) return;
+      power.colors = {}; save(); if (quiz) saveQuiz(); drawSetup();
+    });
+    colorReset.disabled = !Object.keys(power.colors).length;
+    powerForCustom().enabled.forEach(function (id) {
+      appendWheelColor(col, PGPower.label(id), power.colors[id] || "#5b6170", function (hex) {
+        power.colors[id] = hex; colorReset.disabled = false; save(); if (quiz) saveQuiz();
+      });
+    });
+    col.appendChild(colorReset);
 
     // The configuration export and import: in the Advanced tab when Advanced Mode is on, at the end of General when it is off
     if (advMode) drawAdvancedTab(vs.advanced, online, quiz);
@@ -329,6 +345,88 @@
     }
 
     show(names.some(function (t) { return t[0] === customTab; }) ? customTab : "general");
+  }
+
+  function appendWheelColor(parent, label, value, onChange) {
+    var details = h("details", "lvcolor"), summary = h("summary"), chip = h("span", "cp-chip");
+    chip.style.backgroundColor = value;
+    summary.append(chip, h("span", "", label));
+    var picker = CP.create({ value: value, onChange: function (hex) {
+      chip.style.backgroundColor = hex; onChange(hex);
+    } });
+    details.append(summary, picker.el); parent.appendChild(details);
+  }
+
+  function drawPowerEditor(parent, quiz) {
+    var section = h("section", "box cfgbox"), power = cfg.custom.power, rows = h("div", "preset-list");
+    section.append(h("h3", "", "Power-ups"), h("p", "note", quiz
+      ? "Choose which rewards the host can grant. Rewards are shared by everyone in each round."
+      : "Add or remove wheel rewards. Newly added rewards start at 0%. Removing a reward moves its last saved probability to Very Easy."));
+    function commit(next) {
+      if (advDraft && draftTotal() !== 10000) return notice("Finish editing the probabilities so they total 100%, then change the power-up list.");
+      cfg.custom.power = PGPower.clean(next);
+      PGAdvanced.set({ weights: PGAdvanced.gameWeights(cfg.custom.power) });
+      save(); if (quiz) saveQuiz(); drawSetup();
+      var add = document.getElementById("add-power-up");
+      if (add && !add.disabled) add.focus();
+    }
+    power.enabled.forEach(function (id) {
+      var row = h("div", "row");
+      row.append(h("span", "", PGPower.label(id)), PGConfig.button("Remove " + PGPower.label(id), function () {
+        commit(Object.assign({}, power, { enabled: power.enabled.filter(function (item) { return item !== id; }) }));
+      }));
+      rows.append(row);
+    });
+    if (!power.enabled.length) rows.append(h("p", "note", "No power-ups selected."));
+    section.append(rows);
+
+    if (power.enabled.includes("shield")) {
+      var field = h("div", "power-slider"), label = h("label", "", "Shield reward (%)");
+      var range = h("input"), number = h("input");
+      range.type = "range"; number.type = "number"; number.required = true;
+      range.setAttribute("aria-label", "Shield reward slider");
+      [range, number].forEach(function (input) {
+        input.min = 0.01; input.max = 100; input.step = 0.01; input.value = power.shield;
+      });
+      function update(value) {
+        range.value = number.value = power.shield = value;
+        save(); if (quiz) saveQuiz();
+      }
+      range.oninput = function () { update(range.valueAsNumber); };
+      number.oninput = function () {
+        if (number.validity.valid) {
+          power.shield = range.value = number.valueAsNumber;
+          save(); if (quiz) saveQuiz();
+        }
+      };
+      number.onchange = function () { number.value = power.shield; };
+      label.append(number); field.append(label, range); section.append(field);
+    }
+
+    var add = PGConfig.button("+ Add Power Up", function () {
+      var dialog = h("dialog", "xfer"), title = h("h2", "", "Add Power Up");
+      var label = h("label", "xfer-format", "Power-up"), select = h("select"), actions = h("div", "row");
+      dialog.setAttribute("aria-label", title.textContent);
+      var available = PGPower.ids.filter(function (id) { return !power.enabled.includes(id); });
+      [["Multipliers and Shield", PGPower.armed], ["Free points", PGPower.free]].forEach(function (group) {
+        var options = h("optgroup"); options.label = group[0];
+        group[1].filter(function (id) { return available.includes(id); }).forEach(function (id) {
+          var option = h("option", "", PGPower.label(id)); option.value = id; options.appendChild(option);
+        });
+        if (options.children.length) select.appendChild(options);
+      });
+      label.append(select);
+      actions.append(PGConfig.button("Add", function () {
+        var id = select.value; dialog.close();
+        commit(Object.assign({}, power, { enabled: power.enabled.concat(id) }));
+      }), PGConfig.button("Cancel", function () { dialog.close(); }));
+      dialog.onclose = function () { dialog.remove(); };
+      dialog.append(title, label, actions); document.body.appendChild(dialog); dialog.showModal();
+    });
+    add.id = "add-power-up";
+    add.disabled = power.enabled.length === PGPower.ids.length;
+    section.appendChild(h("div", "row")).appendChild(add);
+    parent.appendChild(section);
   }
 
   function drawNameFilters(parent, quiz) {
@@ -416,6 +514,7 @@
   function setQuizFilters() {
     quizSettings.nameFilters = cfg.custom.nameFilters;
     quizSettings.nameFilterOptions = cfg.custom.nameFilterOptions;
+    quizSettings.power = powerForCustom();
   }
 
   function saveQuiz() {
@@ -526,6 +625,7 @@
       PGQuizSetup.draw(setup, quizSettings, quizCapacity, function (value, redraw) {
         quizSettings = value;
         if (redraw) {
+          if (value.power) cfg.custom.power = PGPower.clean(value.power);
           cfg.custom.nameFilterOptions = Filter.options(value.nameFilterOptions);
           cfg.custom.nameFilters = Filter.custom(value.nameFilters, cfg.custom.nameFilterOptions);
           save();
@@ -539,10 +639,10 @@
     parent.appendChild(probabilities);
     var quizAdvanced = parent;
     parent = probabilities;
-    var adv = PGAdvanced.get(), ids = quiz ? PGAdvanced.LEVEL_IDS : PGAdvanced.ALL_IDS;
-    var weights = quiz ? quizSettings.rules.weights : adv.weights, inputs = {}, maxCells = {}, names = {};
+    var adv = PGAdvanced.get(), power = cfg.custom.power, ids = quiz ? PGAdvanced.LEVEL_IDS : PGAdvanced.LEVEL_IDS.concat(power.enabled);
+    var weights = quiz ? quizSettings.rules.weights : PGAdvanced.gameWeights(power), inputs = {}, maxCells = {}, names = {};
     PGAdvanced.LEVEL_IDS.forEach(function (id) { names[id] = PGAdvanced.LEVEL_NAMES[id]; });
-    PGAdvanced.POWER_IDS.forEach(function (id) { names[id] = PGAdvanced.POWER_NAMES[id]; });
+    PGPower.ids.forEach(function (id) { names[id] = PGPower.label(id, power); });
     advDraft = {}; ids.forEach(function (id) { advDraft[id] = cents(weights[id]); });
 
     /* Probabilities */
@@ -564,7 +664,10 @@
       remain.className = "advremain " + (rem === 0 ? "ok" : rem > 0 ? "low" : "high");
       ids.forEach(function (id) { maxCells[id].textContent = pct(Math.max(0, 10000 - (total - advDraft[id]))) + "%"; });
     }
-    function toWeights() { var w = {}; ids.forEach(function (id) { w[id] = advDraft[id] / 100; }); return w; }
+    function toWeights() {
+      var w = {};
+      if (!quiz) PGPower.defaults.forEach(function (id) { w[id] = 0; });
+      ids.forEach(function (id) { w[id] = advDraft[id] / 100; }); return w; }
     ids.forEach(function (id) {
       var tr = h("tr"), lab = h("label", "", names[id]), inp = h("input", "advin"), th = h("th"), mx = h("td", "advmax");
       inp.id = "adv-p-" + id; lab.setAttribute("for", inp.id); th.scope = "row"; th.appendChild(lab);
@@ -589,14 +692,15 @@
     reset.onclick = function () {
       var w;
       if (quiz) { w = PGQuiz.tierWeights(); quizSettings.rules.weights = w; saveQuiz(); }
-      else { PGAdvanced.resetWeights(); w = PGAdvanced.get().weights; }
+      else { PGAdvanced.resetWeights(); w = PGAdvanced.gameWeights(power); }
       ids.forEach(function (id) { advDraft[id] = cents(w[id]); inputs[id].value = pct(advDraft[id]); });
       refresh();
     };
     parent.appendChild(h("div", "row")).appendChild(reset);
 
+    drawPowerEditor(quiz ? quizAdvanced : parent, quiz);
     drawSurpriseSlice(quiz ? quizAdvanced : parent, adv);
-    if (quiz) return;
+    if (quiz) { drawConfigBox(quizAdvanced, true); return; }
 
     /* Questions */
     parent.appendChild(h("h3", "", "Words and questions"));
@@ -716,9 +820,16 @@
   function configObject() {
     var c = cfg.custom, advOn = PGAdvanced.enabled();
     var o = { app: "PlayGloss", kind: advOn ? "advanced-custom-mode" : "custom-mode", version: 1,
-      custom: { extreme: !!c.extreme, inf: !!c.inf, hearts: c.hearts, targetScore: c.targetScore, time: c.time, levelColors: c.levelColors, nameFilters: c.nameFilters, nameFilterOptions: c.nameFilterOptions } };
+      custom: { extreme: !!c.extreme, inf: !!c.inf, hearts: c.hearts, targetScore: c.targetScore, time: c.time, levelColors: c.levelColors, color: c.color, nameFilters: c.nameFilters, nameFilterOptions: c.nameFilterOptions } };
+    o.custom.power = powerForCustom();
     if (advOn) o.advanced = PGAdvanced.exportData();
     return o;
+  }
+  function customProfile() {
+    var value = configObject();
+    value.setup = { mode: cfg.mode, teams: cfg.teams };
+    if (quizSettings) { value.quiz = quizSettings; value.quizSelected = quizSelected; }
+    return value;
   }
   function exportConfig(onDone) {
     var advOn = PGAdvanced.enabled();
@@ -729,18 +840,19 @@
     });
   }
   // Checks the whole file before anything is changed.
-  function importConfigText(text) {
+  function importConfigText(text, profile) {
     var d;
     try { d = JSON.parse(text); } catch (e) { return { ok: false, error: "that is not a configuration file." }; }
     if (!d || typeof d !== "object" || d.app !== "PlayGloss" || d.version !== 1 || ["custom-mode", "advanced-custom-mode"].indexOf(d.kind) < 0 || !d.custom || typeof d.custom !== "object")
       return { ok: false, error: "this is not a PlayGloss configuration file." };
     var k = Game.cleanCustom({ hearts: d.custom.hearts, targetScore: d.custom.targetScore, time: d.custom.time, levelColors: d.custom.levelColors }), skipped = false;
     if (d.advanced !== undefined) {
-      if (PGAdvanced.enabled()) { var r = PGAdvanced.importData(d.advanced); if (!r.ok) return { ok: false, error: r.error }; }
+      if (profile || PGAdvanced.enabled()) { var r = PGAdvanced.importData(d.advanced, profile); if (!r.ok) return { ok: false, error: r.error }; }
       else skipped = true;
     }
-    cfg.custom = customOf({ hearts: k.hearts, targetScore: k.targetScore, time: k.time, levelColors: k.levelColors,
-      extreme: d.custom.extreme === true, inf: d.custom.inf === true, color: cfg.custom.color, nameFilters: d.custom.nameFilters, nameFilterOptions: d.custom.nameFilterOptions });
+    cfg.custom = customOf({ hearts: k.hearts, targetScore: k.targetScore, time: k.time, levelColors: k.levelColors, power: d.custom.power,
+      extreme: d.custom.extreme === true, inf: d.custom.inf === true, color: d.custom.color || cfg.custom.color, nameFilters: d.custom.nameFilters, nameFilterOptions: d.custom.nameFilterOptions });
+    if (profile) PGAdvanced.setEnabled(d.kind === "advanced-custom-mode");
     return { ok: true, skipped: skipped };
   }
   function importConfig() {
@@ -767,6 +879,33 @@
     cb.onchange = function () { PGAdvanced.set({ dontShowExportPrompt: !cb.checked }); };
     lab.appendChild(cb); lab.appendChild(document.createTextNode(" Ask me before each Custom game if I want to export this configuration"));
     sec.appendChild(lab);
+    row.appendChild(PGConfig.button("Reset Custom Mode", function () {
+      if (!window.confirm("Reset current Custom rules, power-ups, probabilities, filters, questions, and Kahoot-like setup to their defaults? Saved profiles can still be applied.")) return;
+      cfg.custom = customOf(null);
+      PGConfig.resetCustom(cfg.custom);
+      localStorage.removeItem("playgloss-active-custom");
+      quizSettings = quizCapacity ? PGQuiz.load(quizCapacity) : null;
+      if (quizSettings && !quizSettings.rules) quizSettings.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
+      advDraft = null; drawSetup(); save();
+    }));
+    PGConfig.profiles(sec, { title: "Custom Mode profiles", scope: "custom", capture: customProfile,
+      apply: function (value) {
+        var restoredQuiz = quizCapacity && value.quiz ? PGQuiz.config(
+          Object.assign({}, value.quiz, { maxPlayers: Math.min(quizCapacity, value.quiz.maxPlayers) }), quizCapacity) : null;
+        var result = importConfigText(JSON.stringify(value), true);
+        if (!result.ok) throw new Error(result.error);
+        if (value.setup) {
+          var layout = fixCfg(Object.assign({}, value.setup, { custom: cfg.custom, customOn: true }));
+          cfg.mode = layout.mode; cfg.teams = layout.teams;
+        }
+        if (restoredQuiz) {
+          quizSettings = restoredQuiz;
+          if (!quizSettings.rules) quizSettings.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
+          quizSelected = !!value.quizSelected;
+          saveQuiz();
+        }
+        save();
+      }, after: function () { customTab = "general"; advDraft = null; drawSetup(); } });
     parent.appendChild(sec);
   }
 
@@ -1071,7 +1210,7 @@
     var go = function (order) {
       resetFlow();
       var run = localRun();
-      g = Game.create({ mode:cfg.mode, teams:teams, extreme:run.extreme, infinite:run.inf, customOn:!!run.custom, custom:run.custom }, order);
+      g = Game.create({ mode:cfg.mode, teams:teams, extreme:run.extreme, infinite:run.inf, customOn:!!run.custom, custom:run.custom, power:run.power }, order);
       sd = null; used = {}; busy = false; tab = "game"; say(startNote(g));
       loadSeatArtwork(g);
       $("setup").hidden = true; $("game").hidden = false; render();
@@ -1434,7 +1573,7 @@
     var solo = hostCfg.mode === "solo", two = hostCfg.mode === "2v2" || hostCfg.mode === "custom";
     var go = function (order) {
       resetFlow();
-      g = Game.create({ mode: hostCfg.mode, teams: teams, extreme: hostCfg.run.extreme, infinite: hostCfg.run.inf, customOn: !!hostCfg.run.custom, custom: hostCfg.run.custom }, order);
+      g = Game.create({ mode: hostCfg.mode, teams: teams, extreme: hostCfg.run.extreme, infinite: hostCfg.run.inf, customOn: !!hostCfg.run.custom, custom: hostCfg.run.custom, power: hostCfg.run.power }, order);
       sd = null; used = {}; busy = false; tab = "game"; say(startNote(g));
       host.startGame();
       $("lobby").hidden = true; $("game").hidden = false;
@@ -1516,10 +1655,10 @@
   // Draws the wheel with the level colors of the game on screen (a Custom game can have its own). The drawing is only
   // redone when the colors change, so a spin is never interrupted. Where the wheel is turning is kept on #wheel itself.
   function build() {
-    var colors = g && g.custom ? g.custom.levelColors : null, key = JSON.stringify(colors || {});
+    var colors = g && g.custom ? g.custom.levelColors : null, key = JSON.stringify([colors, g && g.power]);
     if (key === wheelKey) return;
     wheelKey = key;
-    var slices = Wheel.getSlices(colors);
+    var slices = Wheel.getSlices(colors, g && g.power);
     var n = slices.length, a = 360 / n, R = 96;
     var pt = function (d, r) { var t = (d - 90) * Math.PI / 180; return [100 + r * Math.cos(t), 100 + r * Math.sin(t)].map(function (v) { return v.toFixed(2); }); };
     var s = '<svg viewBox="0 0 200 200" aria-hidden="true">';
@@ -1556,14 +1695,15 @@
   function spin() {
     if (!idle() || g.over) return;
     busy = true; say(""); render();
-    var res = Wheel.pick(g.extreme, g.custom && g.custom.adv), i = SL.indexOf(res), a = 360 / SL.length; // the wheel is drawn with equal slices; the odds only decide where it stops
+    var slices = Wheel.active(g.power), res = Wheel.pick(g.extreme, g.custom && g.custom.adv, g.power);
+    var i = slices.indexOf(res), a = 360 / slices.length; // the wheel is drawn with equal slices; the odds only decide where it stops
     var want = ((-(i + .5) * a) % 360 + 360) % 360, cur = ((rot % 360) + 360) % 360;
     var from = rot;
     rot += ((want - cur + 360) % 360) + 1800;
     var rm = matchMedia("(prefers-reduced-motion: reduce)").matches, w = $("wheel");
     w.style.transition = rm ? "transform .2s" : "transform 4s cubic-bezier(.15,.7,.1,1)";
     w.style.transform = "rotate(" + rot + "deg)";
-    PGAudio.spin(from, rot, SL.length, rm ? 0.2 : 4, rm ? null : [0.15, 0.7, 0.1, 1]);
+    PGAudio.spin(from, rot, slices.length, rm ? 0.2 : 4, rm ? null : [0.15, 0.7, 0.1, 1]);
     broadcastSnap({ spin: { n: ++spinN, index: i } });
     later(function () { landed(res); }, rm ? 250 : 4100);
   }
@@ -1577,7 +1717,8 @@
     if (sd) return sdLand(res);
     if (res.points !== undefined) return reveal(withTime(res));
     Game.grant(g, res.id);
-    say(who() + " got " + res.name + (res.id === "free" ? ": +5 points." : ". Turn used."));
+    var points = PGPower.freePoints(res.id, g.power);
+    say(who() + " got " + (points ? PGPower.label(res.id, g.power) + ": +" + points + " points." : res.name + ". Turn used."));
     finish();
   }
 
@@ -1601,7 +1742,7 @@
   // Power-up choice: after the level is known, before the word. A guest's choice is made on the guest's screen.
   function reveal(lv) {
     var seat = g.turn, p = g.players[seat], i = p.inv;
-    if (!(i.x2 || i.x3 || i.shield)) return askQuestion(lv);
+    if (!PGPower.armed.some(function (id) { return i[id] > 0; })) return askQuestion(lv);
     if (!remote(seat)) return Overlays.powerUp(g, lv).then(function () { askQuestion(lv); });
     var done = false, t = null, options = [];
     Overlays.PU.forEach(function (b) { if (i[b[0]]) options.push({ id: b[0], name: b[1], count: i[b[0]] }); });
@@ -1666,7 +1807,7 @@
   }
 
   function sdLand(res) {
-    sd.vals[sd.who] = Game.value(res); say(who() + " got " + res.name + ".");
+    sd.vals[sd.who] = Game.value(res, g.power); say(who() + " got " + res.name + ".");
     busy = false;
     if (sd.who === 0) { sd.who = 1; turnOf(1); return render(); }
     var r = sd.vals[0], b = sd.vals[1];
@@ -1747,7 +1888,7 @@
   $("new").onclick = newGame;
   window.addEventListener("pagehide", save);
   window.addEventListener("pageshow", function (e) {
-    if (e.persisted && !$("setup").hidden) drawSetup();
+    if (e.persisted && !$("setup").hidden) location.reload();
   });
   window.addEventListener("storage", function (e) {
     if ($("setup").hidden || (e.key !== PGAdvanced.HIDDEN_RATE && e.key !== PGAdvanced.HIDDEN_UNLOCKED && e.key !== "advanced-mode")) return;
@@ -1758,10 +1899,33 @@
 
   /* ---------- init ---------- */
   build();
+  var savedRules = PGConfig.savedCustom();
   var skipped = restore();
+  if (savedRules) cfg.custom = customOf(savedRules);
+  if (!savedRules || !savedRules.power) {
+    // Keep appearance and Shield preferences from the first 0.2.4 build.
+    try {
+      var previousPower = JSON.parse(localStorage.getItem("playgloss-power-ups"));
+      if (previousPower) cfg.custom.power = PGPower.clean({ colors: previousPower.colors, shield: previousPower.shield });
+    } catch (err) {}
+  }
   gameWasOver = !!(g && g.over);
-  var returnFromQuiz = new URLSearchParams(location.search).get("setup") === "quiz";
-  if (returnFromQuiz) {
+  var source = new URLSearchParams(location.search).get("setup"), returnFromQuiz = source === "quiz";
+  if (source === "market") {
+    var pendingConfig = sessionStorage.getItem("playgloss-market-custom");
+    if (pendingConfig) {
+      sessionStorage.removeItem("playgloss-market-custom");
+      var preset = JSON.parse(pendingConfig);
+      var result = importConfigText(JSON.stringify(preset.config), true);
+      if (result.ok) {
+        cfg.customOn = true;
+        if (preset.id) localStorage.setItem("playgloss-active-custom", preset.id);
+        else localStorage.removeItem("playgloss-active-custom");
+      }
+    }
+    history.replaceState(null, "", "play.html");
+    showSetup();
+  } else if (returnFromQuiz) {
     online = true; oTab = "host"; cfg.customOn = true; customTab = "advanced";
     showSetup();
   } else if (g) {

@@ -68,13 +68,39 @@
     pressed("data-bg-fit", s.bgFit);
     $("bg-blur-slider").value = s.bgBlur;
     $("bg-blur-value").textContent = s.bgBlur;
-    var preview = $("bg-image-preview");
-    preview.hidden = !s.bgImage;
-    if (s.bgImage) $("bg-image-preview-img").src = s.bgImage; // a data: picture that theme.js has already checked
-    $("bg-image-clear").disabled = !s.bgImage;
+    var preview = $("bg-image-preview"), saved = PGWallpaper.get(), poster = saved ? saved.poster : s.bgImage;
+    preview.hidden = !poster;
+    if (poster) $("bg-image-preview-img").src = poster;
+    $("bg-image-clear").disabled = !poster;
+    $("bg-play").hidden = !(saved && saved.clip);
+    $("bg-export").hidden = !poster;
   }
   // The picture box stays open while a picture is being chosen, even before Image is the saved type.
-  var imageBoxOpen = false;
+  var imageBoxOpen = false, stopPreview = null;
+  function endPreview() {
+    if (stopPreview) stopPreview();
+    stopPreview = null; $("bg-play").textContent = "Play preview";
+    $("bg-image-preview-img").hidden = false;
+  }
+  $("bg-play").onclick = function () {
+    if (stopPreview) return endPreview();
+    var artwork = PGWallpaper.get();
+    if (!artwork || !artwork.clip) return;
+    stopPreview = PGMedia.mount($("bg-motion-preview"), artwork.clip, true);
+    $("bg-play").textContent = "Stop preview";
+    $("bg-image-preview-img").hidden = !artwork.clip.type.startsWith("audio/");
+  };
+  $("bg-export").onclick = function () {
+    var artwork = PGWallpaper.get();
+    if (artwork && artwork.clip) return PGMedia.save(artwork.clip);
+    var poster = artwork ? artwork.poster : PGTheme.get().bgImage;
+    if (poster) Promise.resolve().then(function () {
+      var parts = poster.split(","), mime = /^data:([^;]+)/.exec(parts[0])[1];
+      return new Blob([Uint8Array.from(atob(parts[1]), function (c) { return c.charCodeAt(0); })], { type: mime });
+    }).then(function (blob) {
+      PGMedia.save({ blob: blob }, "playgloss-wallpaper." + (blob.type.split("/")[1] || "jpeg"));
+    }).catch(function () { $("bg-image-msg").textContent = "The wallpaper could not be exported."; });
+  };
 
   // Modes: Default or Extreme, and Infinite. Choosing the mode also moves the look (see modes.js).
   function paintModes() {
@@ -141,18 +167,18 @@
 
   // The picture the player chose, made small enough for a screen (and for the browser's storage): the longest side is at most
   // 1920 pixels, and it is saved as a JPEG. Transparent parts are filled with the page color.
-  function shrink(file, done) {
+  function shrink(file, done, failed) {
     var msg = $("bg-image-msg");
-    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { msg.textContent = "Please choose a PNG, JPEG, WebP or GIF picture."; return; }
-    if (file.size > MAX_PICTURE_FILE) { msg.textContent = "That picture is too big (the limit is 20 MB)."; return; }
+    if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { msg.textContent = "Please choose a PNG, JPEG, WebP or GIF picture."; failed(); return; }
+    if (file.size > MAX_PICTURE_FILE) { msg.textContent = "That picture is too big (the limit is 20 MB)."; failed(); return; }
     var reader = new FileReader();
-    reader.onerror = function () { msg.textContent = "The picture could not be read."; };
+    reader.onerror = function () { msg.textContent = "The picture could not be read."; failed(); };
     reader.onload = function () {
       var img = new Image();
-      img.onerror = function () { msg.textContent = "That file is not a picture this device can show."; };
+      img.onerror = function () { msg.textContent = "That file is not a picture this device can show."; failed(); };
       img.onload = function () {
         var w = img.naturalWidth, h = img.naturalHeight;
-        if (!w || !h) { msg.textContent = "That file is not a picture this device can show."; return; }
+        if (!w || !h) { msg.textContent = "That file is not a picture this device can show."; failed(); return; }
         var k = Math.min(1, MAX_EDGE / Math.max(w, h)), cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
         var cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
         var cx = cv.getContext("2d");
@@ -161,7 +187,7 @@
         cx.drawImage(img, 0, 0, cw, ch);
         var q = 0.85, url = cv.toDataURL("image/jpeg", q);
         while (url.length > PGTheme.MAX_IMAGE && q > 0.3) { q -= 0.15; url = cv.toDataURL("image/jpeg", q); }
-        if (url.length > PGTheme.MAX_IMAGE) { msg.textContent = "That picture is too detailed to keep on this device. Try a smaller one."; return; }
+        if (url.length > PGTheme.MAX_IMAGE) { msg.textContent = "That picture is too detailed to keep on this device. Try a smaller one."; failed(); return; }
         done(url);
       };
       img.src = reader.result;
@@ -185,9 +211,9 @@
     else if (fnt) PGTheme.set({ fontFamily: fnt.dataset.fontSet });
     else if (bgType) {
       var type = bgType.dataset.bgTypeSet;
-      if (type === "image" && !PGTheme.get().bgImage) { imageBoxOpen = true; $("bg-image-msg").textContent = "Choose a picture to use it as the background."; paint(); return; }
+      if (type === "image" && !(PGTheme.get().bgImage || PGWallpaper.has())) { imageBoxOpen = true; $("bg-image-msg").textContent = "Choose a picture to use it as the background."; paint(); return; }
       imageBoxOpen = false; $("bg-image-msg").textContent = "";
-      PGTheme.set({ bgType: type });
+      endPreview(); PGTheme.set({ bgType: type });
     }
     else if (bgFit) PGTheme.set({ bgFit: bgFit.dataset.bgFit });
     else if (adv) { PGAdvanced.setEnabled(adv.dataset.advancedSet === "on"); paintAdvanced(); }
@@ -201,7 +227,7 @@
     }
     else if (e.target.id === "bg-image-clear") {
       imageBoxOpen = false; $("bg-image-input").value = ""; $("bg-image-msg").textContent = "";
-      PGTheme.set({ bgImage: null });
+      endPreview(); PGWallpaper.clear().then(paint).catch(function (err) { $("bg-image-msg").textContent = err.message; });
     }
   });
 
@@ -227,17 +253,27 @@
     } else if (e.target.id === "bg-image-input") {
       var file = e.target.files && e.target.files[0], msg = $("bg-image-msg");
       if (!file) return;
-      msg.textContent = "Preparing your picture...";
-      shrink(file, function (url) {
-        var res = PGTheme.set({ bgType: "image", bgImage: url });
-        imageBoxOpen = false;
-        msg.textContent = res.ok ? "Your picture is the background now." : "This device has no room to keep that picture. Try a smaller one.";
-        paint();
-      });
+      endPreview();
+      var input = e.target; input.disabled = true;
+      msg.textContent = "Preparing your wallpaper…";
+      async function install(artwork) {
+        try {
+          await PGWallpaper.set(artwork);
+          imageBoxOpen = false; msg.textContent = "Wallpaper saved."; paint();
+        } catch (err) { msg.textContent = err.message || "The wallpaper could not be saved."; }
+        finally { input.disabled = false; input.value = ""; }
+      }
+      if (PGMedia.fileType(file.name)) {
+        PGMedia.loadClip(file).then(function (clip) { return install({ poster: clip.poster, clip: clip }); }).catch(function (err) {
+          msg.textContent = err.message; input.disabled = false; input.value = "";
+        });
+      } else shrink(file, function (url) { install({ poster: url }); }, function () { input.disabled = false; input.value = ""; });
     }
   });
 
   PGTheme.subscribe(paint);
+  PGWallpaper.ready.then(paint);
+  PGConfig.setupSettings($("settings-profiles"));
   PGMode.subscribe(paintModes);
   PGDocs.subscribe(paintDocsSide);
   window.addEventListener("pageshow", paintAdvanced);

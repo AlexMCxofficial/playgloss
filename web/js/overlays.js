@@ -4,9 +4,9 @@ var Overlays = (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var h = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-  var fmt = function (n) { return n % 1 ? n.toFixed(1) : String(n); };
+  var fmt = PGPower.format;
   var pl = function (n, w) { return fmt(n) + " " + w + (n === 1 ? "" : "s"); };
-  var PU = [["x2", "2x"], ["x3", "3x"], ["shield", "Shield"]];
+  var PU = PGPower.armed.map(function (id) { return [id, PGPower.label(id)]; });
 
   // Power-up choice: shown after difficulty, before word. Returns a Promise that resolves with the chosen power-up (or null).
   function powerUp(g, lv) {
@@ -20,6 +20,7 @@ var Overlays = (function () {
         PU.forEach(function (b) {
           if (!i[b[0]]) return;
           var e = h("button", "small", b[1] + " (" + i[b[0]] + ")");
+          PGPower.tint(e, b[0], g.power);
           e.setAttribute("aria-pressed", p.armed === b[0]);
           e.onclick = function () { Game.arm(g, b[0]); paint(); };
           box.appendChild(e);

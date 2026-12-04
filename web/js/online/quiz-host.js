@@ -111,10 +111,8 @@
       identity.append(el("strong", "", p.name), el("span", "quiz-approval-status", "Waiting for approval"));
       row.append(PGProfile.identity(identity, p.profile));
       if (p.profile && p.profile.banner) {
-        var banner = el("img", "quiz-approval-banner");
-        banner.src = p.profile.banner;
-        banner.alt = "Banner preview for " + p.name;
-        banner.loading = "lazy";
+        var banner = PGProfile.bannerPreview(p.profile);
+        banner.classList.add("quiz-approval-banner");
         row.append(banner);
       }
       actions.append(button("Approve", function () { room.approve(id); }), button("Decline", function () { room.refuse(id); }));
@@ -317,7 +315,7 @@
       if (!rules) throw new Error("Your wheel settings could not be loaded. Set up the room again.");
       if (!settings.tiers && !settings.questions.length) throw new Error("The question set is empty.");
       var levels = Wheel.getSlices(rules.levelColors).slice(0, 8);
-      room = new QuizRoom({ settings: settings, rules: rules, profiles: PGProfile, levels: levels, words: Words, eggRules: PGAdvanced.forEgg(),
+      room = new QuizRoom({ settings: settings, rules: rules, power: settings.power || PGPower.clean(), profiles: PGProfile, levels: levels, words: Words, eggRules: PGAdvanced.forEgg(),
         seconds: function (level) { return Game.seconds({ custom: { time: rules.time } }, level); },
         spinMs: reduce ? 350 : 2100, change: render, send: send, drop: drop });
       var qr = import("./lean-qr.js").then(function (module) { qrModule = module; }).catch(function () {});

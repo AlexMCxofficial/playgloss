@@ -5,6 +5,7 @@ var QuizRoom = (function () {
   function Room(o) {
     this.o = o;
     this.settings = o.settings;
+    this.power = o.power && this.settings.powerUps ? PGPower.clean(o.power) : null;
     this.nameFilter = Filter.forTerms(this.settings.nameFilters, this.settings.nameFilterOptions);
     this.key = Proto.newKey();
     this.peers = new Map();
@@ -58,7 +59,7 @@ var QuizRoom = (function () {
     var msg = peer.channel.recv(text);
     if (!msg) return;
     if (msg.t === "join" && !peer.player && !this.pending.has(id)) this.join(peer, msg);
-    else if (msg.t === "answer" && peer.player) this.answer(peer.player, msg.round, msg.answer);
+    else if (msg.t === "answer" && peer.player) this.answer(peer.player, msg.round, msg.answer, msg.power);
     else if (msg.t === "leave") {
       if (peer.player && this.phase === "lobby") this.remove(peer.player);
       else {
@@ -110,7 +111,7 @@ var QuizRoom = (function () {
     var peer = this.pending.get(id);
     if (!peer || this.phase !== "lobby") return;
     this.pending.delete(id);
-    var player = { id: id, name: peer.name, token: Proto.hexId(), score: 0, streak: 0, order: this.order++, away: false,
+    var player = { id: id, name: peer.name, token: Proto.hexId(), score: 0, streak: 0, inventory: {}, order: this.order++, away: false,
       profile: peer.profile, artHidden: !!hideArt };
     peer.profile = null;
     this.players.set(id, player);
@@ -209,10 +210,16 @@ var QuizRoom = (function () {
       state.level = this.level && this.level.name;
       state.leftMs = Math.max(0, this.deadline - this.now());
       state.submitted = this.answers.has(player.id);
+      if (this.power && phase === "question" && !state.submitted) {
+        state.power = this.power;
+        state.powerOptions = PGPower.armed.filter(function (id) { return player.inventory[id] > 0; })
+          .map(function (id) { return { id: id, count: player.inventory[id] }; });
+        state.reward = this.reward;
+      }
       if (phase === "reveal") {
         var a = this.answers.get(player.id);
         state.result = { answer: a ? a.answer : null, correct: q.correct,
-          ok: !!(a && a.correct), points: a ? a.points : 0 };
+          ok: !!(a && a.correct), partial: !!(a && a.partial), power: a && a.power, points: a ? a.points : 0 };
         state.distribution = this.distribution(player.id);
       }
     } else if (phase === "leaderboard") {
@@ -307,19 +314,39 @@ var QuizRoom = (function () {
   };
 
   Room.prototype.openQuestion = function () {
+    if (this.power) {
+      var power = this.power;
+      var possible = power.enabled, starter = ["x2", "shield"][this.round - 1];
+      var reward = this.reward = possible.includes(starter) ? starter : possible[Math.floor(this.random() * possible.length)];
+      var points = PGPower.freePoints(reward, power);
+      this.players.forEach(function (player) {
+        if (points) player.score = Number(PGPower.format(player.score + points));
+        else if (reward) player.inventory[reward] = (player.inventory[reward] || 0) + 1;
+      });
+    }
     this.opened = this.now();
     this.deadline = this.opened + this.duration;
     this.setPhase("question", this.reveal, this.duration);
   };
 
-  Room.prototype.answer = function (player, round, answer) {
+  Room.prototype.answer = function (player, round, answer, powerId) {
     if (this.phase !== "question" || round !== this.round || this.answers.has(player.id)) return;
     var now = this.now();
     if (now >= this.deadline) return this.reveal();
     var q = this.questions.get(player.id);
     if (!PGQuiz.validAnswer(q, answer)) return;
     var grade = PGQuiz.grade(q, answer, this.settings.timed, now - this.opened, this.duration, this.settings.partial);
-    this.answers.set(player.id, { answer: answer, correct: grade.correct, points: grade.points });
+    var partial = !grade.correct && grade.points > 0, usedPower = null;
+    if (this.power && this.power.enabled.includes(powerId) && PGPower.armed.includes(powerId) && player.inventory[powerId] > 0) {
+      player.inventory[powerId]--;
+      usedPower = powerId;
+      if (grade.correct) grade.points *= PGPower.multiplier(powerId);
+      else if (powerId === "shield") {
+        var full = PGQuiz.grade(q, q.correct, this.settings.timed, now - this.opened, this.duration, false);
+        grade.points = Math.max(grade.points, Number(PGPower.format(full.points * this.power.shield / 100)));
+      }
+    }
+    this.answers.set(player.id, { answer: answer, correct: grade.correct, partial: partial, power: usedPower, points: grade.points });
     if (this.answers.size === this.players.size) this.reveal();
     else {
       this.tell(player.peer, { t: "recorded", round: this.round });
@@ -332,7 +359,7 @@ var QuizRoom = (function () {
     var me = this;
     this.players.forEach(function (player) {
       var a = me.answers.get(player.id);
-      player.score += a ? a.points : 0;
+      if (a) player.score = Number(PGPower.format(player.score + a.points));
       player.streak = a && a.correct ? player.streak + 1 : 0;
     });
     this.leaders = PGQuiz.standings(this.players.values(), this.previous, this.settings.streaks, this.random);
@@ -345,7 +372,7 @@ var QuizRoom = (function () {
     var me = this;
     this.players.forEach(function (player) {
       var answer = me.answers.get(player.id);
-      summary[!answer ? "unanswered" : answer.correct ? "correct" : answer.points > 0 ? "partial" : "incorrect"]++;
+      summary[!answer ? "unanswered" : answer.correct ? "correct" : answer.partial ? "partial" : "incorrect"]++;
     });
     return summary;
   };
@@ -357,7 +384,7 @@ var QuizRoom = (function () {
     var assigned = 0;
     this.questions.forEach(function (other, playerId) {
       var a = me.answers.get(playerId);
-      summary[!a ? "unanswered" : a.correct ? "correct" : a.points > 0 ? "partial" : "incorrect"]++;
+      summary[!a ? "unanswered" : a.correct ? "correct" : a.partial ? "partial" : "incorrect"]++;
       if (other !== q) return;
       assigned++;
       if (a) a.answer.forEach(function (i, k) {

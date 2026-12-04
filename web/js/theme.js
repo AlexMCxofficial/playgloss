@@ -43,7 +43,7 @@ var PGTheme = (function () {
   if (!HEX.test(st.bgColor || "")) st.bgColor = "#000000";
   if (!goodImage(st.bgImage)) st.bgImage = null;
   if (["cover", "contain"].indexOf(st.bgFit) < 0) st.bgFit = "cover";
-  if (st.bgType === "image" && !st.bgImage) st.bgType = "scheme";
+  if (st.bgType === "image" && !st.bgImage && !read("playgloss-wallpaper")) st.bgType = "scheme";
 
   function lum(c) {
     var n = parseInt(c.slice(1), 16);
@@ -92,8 +92,8 @@ var PGTheme = (function () {
       s.setProperty("--muted", "color-mix(in srgb," + fg + " 78%," + st.bgColor + ")");
       s.setProperty("color-scheme", dark ? "dark" : "light");
       root.setAttribute("data-bg", "color");
-    } else if (st.bgType === "image" && st.bgImage) {
-      s.setProperty("--bg-image", 'url("' + st.bgImage + '")');
+    } else if (st.bgType === "image") {
+      if (st.bgImage && !read("playgloss-wallpaper")) s.setProperty("--bg-image", 'url("' + st.bgImage + '")');
       s.setProperty("--bg-fit", st.bgFit);
       s.setProperty("--bg-blur", st.bgBlur + "px");
       root.setAttribute("data-bg", "image");
@@ -130,7 +130,7 @@ var PGTheme = (function () {
     if (p.bgType && ["scheme", "color", "image"].indexOf(p.bgType) >= 0) st.bgType = p.bgType;
     if (p.bgColor && HEX.test(p.bgColor)) st.bgColor = p.bgColor;
     if (p.bgImage !== undefined) {
-      if (p.bgImage === null) { st.bgImage = null; if (st.bgType === "image") st.bgType = "scheme"; }
+      if (p.bgImage === null) { st.bgImage = null; if (st.bgType === "image" && !read("playgloss-wallpaper")) st.bgType = "scheme"; }
       else if (goodImage(p.bgImage)) st.bgImage = p.bgImage;
     }
     if (p.bgFit && ["cover", "contain"].indexOf(p.bgFit) >= 0) st.bgFit = p.bgFit;
@@ -138,7 +138,7 @@ var PGTheme = (function () {
       var b = parseFloat(p.bgBlur);
       if (isFinite(b)) st.bgBlur = Math.max(0, Math.min(10, Math.round(b)));
     }
-    if (st.bgType === "image" && !st.bgImage) st.bgType = "scheme";
+    if (st.bgType === "image" && !st.bgImage && !read("playgloss-wallpaper")) st.bgType = "scheme";
     if (p.scheme === "oled" || p.scheme === "extreme") st.theme = "dark";
     else if (p.theme === "light" && (st.scheme === "oled" || st.scheme === "extreme")) st.scheme = "playgloss";
 
@@ -157,5 +157,5 @@ var PGTheme = (function () {
     var btn = document.getElementById("theme-toggle");
     if (btn) btn.addEventListener("click", function () { set({ theme: st.theme === "light" ? "dark" : "light" }); });
   });
-  return { get: get, set: set, force: force, subscribe: function (f) { subs.push(f); }, MAX_IMAGE: MAX_IMAGE };
+  return { get: get, set: set, force: force, apply: apply, subscribe: function (f) { subs.push(f); }, MAX_IMAGE: MAX_IMAGE };
 })();

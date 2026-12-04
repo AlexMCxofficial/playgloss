@@ -9,3 +9,11 @@ This is free and unencumbered software released into the public domain.
 Anyone is free to copy, modify, publish, use, compile, sell, or distribute this software, either in source code form
 or as a compiled binary, for any purpose, commercial or non-commercial, and by any means.
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. For more information, see https://unlicense.org
+
+== mediabunny.min.mjs: Mediabunny 1.66.5 ==
+Vanilagy and contributors. Mozilla Public License, version 2.0 (MEDIABUNNY-MPL.txt).
+Corresponding source: https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.5.tgz
+
+== omggif.js: omggif 1.0.10 ==
+Dean McNamee. MIT license (see the notice in the bundled source).
+Source: https://github.com/deanm/omggif

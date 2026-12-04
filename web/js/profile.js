@@ -51,9 +51,10 @@ var PGProfile = (function () {
       context.fillStyle = "#272933";
       context.fillRect(0, 0, width, height);
     }
-    var scale = Math.max(width / img.naturalWidth, height / img.naturalHeight) * zoom;
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+    var scale = Math.max(width / iw, height / ih) * zoom;
     var sourceWidth = width / scale, sourceHeight = height / scale;
-    context.drawImage(img, (img.naturalWidth - sourceWidth) * x, (img.naturalHeight - sourceHeight) * y,
+    context.drawImage(img, (iw - sourceWidth) * x, (ih - sourceHeight) * y,
       sourceWidth, sourceHeight, 0, 0, width, height);
   }
 
@@ -70,7 +71,34 @@ var PGProfile = (function () {
   }
 
   // Only accept small JPEGs with the expected dimensions. SVG imports are rasterized on the sending device.
-  function jpegPreview(src, kind) {
+  function motionPreview(frames, kind) {
+    if (!frames || frames.length < 2) return null;
+    var sheet = node("canvas"), frame = node("canvas");
+    var ideal = Math.min(kind.previewWidth, kind.ratio === 1 ? 48 : 192);
+    var variants = [frames.length, 4, 3, 2].filter(function (count, index, list) {
+      return count <= frames.length && list.indexOf(count) === index;
+    });
+    for (var count of variants) {
+      var sample = Array.from({ length: count }, function (_, i) { return frames[Math.floor(i * frames.length / count)]; });
+      for (var width = ideal; width >= kind.minWidth; width -= 8) {
+        // Keep multiple readable frames when available. Use fewer frames for detailed artwork.
+        if (count > 2 && width < Math.max(kind.minWidth, ideal / 2)) break;
+        var height = width / kind.ratio;
+        sheet.width = width * count; sheet.height = height;
+        var context = sheet.getContext("2d");
+        sample.forEach(function (source, i) {
+          draw(frame, source, width, height, 0.5, 0.5, 1, true);
+          context.drawImage(frame, i * width, 0);
+        });
+        for (var quality of [0.78, 0.58, 0.4, 0.28]) {
+          var src = sheet.toDataURL("image/jpeg", quality);
+          if (jpegPreview(src, kind, count)) return { src: src, frames: count };
+        }
+      }
+    }
+    return null;
+  }
+  function jpegPreview(src, kind, frames) {
     if (typeof src !== "string" || src.length > kind.limit || !src.startsWith(jpeg)) return null;
     var data;
     try { data = atob(src.slice(jpeg.length)); } catch (err) { return null; }
@@ -83,8 +111,8 @@ var PGProfile = (function () {
       if (length < 2 || i + length > data.length || marker === 218) return null;
       if (marker === 192 || marker === 194) {
         if (length < 8) return null;
-        var height = word(i + 3), width = word(i + 5);
-        return width >= kind.minWidth && width <= kind.previewWidth && width === height * kind.ratio ? src : null;
+        var height = word(i + 3), width = word(i + 5) / (frames || 1);
+        return Number.isInteger(width) && width >= kind.minWidth && width <= kind.previewWidth && width === height * kind.ratio ? src : null;
       }
       i += length;
     }
@@ -93,8 +121,14 @@ var PGProfile = (function () {
 
   function sanitizeArtwork(value, bannerKind) {
     if (!value || typeof value !== "object") return null;
-    var avatar = jpegPreview(value.avatar, kinds.avatar), banner = jpegPreview(value.banner, bannerKind);
-    return avatar || banner ? { avatar: avatar, banner: banner, shape: value.shape === "square" ? "square" : "circle" } : null;
+    function frames(key) { var count = value[key]; return Number.isInteger(count) && count >= 2 && count <= 6 ? count : 1; }
+    var af = frames("avatarFrames"), bf = frames("bannerFrames");
+    var avatar = jpegPreview(value.avatar, kinds.avatar, af), banner = jpegPreview(value.banner, bannerKind, bf);
+    if (!(avatar || banner)) return null;
+    var out = { avatar: avatar, banner: banner, shape: value.shape === "square" ? "square" : "circle" };
+    if (avatar && af > 1) out.avatarFrames = af;
+    if (banner && bf > 1) out.bannerFrames = bf;
+    return out;
   }
 
   function sanitize(value) { return sanitizeArtwork(value, kinds.banner); }
@@ -105,15 +139,17 @@ var PGProfile = (function () {
     var values = await Promise.all([entry("avatar"), entry("banner")]).catch(function () { return [{}, {}]; });
     var a = values[0], b = values[1];
     var banner = b.preview;
-    if (quiz && b.src) {
+    if (quiz && b.src && !b.motion) {
       try {
         // Re-encode the saved crop so existing profiles also get the sharper preview.
         banner = thumbnail(node("canvas"), await image(b.src), quizBanner) || banner;
       } catch (err) {}
     }
-    var shared = { avatar: a.preview, banner: banner, shape: a.shape };
+    var shared = { avatar: a.motion || a.preview, banner: (quiz ? b.quizMotion : b.motion) || banner, shape: a.shape };
+    if (a.motion) shared.avatarFrames = a.frames;
+    if (quiz ? b.quizMotion : b.motion) shared.bannerFrames = quiz ? b.quizFrames : b.frames;
     return {
-      local: { avatar: a.src, banner: b.src, shape: a.shape },
+      local: { avatar: a.src, banner: b.src, shape: a.shape, avatarClip: a.clip, bannerClip: b.clip },
       shared: quiz ? sanitizeQuiz(shared) : sanitize(shared)
     };
   }
@@ -125,7 +161,8 @@ var PGProfile = (function () {
       var scope = localScope(mode, seat);
       try {
         var values = await Promise.all([entry("avatar", scope), entry("banner", scope)]);
-        return { avatar: values[0].src, banner: values[1].src, shape: values[0].shape };
+        return { avatar: values[0].src, banner: values[1].src, shape: values[0].shape,
+          avatarClip: values[0].clip, bannerClip: values[1].clip };
       } catch (err) {
         return null;
       }
@@ -141,7 +178,14 @@ var PGProfile = (function () {
 
   function avatar(art) {
     if (!art || !art.avatar) return null;
-    var img = node("img", "profile-avatar" + (art.shape === "square" ? " profile-square" : ""));
+    var cls = "profile-avatar" + (art.shape === "square" ? " profile-square" : "");
+    if (art.avatarFrames > 1) return sprite(art.avatar, art.avatarFrames, cls);
+    if (art.avatarClip && !art.avatarClip.type.startsWith("audio/")) {
+      var animation = node("span", cls + " profile-clip");
+      animation.style.backgroundImage = 'url("' + art.avatar + '")';
+      mountVisible(animation, art.avatarClip); return animation;
+    }
+    var img = node("img", cls);
     img.src = art.avatar;
     img.alt = "";
     return img;
@@ -155,10 +199,45 @@ var PGProfile = (function () {
     return el;
   }
 
+  var live = new Map(), watcher;
+  function mountVisible(container, clip) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!watcher) {
+      watcher = new MutationObserver(function () {
+        live.forEach(function (cleanup, target) { if (!target.isConnected) { cleanup(); live.delete(target); } });
+      });
+      watcher.observe(document.body, { subtree: true, childList: true });
+    }
+    queueMicrotask(function () {
+      if (container.isConnected) live.set(container, PGMedia.mount(container, clip, false));
+    });
+  }
+  function sprite(src, count, cls) {
+    var strip = node("span", cls + " profile-sprite");
+    strip.style.backgroundImage = 'url("' + src + '")';
+    strip.style.setProperty("--sprite-frames", count);
+    strip.style.setProperty("--sprite-size", (count * 100) + "%");
+    strip.setAttribute("aria-hidden", "true");
+    return strip;
+  }
+  function bannerPreview(art) {
+    if (!art || !art.banner) return null;
+    if (art.bannerFrames > 1) return sprite(art.banner, art.bannerFrames, "profile-banner-preview");
+    var img = node("img", "profile-banner-preview"); img.src = art.banner; img.alt = "Banner preview";
+    return img;
+  }
   function decorate(el, art) {
     if (!art || !art.banner) return;
     el.classList.add("profile-card");
-    el.style.setProperty("--profile-banner", 'url("' + art.banner + '")');
+    if (art.bannerFrames > 1 || (art.bannerClip && !art.bannerClip.type.startsWith("audio/"))) {
+      el.classList.add("profile-moving-card");
+      if (art.bannerFrames > 1) el.prepend(sprite(art.banner, art.bannerFrames, "profile-card-motion"));
+      else {
+        var motion = node("span", "profile-card-motion profile-clip");
+        motion.style.backgroundImage = 'url("' + art.banner + '")';
+        el.prepend(motion); mountVisible(motion, art.bannerClip);
+      }
+    } else el.style.setProperty("--profile-banner", 'url("' + art.banner + '")');
   }
 
   async function decode(file) {
@@ -263,6 +342,8 @@ var PGProfile = (function () {
     fields.append(sizeLabel);
     var file = node("input"), pick = node("button", "small", "Import " + kind.label.toLowerCase());
     var save = node("button", "small", "Export"), clear = node("button", "small", "Remove");
+    var play = node("button", "small", "Play preview"), mediaPane = node("div", "profile-motion-preview"), stop;
+    var original = node("option", "", "Original media"); original.value = "original";
     var exportFormat = node("select");
     exportFormat.setAttribute("aria-label", kind.label + " export format");
     ["PNG", "JPG", "SVG"].forEach(function (label) {
@@ -275,13 +356,30 @@ var PGProfile = (function () {
     var preview = node("div", "profile-preview"), row = node("div", "row"), status = node("p", "note");
     status.setAttribute("role", "status");
     var state, working = false;
-    file.type = "file"; file.accept = ".jpg,.jpeg,.png,.svg"; file.hidden = true;
-    pick.type = save.type = clear.type = "button";
-    row.append(pick, exportControls, clear, file);
-    root.append(title, fields, preview, row, status);
+    file.type = "file"; file.accept = ".jpg,.jpeg,.png,.svg," + PGMedia.ACCEPT; file.hidden = true;
+    pick.type = save.type = clear.type = play.type = "button";
+    row.append(pick, play, exportControls, clear, file);
+    root.append(title, node("p", "note", "JPG, PNG and SVG import as still images. " + PGMedia.HELP), fields, preview, mediaPane, row, status);
+    function stopPlayback() {
+      if (stop) stop();
+      stop = null; preview.hidden = false; play.textContent = "Play preview";
+    }
+    play.onclick = function () {
+      if (stop) return stopPlayback();
+      if (!state.clip) return;
+      var target = node("div", key === "avatar" ? "profile-motion-avatar" + (state.shape === "circle" ? " circle" : "") : "profile-motion-banner");
+      if (state.clip.type.startsWith("audio/")) target.className = "";
+      mediaPane.replaceChildren(target);
+      stop = PGMedia.mount(target, state.clip, true);
+      preview.hidden = !state.clip.type.startsWith("audio/");
+      play.textContent = "Stop preview";
+    };
 
     function paint() {
       select.value = state.width;
+      play.hidden = !state.clip;
+      if (state.clip && !original.parentNode) { exportFormat.append(original); exportFormat.value = "original"; }
+      if (!state.clip && original.parentNode) { original.remove(); exportFormat.value = "png"; }
       shape.value = state.shape || "circle";
       var img = key === "avatar" ? avatar({ avatar: state.src, shape: state.shape }) : state.src && node("img", "profile-banner-preview");
       if (img) {
@@ -298,12 +396,13 @@ var PGProfile = (function () {
     }
 
     async function commit(action) {
-      working = true;
+      working = true; stopPlayback();
       pick.disabled = save.disabled = exportFormat.disabled = clear.disabled = select.disabled = shape.disabled = true;
       status.textContent = "";
       try {
         var next = await action();
         if (next) {
+          delete next.ref;
           state = await entry(key, scope, next);
           status.textContent = "Saved on this device.";
         }
@@ -329,9 +428,20 @@ var PGProfile = (function () {
       file.value = "";
       if (!chosen) return;
       update(async function () {
+        if (PGMedia.fileType(chosen.name)) {
+          var clip = await PGMedia.loadClip(chosen);
+          var frames = scope ? [] : await PGMedia.samples(clip);
+          var result = await resize({ width: state.width, shape: state.shape, clip: clip }, await image(clip.poster), [0.5, 0.5, 1]);
+          if (frames.length) {
+            var motion = motionPreview(frames, kind), quizMotion = key === "banner" && motionPreview(frames, quizBanner);
+            if (motion) { result.frames = motion.frames; result.motion = motion.src; }
+            if (quizMotion) { result.quizFrames = quizMotion.frames; result.quizMotion = quizMotion.src; }
+          }
+          return result;
+        }
         var img = await decode(chosen);
         var area = key === "banner" || state.shape === "circle" ? await crop(img, kind, state.shape === "circle" && key === "avatar" ? "circle" : "rectangle") : [0.5, 0.5, 1];
-        return area ? resize(Object.assign({}, state), img, area) : null;
+        return area ? resize({ width: state.width, shape: state.shape }, img, area) : null;
       });
     };
     shape.onchange = function () { update(function () { return Object.assign({}, state, { shape: shape.value }); }); };
@@ -342,12 +452,13 @@ var PGProfile = (function () {
       });
     };
     save.onclick = function () {
+      if (exportFormat.value === "original" && state.clip) return PGMedia.save(state.clip);
       exportImage(state, "playgloss-" + key, exportFormat.value, kind.ratio, preview.firstElementChild)
         .catch(function () { status.textContent = "The image could not be exported."; });
     };
     clear.onclick = function () { update(function () { return { width: state.width, shape: state.shape }; }); };
     update(async function () { state = await entry(key, scope); });
-    return function () { return working; };
+    return { busy: function () { return working; }, stop: stopPlayback };
   }
 
   function editSeat(mode, seat, label) {
@@ -360,10 +471,10 @@ var PGProfile = (function () {
     var editing = ["avatar", "banner"].map(function (kind) {
       return editor(dialog.appendChild(node("section", "profile-editor")), kind, scope);
     });
-    function busy() { return editing.some(function (isWorking) { return isWorking(); }); }
+    function busy() { return editing.some(function (control) { return control.busy(); }); }
     done.onclick = function () { if (!busy()) dialog.close(); };
     dialog.oncancel = function (event) { if (busy()) event.preventDefault(); };
-    dialog.onclose = function () { dialog.remove(); };
+    dialog.onclose = function () { editing.forEach(function (control) { control.stop(); }); dialog.remove(); };
     dialog.appendChild(node("div", "row")).appendChild(done);
     document.body.append(dialog);
     dialog.showModal();
@@ -372,13 +483,45 @@ var PGProfile = (function () {
   if (typeof document !== "undefined") document.querySelectorAll("[data-profile-editor]").forEach(function (root) {
     var purpose = root.dataset.profileEditor;
     root.append(node("p", "note", purpose === "guest"
-      ? "Optional. Import a JPG, PNG, or SVG. The room sees smaller previews when you join."
-      : "Import a JPG, PNG, or SVG for online play. The full-size artwork stays on this device. LAN rooms receive smaller previews."));
+      ? "Optional. The host and approved players can see smaller previews when you join."
+      : "Full-size artwork stays on this device. LAN rooms receive smaller previews without audio."));
     editor(root.appendChild(node("section", "profile-editor")), "avatar");
     editor(root.appendChild(node("section", "profile-editor")), "banner");
   });
 
-  return { load: load, loadSeats: loadSeats, editSeat: editSeat, sanitize: sanitize, sanitizeQuiz: sanitizeQuiz,
+  async function referenceArtwork() {
+    await Promise.allSettled(pending);
+    var result = {};
+    for (var kind of Object.keys(kinds)) {
+      var state = await entry(kind);
+      if (!state.src) continue;
+      var id = state.ref;
+      if (!PGMedia.validId(id)) {
+        id = PGMedia.id();
+        state = Object.assign({}, state, { ref: id });
+        await PGMedia.data("artwork/" + id, state);
+        await entry(kind, "", state);
+      }
+      result[kind] = id;
+    }
+    return result;
+  }
+  async function restoreArtwork(refs) {
+    await Promise.allSettled(pending);
+    refs = refs && typeof refs === "object" ? refs : {};
+    var values = await Promise.all(Object.keys(kinds).map(async function (kind) {
+      var id = refs[kind], state = PGMedia.validId(id) ? await PGMedia.data("artwork/" + id) : null;
+      return { kind: kind, missing: !!id && !state, state: state || { width: kinds[kind].sizes[0], shape: "circle" } };
+    }));
+    var db = await open();
+    await new Promise(function (resolve, reject) {
+      var tx = db.transaction("profile", "readwrite"), store = tx.objectStore("profile");
+      values.forEach(function (v) { store.put(v.state, v.kind); });
+      tx.oncomplete = resolve; tx.onabort = function () { reject(tx.error); };
+    });
+    return !values.some(function (v) { return v.missing; });
+  }
+  return { load: load, referenceArtwork: referenceArtwork, restoreArtwork: restoreArtwork, bannerPreview: bannerPreview, loadSeats: loadSeats, editSeat: editSeat, sanitize: sanitize, sanitizeQuiz: sanitizeQuiz,
     avatar: avatar, identity: identity, decorate: decorate };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGProfile;
