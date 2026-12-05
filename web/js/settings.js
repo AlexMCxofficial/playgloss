@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); }, picker = null, bgPicker = null;
-  var FONT_LABELS = [["system", "System"], ["helvetica", "Helvetica"], ["arial", "Arial"], ["segoe", "Segoe UI"],
+  var FONT_LABELS = [["system", "System"], ["lato", "Lato"], ["helvetica", "Helvetica"], ["arial", "Arial"], ["segoe", "Segoe UI"],
     ["compasse", "Compasse"], ["fira-code", "Fira Code"], ["jetbrains-mono", "JetBrains Mono"]];
   var BG_LABELS = [["scheme", "Scheme"], ["color", "Color"], ["image", "Image"]];
   var MAX_PICTURE_FILE = 20 * 1024 * 1024, MAX_EDGE = 1920;

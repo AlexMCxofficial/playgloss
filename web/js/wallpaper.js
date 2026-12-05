@@ -21,12 +21,13 @@ var PGWallpaper = (function () {
     var value = { poster: theme.bgImage };
     var saved = await store(value);
     localStorage.removeItem("bg-image");
-    PGTheme.apply(); paint();
+    refresh();
     return saved;
   }
   async function set(value) {
     await ready;
     await store(value);
+    PGTheme.setWallpaperPoster(value.poster);
     PGTheme.set({ bgType: "image", bgImage: null });
     localStorage.removeItem("bg-image");
   }
@@ -34,6 +35,7 @@ var PGWallpaper = (function () {
     await ready;
     current = null; localStorage.removeItem(key);
     PGTheme.set({ bgImage: null, bgType: "scheme" });
+    PGTheme.setWallpaperPoster(null);
   }
   function paint() {
     var theme = PGTheme.get(), root = document.documentElement, body = document.body;
@@ -54,7 +56,7 @@ var PGWallpaper = (function () {
       stop = PGMedia.mount(media, current.clip, false);
     }
   }
-  var refresh = function () { PGTheme.apply(); paint(); };
+  var refresh = function () { PGTheme.setWallpaperPoster(current && current.poster); paint(); };
   ready = read(activeId()).then(function (value) {
     current = value;
     if (activeId() && !current && !PGTheme.get().bgImage && PGTheme.get().bgType === "image") PGTheme.set({ bgType: "scheme" });

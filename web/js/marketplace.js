@@ -2,7 +2,8 @@
 (function () {
   "use strict";
   var el = PGConfig.el, button = PGConfig.button;
-  var status = document.getElementById("market-status"), applying = false;
+  var status = document.getElementById("market-status"), busy = false;
+  var refreshSettingsProfiles = PGConfig.settingsProfiles(document.getElementById("market-setting-profiles"));
   function details(config) {
     var c = config.custom, a = config.advanced, dl = el("dl", "preset-details");
     function pair(label, value) { dl.append(el("dt", "", label), el("dd", "", value)); }
@@ -26,20 +27,27 @@
     }
     return dl;
   }
-  function preset(entry, target, differences, apply) {
+  function preset(entry, scope, target, differences, apply) {
     var section = el("article", "market-preset"), disclosure = el("details"), actions = el("div", "row");
     disclosure.append(el("summary", "", entry.name), el("p", "note", entry.description));
     if (differences) disclosure.append(differences);
-    function action(label, add) {
+    function action(label, run) {
       return button(label, async function () {
-        if (applying) return;
-        applying = true;
-        try { await apply(entry, add); }
-        catch (err) { status.textContent = err.message || "This preset could not be applied."; }
-        finally { applying = false; }
+        if (busy) return;
+        busy = true;
+        status.textContent = "";
+        try { await run(); }
+        catch (err) { status.textContent = err.message || "This preset could not be saved or applied."; }
+        finally { busy = false; }
       });
     }
-    actions.append(action("Apply", false), action("Apply and add this as a profile", true));
+    actions.append(action("Apply", function () { return apply(entry, false); }),
+      action("Add as a profile", async function () {
+        await PGConfig.savePreset(scope, entry.name, entry.description, entry.config);
+        if (scope === "settings") await refreshSettingsProfiles();
+        status.textContent = "Saved " + entry.name + " as a profile.";
+      }),
+      action("Apply and add this as a profile", function () { return apply(entry, true); }));
     disclosure.append(actions);
     section.append(disclosure); document.getElementById(target).append(section);
   }
@@ -52,10 +60,9 @@
     location.href = "play.html?setup=market";
   }
   PGMarketPresets.forEach(function (entry) {
-    preset(entry, entry.config.advanced ? "market-advanced" : "market-standard", details(entry.config), useCustom);
+    preset(entry, "custom", entry.config.advanced ? "market-advanced" : "market-standard", details(entry.config), useCustom);
   });
   PGMarketSettings.forEach(function (entry) {
-    preset(entry, "market-settings-presets", null, PGConfig.applySettingsPreset);
+    preset(entry, "settings", "market-settings-presets", null, PGConfig.applySettingsPreset);
   });
-  PGConfig.settingsProfiles(document.getElementById("market-setting-profiles"));
 })();

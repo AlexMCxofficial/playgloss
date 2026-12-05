@@ -233,7 +233,7 @@
       paintWheel();
       questionTarget.append(el("h2", "", "Spinning the difficulty wheel…"));
     } else if (phase === "egg") {
-      questionTarget.append(el("h2", "", "1 in " + room.surpriseOdds().toLocaleString("en-US")));
+      questionTarget.append(PGEgg.render(room.surpriseOdds()));
       actions.append(button("Continue", function () { room.continueEgg(); }, true));
     } else if (phase === "preview" || phase === "question" || phase === "reveal") {
       if (room.level) gameStatus.append(document.createTextNode(" · " + room.level.name));

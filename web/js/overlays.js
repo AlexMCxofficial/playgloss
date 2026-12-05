@@ -98,14 +98,14 @@ var Overlays = (function () {
 
   // Egg overlay
   function egg(odds, cb) {
-    $("egg-odds").textContent = (odds || Wheel.eggOdds()).toLocaleString("en-US");
+    $("egg-content").replaceChildren(PGEgg.render(odds || Wheel.eggOdds(), "egg-title"));
     $("egg").hidden = false; $("egg-ok").focus();
     $("egg-ok").onclick = cb;
   }
 
   function hideEgg() {
     $("egg").hidden = true;
-    $("egg-odds").textContent = "";
+    $("egg-content").replaceChildren();
   }
 
   // Generic ask dialog. Questions wait their turn, so a second one never tries to open over the first.

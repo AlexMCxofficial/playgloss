@@ -20,7 +20,7 @@ var PGMode = (function () {
   function remembered() {
     try {
       var o = JSON.parse(read("look-before") || "null");
-      if (o && (o.theme === "light" || o.theme === "dark") && ["playgloss", "oled", "yaru", "custom"].indexOf(o.scheme) >= 0) return o;
+      if (o && ["light", "dark", "image"].includes(o.theme) && ["playgloss", "oled", "yaru", "custom", "extreme"].includes(o.scheme)) return o;
     } catch (e) {}
     return { theme:"dark", scheme:"playgloss" };
   }
@@ -28,7 +28,7 @@ var PGMode = (function () {
     if (typeof PGTheme === "undefined") return;
     var look = PGTheme.get(), owned = read("mode-theme-owned") === "1";
     if (entering) {
-      if (look.scheme !== "extreme") {
+      if (look.scheme !== "extreme" || look.theme === "image") {
         save("look-before", JSON.stringify({ theme:look.theme, scheme:look.scheme }));
         save("mode-theme-owned", "1");
         PGTheme.set({ scheme:"extreme" });
@@ -37,7 +37,7 @@ var PGMode = (function () {
         save("mode-theme-owned", "0");
       }
     } else {
-      if (owned && look.scheme === "extreme") { // still the look the mode gave: put the old one back
+      if (owned && look.scheme === "extreme" && look.theme === "dark") { // still the look the mode gave: put the old one back
         var b = remembered();
         PGTheme.set({ scheme:b.scheme, theme:b.theme });
       }

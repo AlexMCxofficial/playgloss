@@ -163,7 +163,7 @@
     body.append(panel);
     if (phase === "egg") {
       title.textContent = "Kahoot-like game";
-      panel.append(el("h2", "", "1 in " + state.eggOdds.toLocaleString("en-US")));
+      panel.append(PGEgg.render(state.eggOdds));
     } else if (phase === "preview" || phase === "question" || phase === "reveal") {
       title.textContent = "Question " + state.round + " / " + state.total;
       if (phase === "preview" || phase === "question") {

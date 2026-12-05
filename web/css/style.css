@@ -4,7 +4,7 @@
   --accent:#1565c0;--on-accent:#fff;
   --font-family:Lato,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
   --font-size:1;
-  --bg-image:none;--bg-fit:cover;--bg-blur:0px;
+  --bg-image:none;--bg-fit:cover;--bg-blur:0px;--wallpaper-veil:30%;
   color-scheme:dark;
 }
 :root[data-theme="light"]{
@@ -13,6 +13,9 @@
 }
 @font-face{font-family:"Fira Code";font-style:normal;font-weight:300 700;font-display:swap;src:local("Fira Code"),url("../fonts/fira-code-latin-wght-normal.woff2") format("woff2")}
 @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:100 800;font-display:swap;src:local("JetBrains Mono"),url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2")}
+@font-face{font-family:"PlayGloss Lato";font-style:normal;font-weight:400;font-display:swap;src:url("../fonts/lato-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"PlayGloss Lato";font-style:normal;font-weight:700;font-display:swap;src:url("../fonts/lato-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"PlayGloss Lato";font-style:normal;font-weight:900;font-display:swap;src:url("../fonts/lato-latin-900-normal.woff2") format("woff2")}
 *{box-sizing:border-box}
 html{font-size:calc(100% * var(--font-size))}
 html,body{height:100%}
@@ -24,10 +27,11 @@ body{
 }
 /* The player's own picture (Settings > General > Background) sits behind everything, under a light veil so text stays readable. */
 html[data-bg="image"] body{background:transparent}
+html[data-scheme="image"]{--wallpaper-veil:76%}
 html[data-bg="image"] body::before{
   content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:none;
   background-color:var(--bg);
-  background-image:linear-gradient(color-mix(in srgb,var(--bg) 30%,transparent),color-mix(in srgb,var(--bg) 30%,transparent)),var(--bg-image);
+  background-image:linear-gradient(color-mix(in srgb,var(--bg) var(--wallpaper-veil),transparent),color-mix(in srgb,var(--bg) var(--wallpaper-veil),transparent)),var(--bg-image);
   background-size:cover,var(--bg-fit);background-position:center;background-repeat:no-repeat;
   filter:blur(var(--bg-blur));
 }
@@ -136,8 +140,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 dialog{background:var(--bg);color:var(--fg);border:1px solid var(--border);border-radius:16px;padding:1.25rem;max-width:26rem;width:calc(100% - 2rem);text-align:center}
 dialog::backdrop{background:rgba(0,0,0,.75)}
 
+.overlay:has(.egg){align-items:safe center}
 .egg{background:#000;color:#fff;border-color:#33353d;max-width:36rem}
+.egg:has(.egg-celebration){max-width:42rem}
 .egg h2{font-size:clamp(1.6rem,6vw,2.4rem)}
+.egg-celebration{
+  background:#000;color:#fff;padding:clamp(.65rem,2vw,1rem);text-align:center;
+  font-family:"PlayGloss Lato",Lato,"Segoe UI",sans-serif;line-height:1.2
+}
+.egg-celebration h2{margin:0;color:#e4e4e4;font-size:clamp(1.25rem,6.2vw,2.5rem);font-weight:700}
+.egg-celebration p{font-size:clamp(1rem,4.5vw,1.375rem)}
+.egg-celebration .egg-result{margin:.8rem 0 0}
+.egg-highlight{color:#ff4747}
+.egg-celebration .egg-privacy{margin:clamp(1.8rem,8vh,3.65rem) 0 0;font-size:clamp(1.15rem,4.6vw,1.8rem);font-weight:700}
+.egg-signoff{margin-top:clamp(2.5rem,15vh,7rem)}
+.egg-signoff p{margin:0}
+.egg-signoff p+p{margin-top:.9rem}
 
 @media (prefers-reduced-motion:reduce){#wheel{transition:none!important}}
 @media (max-width:420px){.score{font-size:2rem}.spin{width:100%}}
@@ -713,7 +731,7 @@ main.docs-content{flex:1 1 0;min-width:0;max-width:46rem;margin:0;padding:1rem 0
 .profile-card-motion{position:absolute;inset:0;z-index:-1;opacity:.28}
 html[data-live-wallpaper] body::before{content:none}
 .wallpaper-layer{position:fixed;inset:-30px;z-index:-1;pointer-events:none;background-position:center;background-repeat:no-repeat;background-size:var(--bg-fit);filter:blur(var(--bg-blur))}
-.wallpaper-layer::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 30%,transparent)}
+.wallpaper-layer::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--bg) var(--wallpaper-veil),transparent)}
 .wallpaper-layer>div,.wallpaper-layer img,.wallpaper-layer video{width:100%;height:100%;object-fit:var(--bg-fit)}
 .bgpreview video,.bgpreview #bg-motion-preview img{display:block;width:min(100%,32rem);height:auto}
 @media(prefers-reduced-motion:reduce){.profile-sprite{animation:none}}

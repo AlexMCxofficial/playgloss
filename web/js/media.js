@@ -6,21 +6,40 @@ var PGMedia = (function () {
   var ACCEPT = ".gif,.mp3,.mp4,.mkv,.webm";
   var HELP = "GIF (preferred), MP4, MKV and WebM show motion. MP3 plays audio in Preview. Playback loops through the first 15 seconds. Video codecs depend on your browser or app.";
   var database;
-  function data(key, value) {
+  function files(write, operation) {
     if (!database) database = new Promise(function (resolve, reject) {
       var request = indexedDB.open("playgloss-media", 1);
       request.onupgradeneeded = function () { request.result.createObjectStore("files"); };
       request.onsuccess = function () { resolve(request.result); };
       request.onerror = function () { reject(request.error); };
     });
-    var write = arguments.length > 1;
     return database.then(function (db) {
       return new Promise(function (resolve, reject) {
         var tx = db.transaction("files", write ? "readwrite" : "readonly"), store = tx.objectStore("files");
-        var req = write ? value === null ? store.delete(key) : store.put(value, key) : store.get(key);
-        tx.oncomplete = function () { resolve(req.result); };
+        var result;
+        tx.oncomplete = function () { resolve(result); };
         tx.onabort = function () { reject(tx.error || new Error("Storage is not available.")); };
+        operation(store, function (value) { result = value; }, function (error) { reject(error); tx.abort(); });
       });
+    });
+  }
+  function data(key, value) {
+    var write = arguments.length > 1;
+    return files(write, function (store, done) {
+      var req = write ? value === null ? store.delete(key) : store.put(value, key) : store.get(key);
+      req.onsuccess = function () { done(req.result); };
+    });
+  }
+  function update(key, change) {
+    return files(true, function (store, done, abort) {
+      var req = store.get(key);
+      req.onsuccess = function () {
+        try {
+          var next = change(req.result);
+          store.put(next, key);
+          done(next);
+        } catch (err) { abort(err); }
+      };
     });
   }
 
@@ -223,7 +242,7 @@ var PGMedia = (function () {
       el.remove(); URL.revokeObjectURL(url);
     };
   }
-  return { data: data, id: fileId, validId: validId, fileType: fileType, loadClip: loadClip, clipGif: clipGif,
+  return { data: data, update: update, id: fileId, validId: validId, fileType: fileType, loadClip: loadClip, clipGif: clipGif,
     samples: samples, save: save, mount: mount, ACCEPT: ACCEPT, HELP: HELP };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGMedia;

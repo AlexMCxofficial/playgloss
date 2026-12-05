@@ -73,25 +73,25 @@ var PGConfig = (function () {
   }
 
   function list(scope) { return PGMedia.data("presets/" + scope).then(function (v) { return v || []; }); }
-  function writeList(scope, value) { return PGMedia.data("presets/" + scope, value); }
+  function updateList(scope, change) {
+    return PGMedia.update("presets/" + scope, function (entries) { return change(entries || []); });
+  }
   async function savePreset(scope, name, description, value) {
-    var entries = await list(scope), key = name.toLowerCase();
-    var previous = entries.find(function (entry) { return entry.preset === key; });
-    if (previous) {
-      await writeList(scope, entries.map(function (entry) {
+    var key = name.toLowerCase();
+    var entries = await updateList(scope, function (current) {
+      var previous = current.find(function (entry) { return entry.preset === key; });
+      if (previous) return current.map(function (entry) {
         return entry === previous ? Object.assign({}, entry, { description: description, value: value }) : entry;
-      }));
-      return previous.id;
-    }
-    if (entries.length >= 30) throw new Error("You can save up to 30 profiles. Delete a profile before adding this preset.");
-    var label = name, suffix = 1;
-    while (entries.some(function (entry) { return entry.name.toLowerCase() === label.toLowerCase(); })) {
-      label = name + " (Preset" + (suffix === 1 ? "" : " " + suffix) + ")";
-      suffix++;
-    }
-    var id = PGMedia.id();
-    await writeList(scope, entries.concat({ id: id, name: label, description: description, preset: key, value: value }));
-    return id;
+      });
+      if (current.length >= 30) throw new Error("You can save up to 30 profiles. Delete a profile before adding this preset.");
+      var label = name, suffix = 1;
+      while (current.some(function (entry) { return entry.name.toLowerCase() === label.toLowerCase(); })) {
+        label = name + " (Preset" + (suffix === 1 ? "" : " " + suffix) + ")";
+        suffix++;
+      }
+      return current.concat({ id: PGMedia.id(), name: label, description: description, preset: key, value: value });
+    });
+    return entries.find(function (entry) { return entry.preset === key; }).id;
   }
 
   async function applySettingsPreset(entry, add) {
@@ -145,15 +145,22 @@ var PGConfig = (function () {
           if (!window.confirm("Overwrite the saved configuration for " + entry.name + "?")) return;
           run(async function () {
             var value = await options.capture();
-            await persist(entries.map(function (item) { return item === entry ? Object.assign({}, item, { value: value }) : item; }));
+            await persist(function (current) {
+              if (!current.some(function (item) { return item.id === entry.id; })) throw new Error("That profile was deleted.");
+              return current.map(function (item) { return item.id === entry.id ? Object.assign({}, item, { value: value }) : item; });
+            });
             return "Updated " + entry.name + ".";
           });
         });
         function move(step) {
           run(async function () {
-            var next = entries.slice();
-            next.splice(i, 1); next.splice(i + step, 0, entry);
-            await persist(next);
+            await persist(function (current) {
+              var index = current.findIndex(function (item) { return item.id === entry.id; });
+              var other = index + step;
+              if (index < 0 || other < 0 || other >= current.length) return current;
+              var item = current[index]; current[index] = current[other]; current[other] = item;
+              return current;
+            });
           });
         }
         var up = button("↑", function () { move(-1); }), down = button("↓", function () { move(1); });
@@ -162,7 +169,7 @@ var PGConfig = (function () {
         var remove = button("Delete", function () {
           if (!window.confirm("Delete the saved profile " + entry.name + "?")) return;
           run(async function () {
-            await persist(entries.filter(function (item) { return item !== entry; }));
+            await persist(function (current) { return current.filter(function (item) { return item.id !== entry.id; }); });
             if (localStorage.getItem("playgloss-active-" + options.scope) === entry.id) localStorage.removeItem("playgloss-active-" + options.scope);
             return "Deleted " + entry.name + ".";
           });
@@ -171,7 +178,7 @@ var PGConfig = (function () {
         row.append(info, controls); rows.append(row);
       });
     }
-    async function persist(next) { await writeList(options.scope, next); entries = next; }
+    async function persist(change) { entries = await updateList(options.scope, change); }
     async function run(task) {
       if (busy) return;
       busy = true; save.disabled = true;
@@ -183,19 +190,24 @@ var PGConfig = (function () {
       e.preventDefault();
       run(async function () {
         var label = name.value.trim();
-        if (!label || entries.length >= 30) throw new Error("Enter a name and keep up to 30 profiles.");
-        if (entries.some(function (entry) { return entry.name.toLowerCase() === label.toLowerCase(); })) throw new Error("A profile with that name already exists.");
+        if (!label) throw new Error("Enter a profile name.");
         var id = PGMedia.id(), value = await options.capture();
-        await persist(entries.concat({ id: id, name: label, description: desc.value.trim(), value: value }));
+        await persist(function (current) {
+          if (current.length >= 30) throw new Error("You can save up to 30 profiles.");
+          if (current.some(function (entry) { return entry.name.toLowerCase() === label.toLowerCase(); })) throw new Error("A profile with that name already exists.");
+          return current.concat({ id: id, name: label, description: desc.value.trim(), value: value });
+        });
         localStorage.setItem("playgloss-active-" + options.scope, id);
         name.value = desc.value = "";
         return "Saved " + label + ".";
       });
     };
+    async function refresh() { entries = await list(options.scope); render(); }
     run(async function () { entries = await list(options.scope); });
+    return refresh;
   }
   function settingsProfiles(root) {
-    profiles(root, { title: "Settings profiles", scope: "settings", capture: takeSettings, apply: applySettings, after: reloadSettings });
+    return profiles(root, { title: "Settings profiles", scope: "settings", capture: takeSettings, apply: applySettings, after: reloadSettings });
   }
   function reloadSettings(missing) {
     if (missing) window.alert("Some artwork could not be found on this device. Import the missing pictures or wallpaper again.");

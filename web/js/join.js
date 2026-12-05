@@ -375,7 +375,7 @@
 
   function showEgg(odds) {
     var first = $("egg").hidden;
-    $("egg-odds").textContent = (odds || Wheel.eggOdds()).toLocaleString("en-US");
+    $("egg-content").replaceChildren(PGEgg.render(odds || Wheel.eggOdds(), "egg-title"));
     if (first) $("egg-ok").disabled = false;
     $("egg-ok").onclick = function () { $("egg-ok").disabled = true; guest.sendAction("ok"); };
     $("egg").hidden = false; if (first) $("egg-ok").focus();
@@ -383,7 +383,7 @@
 
   function hideEgg() {
     $("egg").hidden = true;
-    $("egg-odds").textContent = "";
+    $("egg-content").replaceChildren();
   }
 
   // A draw offer for this player (the host only sends it to the player it is meant for).
