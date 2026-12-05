@@ -39,7 +39,7 @@ const MAX_IP_HITS: usize = 150; // requests from one device per 10 seconds
 const POLL_SECS: u64 = 20; // how long a "wait for messages" request is held
 
 // The only files a guest may download. They come from the app's own embedded web folder.
-const ASSETS: [&str; 43] = [
+const ASSETS: [&str; 47] = [
     "/join.html",
     "/quiz-join.html",
     "/js/online/quiz.js",
@@ -64,6 +64,7 @@ const ASSETS: [&str; 43] = [
     "/js/core/filter.js",
     "/js/profile.js",
     "/js/view.js",
+    "/js/egg.js",
     "/js/overlays.js",
     "/js/online/proto.js",
     "/js/online/session.js",
@@ -74,6 +75,9 @@ const ASSETS: [&str; 43] = [
     "/img/heart.png",
     "/icons/icon-192.png",
     "/icons/icon-512.png",
+    "/fonts/lato-latin-400-normal.woff2",
+    "/fonts/lato-latin-700-normal.woff2",
+    "/fonts/lato-latin-900-normal.woff2",
     "/audio/ui_click.wav",
     "/audio/wheel_spin.wav",
     "/audio/wheel_tick.wav",
@@ -568,7 +572,13 @@ fn asset(app: &AppHandle, path: &str) -> Option<(String, Vec<u8>)> {
     let found = resolver
         .get(name.to_string())
         .or_else(|| resolver.get(name.trim_start_matches('/').to_string()))?;
-    let mime = if name.ends_with(".mjs") { "text/javascript".into() } else { found.mime_type };
+    let mime = if name.ends_with(".mjs") {
+        "text/javascript".into()
+    } else if name.ends_with(".woff2") {
+        "font/woff2".into()
+    } else {
+        found.mime_type
+    };
     Some((mime, found.bytes))
 }
 
