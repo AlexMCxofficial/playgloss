@@ -12,7 +12,7 @@ An English guess-the-meaning game for one to four players sharing one screen. Sp
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
 
-The 0.2.4 installer filenames are `PlayGloss_0.2.4_android.apk` for Android and `PlayGloss_0.2.4_Windows10_32bit-setup.exe` for 32-bit Windows.
+The 0.2.5 installer filenames are `PlayGloss_0.2.5_android.apk` for Android and `PlayGloss_0.2.5_Windows10_32bit-setup.exe` for 32-bit Windows.
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
@@ -52,7 +52,7 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 
 - **Power-ups.** 2x and 3x multiply points for correct answers. Shield gives 50% of the correct-answer score by default, and Free points gives 5 points immediately. Choose one earned power-up after seeing the difficulty and before seeing the word.
 - **Custom power-ups.** Enable Advanced Mode in Settings, turn on Custom rules, then select **Advanced → + Add Power Up**. Add 4x through 10x or separate Free rewards from 1 to 50. Free 5 can appear alongside Free 6 or be removed. All default rewards can be removed and re-added. Shield pays 50% by default and can be set from 0.01% to 100%. Set power-up colors under **Custom → Colors** with the same presets, hex, RGB, and wheel as difficulty colors.
-- **Marketplace.** Open the storefront beside Settings to browse four Custom Mode configurations, four Settings presets, and five external wallpaper sites. Apply a preset directly or apply it and add it as a profile.
+- **Marketplace.** Open the storefront beside Settings to browse four Custom Mode configurations, four Settings presets, and five external wallpaper sites. Apply a preset, save it for later with **Add as a profile**, or do both together.
 - **Settings backups and profiles.** Export or import Settings JSON, or save named profiles with descriptions. Apply, overwrite, reorder and delete profiles from Settings or the Marketplace. Settings JSON uses device-local artwork references. Select missing wallpaper or profile files again after importing on another device. Use the confirmed reset to restore the active Settings defaults.
 - **Custom Mode profiles.** Save and switch configurations in the Custom Mode Configurations panel. Advanced profiles can include probabilities and questions. Reset Custom Mode to restore the default rules, filters, probabilities, questions and Kahoot-like setup.
 - **The wheel looks evenly divided, but the odds are not.** Easier levels come up far more often.
@@ -62,8 +62,9 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 - **Infinite mode:** no 100-point goal. Each player gets three Minecraft-style hearts; a wrong answer or time up costs a heart. See Documentation for how elimination works in solo and team games.
 - **Custom rules:** turn on **Custom rules** in Solo, 1 vs 1, 2 vs 2, or the online host setup. General, Time, Colors, and Teams let you customize the game. Under **General → Custom Name Filters**, enter one word or phrase per line in any language, or import a TXT, MD, ODT, CSV, or ODS list. You can export the list in those same formats. Matching ignores case by default. Combine optional digit and symbol swaps, punctuation and space removal, repeated-letter matching, and Latin accent folding. The custom filter adds to the built-in filter and works with Advanced Mode on or off. Traditional and Kahoot-like configuration files save the list and matching options.
 - **Progress bars (0.1.5):** the bar above each name fills from left to right as you get closer to the goal (100 points, or the Custom target score). With Infinite it starts full and loses one share for every lost heart (a third with 3 hearts). It shows no number.
-- **Fonts (0.1.6):** Settings → General → Fonts offers seven fonts: System (your device's own font, the default), Helvetica, Arial, Segoe UI, Compasse, Fira Code and JetBrains Mono. A size slider goes from 75% to 150% (100% is the default) and scales the whole app. Fira Code and JetBrains Mono (SIL Open Font License) are shipped in `web/fonts/`. Helvetica, Arial, Segoe UI and Compasse are not shipped (they are proprietary, and Compasse is a commercial font): they show only where they are installed, otherwise a similar font is used.
+- **Fonts.** Settings → General → Fonts offers System (the default), Lato, Helvetica, Arial, Segoe UI, Compasse, Fira Code and JetBrains Mono. The size slider scales the whole app from 75% to 150%. Lato, Fira Code and JetBrains Mono ship in `web/fonts/` and work offline. The proprietary fonts use a fallback if your device does not have them installed.
 - **Background (0.1.6):** Settings → General → Background has three types: **Scheme** (the color scheme's own background, the default), **Color** (one solid color from the color picker: presets, hex, RGB or the wheel; text and cards adapt so they stay readable) and **Image** (your own still or animated wallpaper, kept on your device). Image adds **Fit** (Cover fills the screen and crops, Contain shows the whole picture) and **Blur** (0 to 10, 0 is the default).
+- **Wallpaper theme.** In Settings → General → Theme, choose **Adapt to your custom image background** to derive the app's background and accent colors from your active wallpaper. Animated wallpapers use their preview image.
 - **Advanced Mode (0.1.6):** the last section of Settings. It is off by default. When it is on and Custom rules is on (Play page), an **Advanced** tab appears before Teams with:
   - **Probabilities**: the chance of each of the 8 levels and of each enabled power-up, in percent with up to two decimals. They must add up to exactly 100%, and the page always shows how much is left to give out and the most each item can still take. Extreme mode still flips the eight level chances.
   - **Enable/Disable "?"**: switches the surprise slice on or off.
@@ -152,7 +153,7 @@ The release configuration compiles against and targets SDK 36. This keeps LAN ac
       js/online/quiz-flight.js   guest waiting-lobby mini-game
       js/advanced.js     Advanced Mode (odds, "?" switch, own questions)
       js/transfer.js     saving, copying and loading configuration and word list files
-      fonts/             Fira Code and JetBrains Mono (SIL OFL, see CREDITS.md)
+      fonts/             Lato, Fira Code and JetBrains Mono (SIL OFL, see CREDITS.md)
       js/words.js        generated questions
     src-tauri/           Tauri app configuration for the desktop and Android apps
     tools/build_words.py builds the word list (1,400 words per level) from WordNet

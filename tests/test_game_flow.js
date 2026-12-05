@@ -97,6 +97,7 @@ function sandbox(htmlFile, extra) {
   vm.runInContext("class TextEncoder{encode(s){return new Uint8Array(__enc(s));}} class TextDecoder{decode(u){return __dec(Array.from(u));}}", ctx);
   vm.runInContext("Date.now = function () { return __now(); };", Object.assign(ctx, { __now: () => clock.now }));
   const load = (files) => files.forEach((f) => vm.runInContext(read(f), ctx, { filename: f }));
+  load(["js/egg.js"]);
   return { ctx, page, load };
 }
 
@@ -256,13 +257,13 @@ function sandbox(htmlFile, extra) {
     const $d = (id) => D.page.byId[id];
     D.ctx.Wheel.pick = () => D.ctx.Wheel.slices.find((slice) => slice.id === "egg");
     assert.equal($d("egg").hidden, true);
-    assert.equal($d("egg-odds").textContent, "");
+    assert.equal($d("egg-content").textContent, "");
     click(D.page, $d("spin")); await advance(4300);
     assert.equal($d("egg").hidden, false);
-    assert.equal($d("egg-odds").textContent, "73,376");
+    assert.equal($d("egg-content").textContent, "1 in 73,376");
     click(D.page, $d("egg-ok"));
     assert.equal($d("egg").hidden, true);
-    assert.equal($d("egg-odds").textContent, "");
+    assert.equal($d("egg-content").textContent, "");
     const saved = JSON.parse(D.ctx.sessionStorage.getItem(key));
     assert.equal(saved.g.turn, 1);
     assert.equal(saved.g.over, false);
@@ -408,16 +409,16 @@ function sandbox(htmlFile, extra) {
     await startGame(false);
     const state = () => JSON.parse(H.ctx.sessionStorage.getItem("playgloss-session-v3")).g;
     const before = state();
-    assert.strictEqual($g("egg-odds").textContent, "");
+    assert.strictEqual($g("egg-content").textContent, "");
     pick("egg"); click(gp, $g("spin")); await advance(4300);
     assert.strictEqual($g("egg").hidden, false, "the guest sees the egg");
     assert.strictEqual($g("egg-ok").hidden, false, "with a Continue button");
-    assert.strictEqual($g("egg-odds").textContent, "146,751");
+    assert.match($g("egg-content").textContent, /Congratulations!.*Around 1 in 146,751.*You may take a screenshot of this\./);
     assert.strictEqual($h("egg").hidden, true, "the host does not");
     click(gp, $g("egg-ok")); await advance(400);
     assert.strictEqual($g("egg").hidden, true);
-    assert.strictEqual($g("egg-odds").textContent, "");
-    assert.strictEqual($h("egg-odds").textContent, "");
+    assert.strictEqual($g("egg-content").textContent, "");
+    assert.strictEqual($h("egg-content").textContent, "");
     assert.strictEqual($g("spin").disabled, false, "the guest can spin again");
     assert.strictEqual(state().turn, before.turn);
     assert.deepEqual(state().players, before.players);

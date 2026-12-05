@@ -4,7 +4,8 @@
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
 const store = {};
 const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
-const style = { setProperty() {}, removeProperty() {} };
+const properties = {};
+const style = { setProperty(k, v) { properties[k] = v; }, removeProperty(k) { delete properties[k]; } };
 const root = { attrs: {}, style, setAttribute(k, v) { this.attrs[k] = v; } };
 const ctx = { localStorage, document: { documentElement: root, querySelector: () => null, addEventListener() {}, getElementById: () => null } };
 vm.createContext(ctx);
@@ -196,3 +197,45 @@ vm.runInContext(fs.readFileSync("web/js/theme.js", "utf8").replace("var PGTheme"
 const g2 = ctx.PGTheme2.get();
 assert.strictEqual(g2.bgImage, null); assert.strictEqual(g2.bgType, "scheme"); assert.strictEqual(g2.bgColor, "#000000"); assert.strictEqual(g2.fontSize, 1); assert.strictEqual(g2.bgBlur, 0);
 console.log("ok  damaged saved settings are ignored on load");
+
+// --- the wallpaper theme samples the current image and restores the selected scheme on exit ---
+const images = [];
+ctx.Image = class { constructor() { images.push(this); } };
+ctx.document.createElement = () => ({ getContext() {
+  let pixels;
+  return { drawImage(image) { pixels = image.pixels; }, getImageData() { return { data: pixels }; } };
+} });
+function decode(image, pixels) { image.pixels = pixels; image.onload(); }
+T.set({ scheme: "yaru", theme: "image", fontFamily: "lato", bgImage: pic, bgType: "image" });
+assert.strictEqual(store["font-family"], "lato");
+assert.match(properties["--font-family"], /PlayGloss Lato/);
+assert.strictEqual(root.attrs["data-scheme"], "yaru");
+const legacy = images.at(-1);
+decode(legacy, [240, 20, 20, 255]);
+assert.strictEqual(root.attrs["data-scheme"], "image");
+const red = [properties["--bg"], properties["--accent"]];
+
+store["playgloss-wallpaper"] = "abc";
+T.setWallpaperPoster("data:image/png;base64,AAAA");
+const outdated = images.at(-1);
+T.setWallpaperPoster("data:image/png;base64,AAAB");
+decode(images.at(-1), [20, 20, 240, 255, 240, 20, 20, 0]);
+const blue = [properties["--bg"], properties["--accent"]];
+red.forEach((value, i) => assert.notStrictEqual(value, blue[i]));
+decode(outdated, [240, 20, 20, 255]);
+assert.deepStrictEqual([properties["--bg"], properties["--accent"]], blue);
+T.force("extreme");
+assert.strictEqual(root.attrs["data-scheme"], "extreme");
+T.force(null);
+decode(images.at(-1), [20, 20, 240, 255]);
+assert.strictEqual(root.attrs["data-scheme"], "image");
+vm.runInContext(fs.readFileSync("web/js/modes.js", "utf8"), ctx);
+ctx.PGMode.set({ mode: "extreme" });
+assert.strictEqual(root.attrs["data-scheme"], "extreme");
+ctx.PGMode.set({ mode: "default" });
+assert.strictEqual(T.get().theme, "image");
+T.set({ theme: "light" });
+assert.strictEqual(root.attrs["data-scheme"], "yaru");
+assert.strictEqual(properties["--bg"], undefined);
+assert.strictEqual(properties["--accent"], undefined);
+console.log("ok  wallpaper palette, theme precedence and Lato selection");

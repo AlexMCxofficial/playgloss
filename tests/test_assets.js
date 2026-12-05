@@ -21,6 +21,13 @@ var sw = read("web/sw.js"), files = new Function(sw.replace(/self\.addEventListe
 files.forEach(function (f) { if (f !== "./") assert(fs.existsSync(path.join(root, "web", f)), "sw.js lists a missing file: " + f); });
 console.log("ok  every file in the offline cache exists (" + files.length + " checked)");
 
+var lato = [400, 700, 900].map(function (weight) { return "fonts/lato-latin-" + weight + "-normal.woff2"; });
+lato.forEach(function (file) {
+  assert.strictEqual(read("web/" + file).slice(0, 4), "wOF2", file + " must be a WOFF2 font");
+  assert(files.includes(file), file + " must be available offline");
+  assert(served.includes("/" + file), "LAN guests cannot download " + file);
+});
+
 var audio = fs.readdirSync(path.join(root, "web/audio")).filter(function (name) { return name.endsWith(".wav"); });
 assert(audio.includes("splash_screen.wav"), "the startup sound must ship with the app");
 audio.forEach(function (name) {
