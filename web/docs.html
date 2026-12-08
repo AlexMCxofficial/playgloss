@@ -274,7 +274,7 @@
 
 <section data-doc="settings/advanced" data-group="Settings" data-title="Advanced Mode">
 <h2>Advanced Mode</h2>
-<p>The last section of Settings. It is off by default and changes nothing until you turn it on <em>and</em> switch on Custom rules on the Play page. Then an <strong>Advanced</strong> tab appears before Teams with:</p>
+<p>Advanced Mode is off by default. Turn it on in Settings and switch on Custom rules on the Play page. An <strong>Advanced</strong> tab then appears before Teams with:</p>
 <ul>
 <li><strong>Probabilities:</strong> the chance of each of the eight levels and each selected power-up, in percent with up to two decimals. They must add up to exactly 100%. The page always shows how much is left to give out and the most each item can still take. Extreme mode still flips the eight level chances.</li>
 <li><strong>Enable/Disable &ldquo;?&rdquo;:</strong> switches the surprise slice on or off.</li>
@@ -296,6 +296,11 @@
 </ul>
 </section>
 
+<section data-doc="settings/about" data-group="Settings" data-title="About">
+<h2>About</h2>
+<p>Find the PlayGloss version and copyright at the bottom of Settings.</p>
+</section>
+
 <!-- ================= Online Play ================= -->
 <section data-doc="online-play/host" data-group="Online Play" data-title="How to Host">
 <h2>How to Host</h2>
@@ -313,13 +318,13 @@
 <h2>Kahoot-like Hosting</h2>
 <p>On Windows, macOS or Linux, turn on <strong>Advanced Mode</strong> and <strong>Play Online</strong> in Settings. Open <strong>Play → Online → Host a game</strong>, turn on <strong>Custom rules</strong>, then select <strong>Advanced → Layout → Kahoot-like</strong>. Traditional is the default. Website and Android players can join from the invite link or QR code.</p>
 <p>The host approves or removes players in the waiting lobby. With Approve Guests off, anyone on the same network with the invite link can join while a place is available. Start with at least two connected players. Everyone answers on their own devices.</p>
-<p>While waiting for the host, guests can open <strong>Play Gloss Flight</strong>. Tap or press Space to fly through gates. Clear 100 gates for <strong>You Win</strong>. A failed run shows <strong>Game Over</strong> with bronze at 10–19, silver at 20–29 or gold at 30–99. The run and its medal stay on the guest's device and disappear when the quiz starts.</p>
+<p>While waiting for the host, guests can open <strong>Play Gloss Flight</strong>. Tap or press Space to fly through green pipes. By default, the character is a yellow circle and the sky is solid light blue. A custom profile picture replaces the character, and a custom banner replaces the sky. Clear 100 gates for <strong>You Win</strong>. A failed run shows <strong>Game Over</strong> with bronze at 10–19, silver at 20–29 or gold at 30–99. The run and its medal stay on the guest's device and disappear when the quiz starts.</p>
 <ul>
 <li>With <strong>Difficulty Tiers</strong> on, spin once per question. Each player gets a different question at the same tier, with the same points and time limit. Use the player selector to view individual questions on the host screen.</li>
 <li>With <strong>Difficulty Tiers</strong> off, add 1–1,000 custom questions in the order you want to ask them. Set the answer format, 1–1,000 points and an optional 2× or 3× multiplier for each. Each question has 20 seconds. Use the separate question-set import and export in this tab to reuse a list.</li>
 <li>Choose multiple choice, tick box with one or more correct answers, or matching pairs. Preview Question gives players 5–20 seconds to read the prompt before choices appear. Timed Scores adjusts earned points by response time. Partial scoring starts on for tick-box and matching-pair questions. Incorrect tick-box selections offset correct ones, and each correct matching pair earns a share of the points. Turn it off in Answer Format to require every answer to be correct for points. Only fully correct answers build streaks.</li>
-<li>Power-ups are on by default. Everyone receives the same reward each round from the host’s list and may spend one power-up when submitting an answer. Free rewards are credited immediately. An empty list or a disabled power-up setting awards none.</li>
-<li>See the answer distribution after each round. If enabled, Show leaderboard displays the top five with rank changes and optional streaks. A streak starts after three correct answers in a row. At the end, Show podium displays up to three finishers.</li>
+<li>Power-ups are on by default and can be switched off in the <strong>Power-Ups</strong> tab. Everyone receives the same reward each round from the host’s list and may spend one power-up when submitting an answer. Free rewards are credited immediately. An empty list or a disabled power-up setting awards none.</li>
+<li>See the answer distribution after each round. The <strong>Leaderboard</strong> tab controls the top-five display and optional streaks. A streak starts after three correct answers in a row. The <strong>Podium</strong> tab controls the final display of up to three finishers.</li>
 </ul>
 <p>While players answer, the host sees the wheel, timer and answer count. When everyone answers or the timer expires, the host sees a chart of correct, partial, incorrect and unanswered results across all players. Each player sees the breakdown for their own question.</p>
 <p>Use Export/Import in the spectator settings to move the full setup, including the question list and wheel settings. Close room returns you to setup and ends the connection for everyone.</p>
@@ -363,6 +368,7 @@
 <section data-doc="download/overview" data-group="Download and Install" data-title="Overview">
 <h2>Download and Install</h2>
 <p>Installers are on the <a href="https://github.com/AlexMCxofficial/playgloss/releases">Releases page</a>. You can also play in the browser at <a href="https://alexmcxofficial.github.io/playgloss/">alexmcxofficial.github.io/playgloss</a>.</p>
+<p>The Windows, macOS, and Linux apps open in fullscreen. Press <kbd>F11</kbd> to switch between fullscreen and windowed mode.</p>
 <div class="tablewrap">
 <table>
 <thead><tr><th>Platform</th><th>Hardware</th><th>Format</th><th>Status</th></tr></thead>
@@ -455,7 +461,7 @@
 <h2>Credits</h2>
 <p>Word meanings come from Princeton WordNet. Lato, Fira Code and JetBrains Mono use the SIL Open Font License. Third-party material is listed with its license in <a href="https://github.com/AlexMCxofficial/playgloss/blob/main/CREDITS.md">CREDITS.md</a>.</p>
 <p>Mediabunny and omggif process media locally. Marketplace wallpaper links credit 4K Wallpapers, Wallpaper Cave, Unsplash, Wallpapers.com, and Official Minecraft Wallpapers. PlayGloss is unaffiliated with these sites.</p>
-<p>PlayGloss was built by AlexMC together with an AI assistant, Claude, made by Anthropic. AlexMC decided what to build and tested it on real devices. The app icon and the Easter egg screen design were supplied by AlexMC.</p>
+<p>PlayGloss Contributors maintain the project and decide which features to build. Claude by Anthropic helped write the original code, and Codex by OpenAI helped implement version 0.2.6. The app icon and Easter egg screen design are original PlayGloss work.</p>
 </section>
 
 </article>

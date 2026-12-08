@@ -311,6 +311,8 @@ dialog.warn .small{background:#fff;color:#8b1a1a;border-color:#fff}
 .setrow[hidden],.setcustom[hidden]{display:none}
 .setcustom{max-width:24rem;margin:.5rem 0 1rem;padding:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:12px}
 .settings .note{margin:.5rem 0}
+.settings-about-title{display:flex;align-items:center;gap:.4em}
+.settings-about-title svg{width:1em;height:1em}
 @media (max-width:520px){.setrow{grid-template-columns:1fr}}
 
 @media (max-width:819px){

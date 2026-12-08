@@ -12,9 +12,11 @@ An English guess-the-meaning game for one to four players sharing one screen. Sp
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
 
-The 0.2.5 installer filenames are `PlayGloss_0.2.5_android.apk` for Android and `PlayGloss_0.2.5_Windows10_32bit-setup.exe` for 32-bit Windows.
+For 0.2.6, the Android and 32-bit Windows installer filenames are `PlayGloss_0.2.6_android.apk` and `PlayGloss_0.2.6_Windows10_32bit-setup.exe`. See the [0.2.6 release notes](RELEASE_NOTES_0.2.6.md).
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
+
+The Windows, macOS, and Linux apps open in fullscreen. Press **F11** to switch between fullscreen and windowed mode.
 
 In the Windows installer, select **Acknowledge** after reviewing the MIT License. **Launch PlayGloss** is checked by default, and you can opt in to a desktop shortcut on the final screen.
 
@@ -65,7 +67,7 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 - **Fonts.** Settings → General → Fonts offers System (the default), Lato, Helvetica, Arial, Segoe UI, Compasse, Fira Code and JetBrains Mono. The size slider scales the whole app from 75% to 150%. Lato, Fira Code and JetBrains Mono ship in `web/fonts/` and work offline. The proprietary fonts use a fallback if your device does not have them installed.
 - **Background (0.1.6):** Settings → General → Background has three types: **Scheme** (the color scheme's own background, the default), **Color** (one solid color from the color picker: presets, hex, RGB or the wheel; text and cards adapt so they stay readable) and **Image** (your own still or animated wallpaper, kept on your device). Image adds **Fit** (Cover fills the screen and crops, Contain shows the whole picture) and **Blur** (0 to 10, 0 is the default).
 - **Wallpaper theme.** In Settings → General → Theme, choose **Adapt to your custom image background** to derive the app's background and accent colors from your active wallpaper. Animated wallpapers use their preview image.
-- **Advanced Mode (0.1.6):** the last section of Settings. It is off by default. When it is on and Custom rules is on (Play page), an **Advanced** tab appears before Teams with:
+- **Advanced Mode (0.1.6):** off by default in Settings. When it is on and Custom rules is on (Play page), an **Advanced** tab appears before Teams with:
   - **Probabilities**: the chance of each of the 8 levels and of each enabled power-up, in percent with up to two decimals. They must add up to exactly 100%, and the page always shows how much is left to give out and the most each item can still take. Extreme mode still flips the eight level chances.
   - **Enable/Disable "?"**: switches the surprise slice on or off.
   - **Questions**: *Default* (the built-in words, now 1,400 for every level) or *Custom* (your own multiple-choice questions with 2, 3 or 4 choices, up to 1,000). Import and export them as a CSV or ODS word list (`word,meaning,wrong1,wrong2,wrong3,choices`).
@@ -73,6 +75,7 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
   - **Export question**: before every Start game or Host a game with Custom rules, with or without Advanced Mode, PlayGloss asks "Would you like to export this configuration?". Tick "Don't show this again" to stop it (you can turn it back on in the same box).
 - **Documentation navigation (0.1.7):** the Documentation page has tabs and sub-tabs (Getting Started, Game Modes, Settings, Online Play, Download and Install, Privacy and Legal) and a search bar. On large screens it is a sidebar with a toggle icon, and Settings → General → Documentation puts it on the left or the right. On tablets and phones it is a drawer opened with the Contents button (always on the left on phones, where the choice is greyed out). Fixed: choosing Image as the background type in Settings now shows the picture picker and highlights Image.
 - **App startup (0.1.8).** PlayGloss briefly shows its logo on launch and uses your saved Light or Dark theme. Turn it off under **Settings → General → Startup splash screen**. The website shows this setting disabled.
+- **About.** Check the version and copyright at the bottom of Settings.
 - **Audio (0.1.9).** Game and interface sounds are on at 50% by default. Use **Settings → General** to turn audio off or set its volume from 0% to 100%. LAN guests can use **Audio settings** on the join page.
 - **Local player artwork:** In Solo, 1 vs 1, or 2 vs 2 setup, select **Edit artwork** next to a player. With Custom rules on, find the same button under **Teams**. Profile pictures and banners start blank and are saved per mode and player slot on this device.
 - **Online profile artwork:** **Settings → Profile** imports JPG, PNG, and SVG for online play. Choose a circle or square profile picture at 128 × 128, 256 × 256, or 512 × 512. Banners use a 2:1 rectangle at 512 × 256, 1024 × 512, or 2048 × 1024. Crop circles and banners with position and zoom controls. Use the format dropdown to export either image as PNG, JPG, or SVG at its selected size. SVG embeds the saved raster image.
@@ -89,11 +92,11 @@ The full rules, the exact odds and install steps for every platform are in [`web
 
 Use the Windows, macOS or Linux app with **Advanced Mode** and **Play Online** enabled. On the Play page, open **Online → Host a game → Custom rules → Advanced → Layout**, choose **Kahoot-like**, then host. Share the LAN invite link or QR code with at least two players. Guests can join on Android or in a browser. The desktop host controls the room and spectates.
 
-- Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to clear gates. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
-- Power-ups start on and can be switched off by the host. Everyone receives the same round reward. The first two rounds grant 2x and Shield when those rewards are present. Other rewards are drawn from the host’s configured list. Choose one before submitting an answer.
+- Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to fly through green pipes. The default character is a yellow circle and the default sky is solid light blue. Your profile picture replaces the character and your banner replaces the sky when you have those images set. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
+- Power-ups start on. The host can switch them off under **Power-Ups**. Everyone receives the same round reward. The first two rounds grant 2x and Shield when those rewards are present. Other rewards are drawn from the host’s configured list. Choose one before submitting an answer.
 - With difficulty tiers on, one wheel spin sets each round's tier. Players get different questions at that tier. Set the number of rounds in Difficulty Tiers.
 - Turn tiers off to write or import an ordered set of up to 1,000 questions with per-question points, multipliers and answer formats. Multiple choice, tick box and matching pairs are supported.
-- Customize admission, the RAM-based room size, previews, timed scoring, the top-five leaderboard, streaks and the final podium. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.
+- Customize admission, the RAM-based room size, previews, and timed scoring. In **Leaderboard**, choose whether to show the top five after each question and whether to display streaks. Use **Podium** to show up to three finishers at the end. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.
 - Partial scoring for tick boxes and matching pairs is on by default. Correct tick-box selections earn a share, with incorrect selections offsetting them. Each correct match earns a share. Turn partial scoring off in Answer Format to award points only for a fully correct answer. Only fully correct answers build streaks. The room limit is an estimate capped at 128 players. Export/Import saves the spectator settings, wheel settings and custom questions together.
 
 ## Known limits
@@ -182,11 +185,11 @@ For Mac/Linux use `python3 -m venv .venv`, `source .venv/bin/activate`, and repl
 
 ## How this project was made
 
-PlayGloss was built by AlexMC together with an AI assistant, Claude, made by Anthropic. I am telling you plainly so you can judge it for yourself, and so any store, distribution or project with a policy about AI-assisted code can decide what to do.
+PlayGloss is maintained by PlayGloss Contributors, the team that decides which features to build. The project uses AI assistance, including Claude by Anthropic and Codex by OpenAI.
 
-- **AlexMC** decided what to build: the rules, the odds, the game modes, the look, the platforms and the stores. I also tested it on real devices, ran the builds and made the releases.
-- **Claude** wrote most of the code from those instructions: the game logic and interface, the offline web app files, the Tauri setup, the word-list script, the GitHub Actions workflows, the documentation and the store text.
-- **Not AI-generated:** the word meanings come from Princeton WordNet (the script only selects and arranges them), and the app icon and the Easter egg screen design were supplied by AlexMC.
+- **PlayGloss Contributors** maintain the rules, odds, game modes, and design, and handle testing, builds, and releases.
+- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement version 0.2.6.
+- The word meanings come from Princeton WordNet. The project supplied the app icon and Easter egg screen design.
 
 Everything is open source under the MIT License, so you can read all of it. If you contribute, please say so in your pull request if you used an AI tool.
 

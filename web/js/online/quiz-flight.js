@@ -67,27 +67,15 @@ var QuizFlight = (function () {
       sourceWidth, sourceHeight, x, y, width, height);
   }
 
-  function drawSky(context) {
-    var sky = context.createLinearGradient(0, 0, 0, HEIGHT);
-    sky.addColorStop(0, "#15234a");
-    sky.addColorStop(1, "#40376e");
-    context.fillStyle = sky;
-    context.fillRect(0, 0, WIDTH, HEIGHT);
-    context.fillStyle = "#b5b8e5";
-    [[27, 34], [63, 197], [112, 61], [166, 23], [192, 175], [246, 95], [310, 40], [360, 166]].forEach(function (star) {
-      context.fillRect(star[0], star[1], 2, 2);
-    });
-  }
-
   function draw(context, run, sky, avatar, square) {
     context.drawImage(sky, 0, 0, WIDTH, HEIGHT);
     var halfGap = run.halfGap();
     run.gates.forEach(function (gate) {
       var top = gate.center - halfGap, bottom = gate.center + halfGap;
-      context.fillStyle = "#28b9a7";
+      context.fillStyle = "#2f9e44";
       context.fillRect(gate.x, 0, GATE_WIDTH, top);
       context.fillRect(gate.x, bottom, GATE_WIDTH, HEIGHT - bottom);
-      context.fillStyle = "#a5f3db";
+      context.fillStyle = "#237632";
       context.fillRect(gate.x, top - 4, GATE_WIDTH, 4);
       context.fillRect(gate.x, bottom, GATE_WIDTH, 4);
     });
@@ -108,13 +96,11 @@ var QuizFlight = (function () {
       context.strokeStyle = "#fff";
       context.stroke();
     } else {
-      context.fillStyle = "#ffd365";
-      context.moveTo(12, 0);
-      context.lineTo(-10, -8);
-      context.lineTo(-6, 0);
-      context.lineTo(-10, 8);
-      context.closePath();
+      context.arc(0, 0, RADIUS, 0, Math.PI * 2);
+      context.fillStyle = "#ffda33";
       context.fill();
+      context.strokeStyle = "#866000";
+      context.stroke();
     }
     context.restore();
   }
@@ -135,7 +121,8 @@ var QuizFlight = (function () {
     canvas.height = sky.height = Math.round(HEIGHT * scale);
     context.scale(canvas.width / WIDTH, canvas.height / HEIGHT);
     skyContext.scale(sky.width / WIDTH, sky.height / HEIGHT);
-    drawSky(skyContext);
+    skyContext.fillStyle = "#add8e6";
+    skyContext.fillRect(0, 0, WIDTH, HEIGHT);
     canvas.tabIndex = 0;
     canvas.setAttribute("aria-label", "Flight controls. Press Space or Up to flap.");
     result.setAttribute("role", "status");

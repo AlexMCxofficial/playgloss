@@ -220,8 +220,6 @@ var PGQuizSetup = (function () {
   var currentTab = 0;
 
   function draw(parent, s, capacity, changed) {
-    var labels = ["Approve Guests", "Max Players", "Difficulty Tiers", "Answer Format", "Timed Scores",
-      "Leaderboard", "Preview Question", "Podium", "Export/Import"];
     var tabs = el("div", "ctabs quiz-tabs"), body = el("div", "cview");
     var buttons = [];
     tabs.setAttribute("role", "tablist");
@@ -249,16 +247,16 @@ var PGQuizSetup = (function () {
     }
     function note(message) { body.append(el("p", "note", message)); }
     var panels = [
-      function () { toggle("Require host approval", "approve"); note("When off, anyone on your network with the invite link can use an available spot."); },
-      function () { range("Max players", "maxPlayers", 2, capacity); note("The estimated limit on this desktop is " + capacity + " players."); },
-      function () {
+      ["Approve Guests", function () { toggle("Require host approval", "approve"); note("When off, anyone on your network with the invite link can use an available spot."); }],
+      ["Max Players", function () { range("Max players", "maxPlayers", 2, capacity); note("The estimated limit on this desktop is " + capacity + " players."); }],
+      ["Difficulty Tiers", function () {
         toggle("Use difficulty tiers", "tiers", true);
         if (s.tiers) {
           range("Number of questions", "rounds", 1, PGQuiz.MAX_QUESTIONS);
           note("Spin once per question. Each player receives a different word question at the selected tier.");
         } else { note("Add at least one question. Each question has " + PGQuiz.CUSTOM_SECONDS + " seconds to answer."); editor(body, s, commit, capacity); }
-      },
-      function () {
+      }],
+      ["Answer Format", function () {
         if (!s.tiers) { note("Set the answer format per question under Difficulty Tiers."); return; }
         var input = select(Object.entries(PGQuiz.FORMATS), s.format);
         input.onchange = function () { s.format = input.value; commit(); show(currentTab); };
@@ -267,23 +265,23 @@ var PGQuizSetup = (function () {
         if (s.format === "tick") note("Questions with three or four choices have two correct answers.");
         toggle("Award partial points for some correct answers", "partial");
         note("For tick boxes, incorrect selections offset correct ones. For matching pairs, each correct match earns a share. Full answers earn the full score and build streaks.");
-      },
-      function () { toggle("Enable power-ups", "powerUps"); note("Everyone receives the same rewards. Choose one power-up before submitting an answer."); },
-      function () { toggle("Score correct answers by response time", "timed"); note("Correct answers earn 50–100% of the available points based on how quickly they reach the host."); },
-      function () {
+      }],
+      ["Power-Ups", function () { toggle("Enable power-ups", "powerUps"); note("Everyone receives the same rewards. Choose one power-up before submitting an answer."); }],
+      ["Timed Scores", function () { toggle("Score correct answers by response time", "timed"); note("Correct answers earn 50–100% of the available points based on how quickly they reach the host."); }],
+      ["Leaderboard", function () {
         toggle("Show the top five after each question", "leaderboard", true);
         if (s.leaderboard) toggle("Show streaks after three correct answers in a row", "streaks");
-      },
-      function () {
+      }],
+      ["Preview Question", function () {
         toggle("Preview the prompt before showing the choices", "preview", true);
         if (s.preview) range("Preview time (seconds)", "previewSeconds", 5, 20);
-      },
-      function () { toggle("Show the top three on a podium", "podium"); },
-      function () {
+      }],
+      ["Podium", function () { toggle("Show the top three on a podium", "podium"); }],
+      ["Export/Import", function () {
         transfer(body, "quiz-config", function () { return s; }, function (value) {
           changed(value, true);
         }, capacity);
-      }
+      }]
     ];
     function show(i) {
       currentTab = i;
@@ -293,9 +291,9 @@ var PGQuizSetup = (function () {
       });
       body.setAttribute("aria-labelledby", buttons[i].id);
       body.replaceChildren();
-      panels[i]();
+      panels[i][1]();
     }
-    labels.forEach(function (label, i) {
+    panels.forEach(function ([label], i) {
       var b = button(label, function () { show(i); });
       b.id = "quiz-setting-" + i;
       b.className = "ctab";
@@ -304,7 +302,7 @@ var PGQuizSetup = (function () {
       b.onkeydown = function (event) {
         var step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
         if (!step) return;
-        var next = (i + step + labels.length) % labels.length;
+        var next = (i + step + panels.length) % panels.length;
         show(next);
         buttons[next].focus();
         event.preventDefault();

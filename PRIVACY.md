@@ -34,7 +34,7 @@ The Play page has an **Online** option to host or join a game. Hosting never run
 - Traditional room hosts approve every guest who asks to join and can remove guests at any time.
 - After a Traditional game, "New game" returns to the lobby with the same guests still connected.
 - In a Kahoot-like room, guest approval defaults to on, and the host can switch it off. The link contains a random room key in its fragment. The join handshake sets up an encrypted channel per guest. A temporary rejoin token stays in that guest's session storage and travels only inside that channel. The host’s setup and question set may also be saved in a local Custom Mode profile or an exported configuration. Players receive their own question for each round, the lobby roster, and the results the host chooses to show. The room remains open through the final results until the host closes it.
-- Gloss Flight runs on the guest's device during the Kahoot-like waiting lobby. Runs, scores and medals stay in page memory and are discarded when the guest leaves the lobby.
+- Gloss Flight runs on the guest's device during the Kahoot-like waiting lobby and renders the guest’s selected picture and banner locally when available. Runs, scores and medals stay in page memory and are discarded when the guest leaves the lobby.
 - Your IP address and any data on your local network are never sent to PlayGloss, to GitHub, or anywhere else.
 
 Where you get the game from may keep its own standard server logs (for example your IP address) or collect its own data. That is outside the game's code:

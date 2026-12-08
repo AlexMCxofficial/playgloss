@@ -104,11 +104,11 @@ The three red hearts used for Infinite mode come from the image supplied by the 
 
 PlayGloss uses the [pako](https://github.com/nodeca/pako) 1.0.11 inflate build to read compressed OpenDocument files offline. The bundled MIT and zlib notices are in [PAKO-LICENSE.txt](web/js/vendor/PAKO-LICENSE.txt).
 
-The wheel, rules, interface, name filters, color picker, profile editor, settings and Easter egg are original to PlayGloss (MIT, AlexMC). The app icon and logo were supplied by AlexMC. Players supply their own profile artwork.
+The wheel, rules, interface, name filters, color picker, profile editor, settings, Easter egg, app icon, and logo are original PlayGloss work credited to PlayGloss Contributors under the MIT License. Players supply their own profile artwork.
 
 ## Made with AI assistance
 
-Some of the code was written by Claude, an AI assistant made by Anthropic, from instructions and testing by AlexMC. See "How this project was made" in `README.md`.
+Claude by Anthropic helped write the original code. Codex by OpenAI helped implement version 0.2.6. PlayGloss Contributors decide which features to build. See "How this project was made" in `README.md`.
 
 ## Media playback
 

@@ -19,7 +19,7 @@ var PGEgg = (function () {
     result.append(document.createTextNode("You have just "), el("span", "hit the Easter Egg!", "egg-highlight"),
       el("br"), document.createTextNode("Around "), el("span", "1 in " + formatted, "egg-highlight"));
     var signoff = el("div", null, "egg-signoff");
-    signoff.append(el("p", "Have fun - AlexMC"), el("p", "You may take a screenshot of this."));
+    signoff.append(el("p", "Have fun - PlayGloss Contributors"), el("p", "You may take a screenshot of this."));
     screen.append(title, result, el("p", "As always, PlayGloss never collects your data!", "egg-privacy"), signoff);
     return screen;
   }

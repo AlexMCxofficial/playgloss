@@ -1,6 +1,6 @@
 {
   "name": "playgloss",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "private": true,
   "license": "MIT",
   "scripts": {
@@ -15,5 +15,5 @@
     "doc": "docs"
   },
   "keywords": [],
-  "author": ""
+  "author": "PlayGloss Contributors"
 }
