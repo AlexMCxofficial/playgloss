@@ -1,0 +1,1 @@
+Settings now includes About with the app version and PlayGloss Contributors copyright. Gloss Flight has green pipes, a light-blue sky, and a yellow circle by default. Custom banners and profile pictures replace the sky and character. Kahoot-like desktop host settings now open the correct controls.
