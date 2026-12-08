@@ -242,6 +242,48 @@ function sandbox(htmlFile, extra) {
     assert.equal(slider(), undefined);
   });
 
+  await test("Kahoot-like setup tabs save each option under its own setting", async () => {
+    H.load(["js/online/quiz-setup.js"]);
+    const setup = hp.mk("div");
+    const settings = H.ctx.PGQuiz.defaults(24);
+    H.ctx.PGQuizSetup.draw(setup, settings, 24, (changed) => H.ctx.PGQuiz.save(changed));
+
+    const [tabs, panel] = setup.children;
+    const change = (label, checked) => {
+      const row = panel.children.find((node) => node.textContent.trim() === label);
+      assert(row, "missing option: " + label);
+      const [input] = row.children;
+      assert.equal(input.type, "checkbox");
+      input.checked = checked;
+      input.onchange();
+    };
+    const options = [
+      ["Power-Ups", "Enable power-ups", "powerUps", false],
+      ["Timed Scores", "Score correct answers by response time", "timed", true],
+      ["Leaderboard", "Show streaks after three correct answers in a row", "streaks", false],
+      ["Leaderboard", "Show the top five after each question", "leaderboard", false],
+      ["Preview Question", "Preview the prompt before showing the choices", "preview", true],
+      ["Podium", "Show the top three on a podium", "podium", false]
+    ];
+    for (const [tab, label, key, checked] of options) {
+      const button = btn(tabs, tab);
+      click(hp, button);
+      assert.equal(panel.attrs["aria-labelledby"], button.id);
+      const expected = { ...settings, [key]: checked };
+      change(label, checked);
+      assert.deepEqual({ ...settings }, expected);
+    }
+    for (const [, , key, checked] of options) assert.equal(H.ctx.PGQuiz.load(24)[key], checked);
+
+    const podium = btn(tabs, "Podium");
+    podium.onkeydown({ key: "ArrowRight", preventDefault() {} });
+    assert.equal(btn(tabs, "Export/Import").attrs["aria-selected"], "true");
+    assert(btn(panel, "Export Kahoot-like configuration"));
+    assert(btn(panel, "Import Kahoot-like configuration"));
+    btn(tabs, "Export/Import").onkeydown({ key: "ArrowRight", preventDefault() {} });
+    assert.equal(btn(tabs, "Approve Guests").attrs["aria-selected"], "true");
+  });
+
   await test("a local sudden-death surprise displays the odds and keeps the same turn", async () => {
     const D = sandbox("play.html", {});
     D.load(SHARED.concat(["js/words.js", "js/color.js", "js/view.js", "js/overlays.js", "js/advanced.js", "js/online/quiz.js"]));
