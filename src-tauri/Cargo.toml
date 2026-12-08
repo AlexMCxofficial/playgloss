@@ -1,8 +1,8 @@
 [package]
 name = "playgloss"
-version = "0.2.5"
+version = "0.2.6"
 description = "An English guess-the-meaning game for two players"
-authors = ["AlexMC"]
+authors = ["PlayGloss Contributors"]
 license = "MIT"
 edition = "2021"
 
