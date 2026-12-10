@@ -187,6 +187,15 @@
   }
 
   // Join with name
+  var nameStyle = PGNameStyle.controls($("join-name-row"), $("join-name"));
+  var customColor = $("guest-custom-color"), colorBox = $("guest-color-picker"), colorPicker;
+  customColor.onchange = function () {
+    if (customColor.checked && !colorPicker) {
+      colorPicker = ColorPicker.create({});
+      colorBox.appendChild(colorPicker.el);
+    }
+    colorBox.hidden = !customColor.checked;
+  };
   $("join-go").onclick = function () {
     var name = $("join-name").value;
     if (!name.trim() || $("join-go").disabled) return;
@@ -194,7 +203,8 @@
     $("join-go").disabled = true;
     $("join-status").textContent = "Connecting...";
     artwork = [];
-    PGProfile.load().then(function (p) { guest.join(name, resumeToken, p.shared); });
+    var style = nameStyle(), color = customColor.checked && colorPicker ? colorPicker.get() : undefined;
+    PGProfile.load().then(function (p) { guest.join(name, resumeToken, p.shared, style, color); });
   };
 
   // Lobby rendering
@@ -207,7 +217,7 @@
       var p = h("div", "panel"), taken = !!s.taken && you !== i; // the host sends name, open, taken and mine
       p.appendChild(h("h3", "", "Seat " + (i + 1) + (s.open ? " (open)" : "")));
       PGProfile.decorate(p, artwork[i]);
-      p.appendChild(PGProfile.identity(h("p", "", "Name: " + s.name), artwork[i]));
+      p.appendChild(PGProfile.identity(View.lobbyName(s.name, s.fmt, s.color), artwork[i]));
       if (s.open && !taken) {
         var b = h("button", "small act", you === i ? "This is you" : "Take this seat");
         b.type = "button";

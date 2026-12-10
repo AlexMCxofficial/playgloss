@@ -13,8 +13,11 @@ var Session = (function () {
   var MAX_GUESTS = 8, MAX_STRIKES = 5, MAX_NAME = 16, RATE = 30; // at most RATE messages from one guest per 10 seconds
   var ACTIONS = { spin:1, arm:1, go:1, ans:1, next:1, resign:1, draw:1, yes:1, no:1, ok:1 };
   var Power = typeof module !== "undefined" && module.exports ? require("../core/power") : PGPower;
+  var COLOR = /^#[0-9a-f]{6}$/i, FMT = /^[biu]{0,3}$/;
 
   function cleanName(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, MAX_NAME); }
+  function cleanColor(v) { return typeof v === "string" && COLOR.test(v) ? v.toLowerCase() : undefined; }
+  function cleanFmt(v) { return typeof v === "string" && FMT.test(v) ? v : undefined; }
 
   // Returns a clean copy of an action from a guest, or null if it is not an allowed action.
   function checkAction(o) {
@@ -57,10 +60,8 @@ var Session = (function () {
 
   // Checks the game picture the host sent and returns a safe copy, or null. Names are filtered again here.
   function cleanSnap(g, Filter) {
-    var COLOR = /^#[0-9a-fA-F]{6}$/, FMT = /^[biu]{0,3}$/;
     function num(n) { return typeof n === "number" && isFinite(n) && n >= -1e6 && n <= 1e6; }
     function name(v, dflt) { v = cleanName(v); return v && !Filter.bad(v) ? v : dflt; }
-    function fmt(v) { return typeof v === "string" && FMT.test(v) ? v : ""; }
     if (!g || typeof g !== "object" || ["solo", "1v1", "2v2", "custom"].indexOf(g.mode) < 0) return null;
     var customOn = g.mode === "custom" || !!g.customOn, mode = g.mode === "custom" ? "2v2" : g.mode;
     var np = mode === "solo" ? 1 : mode === "1v1" ? 2 : 4, nt = mode === "solo" ? 1 : 2;
@@ -76,7 +77,9 @@ var Session = (function () {
       Power.armed.filter(function (id) { return !Power.defaults.includes(id); }).forEach(function (id) {
         if (Power.enabled(out.power).includes(id) && Number.isSafeInteger(p.inv[id]) && p.inv[id] > 0) v[id] = Math.min(p.inv[id], 9999);
       });
-      var pl = { name:name(p.name, "Player " + (i + 1)), fmt:fmt(p.fmt), team:Math.min(p.team, nt - 1), score:p.score, inv:v, armed:Power.armed.includes(p.armed) ? p.armed : null, out:!!p.out };
+      var pl = { name:name(p.name, "Player " + (i + 1)), fmt:cleanFmt(p.fmt) || "", team:Math.min(p.team, nt - 1), score:p.score, inv:v, armed:Power.armed.includes(p.armed) ? p.armed : null, out:!!p.out };
+      var color = cleanColor(p.color);
+      if (color) pl.color = color;
       if (out.inf) { // Infinite: hearts left (3, or the Custom game's number)
         var maxHearts = customOn ? out.custom.hearts : 3;
         if (!(p.hearts >= 0 && p.hearts <= maxHearts) || p.hearts !== Math.floor(p.hearts)) return null;
@@ -89,7 +92,7 @@ var Session = (function () {
       if (!s || !COLOR.test(s.color) || !Array.isArray(s.players)) return null;
       var ids = s.players.map(function (k) { return k; });
       if (ids.some(function (k) { return k !== Math.floor(k) || k < 0 || k >= np; })) return null;
-      out.teams.push({ name:name(s.name, "Team " + (t + 1)), fmt:fmt(s.fmt), color:s.color, players:ids, out:!!s.out });
+      out.teams.push({ name:name(s.name, "Team " + (t + 1)), fmt:cleanFmt(s.fmt) || "", color:s.color, players:ids, out:!!s.out });
     }
     if (g.order.length !== np || g.order.some(function (k) { return k !== Math.floor(k) || k < 0 || k >= np; })) return null;
     out.order = g.order.slice();
@@ -183,7 +186,8 @@ var Session = (function () {
       if (c.state !== "ok") return;
       if (signature !== (c.sentArt || "") && me.tell(id, { t:"profiles", art:art })) c.sentArt = signature;
       me.tell(id, { t:"lobby", phase:me.phase, you:c.seat, rules:me.rules, seats:me.seats.map(function (s, i) {
-        return { name:s.name, open:s.open, taken:!!(s.guest && me.conns[s.guest]), mine:c.seat === i };
+        var guest = me.conns[s.guest];
+        return { name:s.name, open:s.open, taken:!!guest, mine:c.seat === i, fmt:guest && guest.fmt, color:guest && guest.color };
       }) });
     });
     this.o.onEvent({ t:"lobby" });
@@ -208,13 +212,16 @@ var Session = (function () {
       if (!hello) { o.drop(id); return; }
       var info = hello.names && typeof hello.names === "object" ? hello.names : {}, name = cleanName(info.name);
       var profile = o.profiles ? o.profiles.sanitize(info.profile) : null;
-      c = this.conns[id] = { id:id, hello:hello, name:name, profile:profile, artHidden:false,
+      c = this.conns[id] = { id:id, hello:hello, name:name, profile:profile, artHidden:false, fmt:cleanFmt(info.fmt), color:cleanColor(info.color),
         state:"pending", chan:null, seat:-1, strikes:0, hits:[] };
       if (!name || o.Filter.bad(name)) { this.refuse(id, "That name is not allowed. Please choose a different one."); return; }
       var back = typeof info.resume === "string" ? this.seatByToken(info.resume) : -1;
       if (back >= 0) {
         var previous = this.conns[this.guestOf(back)];
-        if (previous) { c.profile = previous.profile; c.artHidden = previous.artHidden; }
+        if (previous) {
+          c.profile = previous.profile; c.artHidden = previous.artHidden;
+          c.fmt = previous.fmt; c.color = previous.color;
+        }
         this.approve(id, back);
         return;
       }
@@ -309,8 +316,9 @@ var Session = (function () {
   // o: { Proto, Filter, K, send(text), onEvent(e) }
   function Guest(o) { this.o = o; this.state = "new"; this.chan = null; this.hello = null; this.seat = -1; this.token = null; }
   // Ask to join. resume is the token from an earlier visit (or null).
-  Guest.prototype.join = function (name, resume, profile) {
-    this.hello = this.o.Proto.guestHello(this.o.K, { name:cleanName(name), resume:resume || null, profile:profile || undefined });
+  Guest.prototype.join = function (name, resume, profile, fmt, color) {
+    this.hello = this.o.Proto.guestHello(this.o.K, { name:cleanName(name), resume:resume || null, profile:profile || undefined,
+      fmt:cleanFmt(fmt), color:cleanColor(color) });
     this.state = "waiting";
     if (this.o.sendConnect) {
       this.o.sendConnect(this.hello.text, this.hello.id);

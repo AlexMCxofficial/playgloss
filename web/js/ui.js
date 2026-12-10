@@ -1429,7 +1429,8 @@
       p.appendChild(h("h3", "", label + (s.open ? " (open for guest)" : "")));
       var art = hostArt(i);
       PGProfile.decorate(p, art);
-      p.appendChild(PGProfile.identity(h("p", "", "Name: " + s.name), art));
+      var guest = taken ? sess.conns[s.guest] : null;
+      p.appendChild(PGProfile.identity(View.lobbyName(s.name, guest && guest.fmt, guest && guest.color), art));
 
       if (s.open) {
         if (taken) {
@@ -1461,7 +1462,7 @@
         var c = sess.conns[id], row = h("div", "profile-guest-row");
         var art = c.artHidden ? null : c.profile;
         PGProfile.decorate(row, art);
-        row.appendChild(PGProfile.identity(h("span", "", c.name + (c.seat >= 0 ? "" : " (no seat yet)") + (c.away ? " (away)" : "")), art));
+        row.appendChild(PGProfile.identity(View.nm(c.name + (c.seat >= 0 ? "" : " (no seat yet)") + (c.away ? " (away)" : ""), c.fmt), art));
         var toggle = artworkButton(c);
         if (toggle) row.appendChild(toggle);
         var rb = h("button", "small act", "Remove"); rb.type = "button";
@@ -1558,7 +1559,8 @@
   function startHostedGame() {
     try {
     // Build teams from current session seats (which have updated names from guests)
-    var sessionSeats = host.session.seats;
+    var session = host.session, sessionSeats = session.seats;
+    var guests = sessionSeats.map(function (_, i) { return session.conns[session.guestOf(i)]; });
     var nameOf = function (i, dflt) { return sessionSeats[i] ? sessionSeats[i].name : dflt; };
     var teams = hostCfg.teams.map(function (t, ti) {
       if (hostCfg.mode === "2v2" || hostCfg.mode === "custom") {
@@ -1574,6 +1576,15 @@
     var go = function (order) {
       resetFlow();
       g = Game.create({ mode: hostCfg.mode, teams: teams, extreme: hostCfg.run.extreme, infinite: hostCfg.run.inf, customOn: !!hostCfg.run.custom, custom: hostCfg.run.custom, power: hostCfg.run.power }, order);
+      g.players.forEach(function (p, i) {
+        var guest = guests[i];
+        if (!guest) return;
+        if (guest.fmt !== undefined) {
+          p.fmt = guest.fmt;
+          if (!two) g.teams[p.team].fmt = guest.fmt;
+        }
+        if (guest.color) p.color = guest.color;
+      });
       sd = null; used = {}; busy = false; tab = "game"; say(startNote(g));
       host.startGame();
       $("lobby").hidden = true; $("game").hidden = false;

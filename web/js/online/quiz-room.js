@@ -1,6 +1,7 @@
 // The desktop host owns admission, round transitions, deadlines and scoring. MIT License (see LICENSE).
 var QuizRoom = (function () {
   "use strict";
+  var NameStyle = typeof module !== "undefined" && module.exports ? require("../name-style") : PGNameStyle;
 
   function Room(o) {
     this.o = o;
@@ -90,6 +91,7 @@ var QuizRoom = (function () {
       return this.drop(peer, "That player name is in use.");
     }
     peer.name = name;
+    peer.fmt = NameStyle.clean(msg.fmt);
     peer.profile = this.o.profiles ? this.o.profiles.sanitizeQuiz(msg.profile) : null;
     this.pending.set(peer.id, peer);
     if (this.settings.approve) {
@@ -111,7 +113,7 @@ var QuizRoom = (function () {
     var peer = this.pending.get(id);
     if (!peer || this.phase !== "lobby") return;
     this.pending.delete(id);
-    var player = { id: id, name: peer.name, token: Proto.hexId(), score: 0, streak: 0, inventory: {}, order: this.order++, away: false,
+    var player = { id: id, name: peer.name, fmt: peer.fmt, token: Proto.hexId(), score: 0, streak: 0, inventory: {}, order: this.order++, away: false,
       profile: peer.profile, artHidden: !!hideArt };
     peer.profile = null;
     this.players.set(id, player);
@@ -200,7 +202,10 @@ var QuizRoom = (function () {
     var phase = this.phase, q = this.questions.get(player.id);
     var state = { t: "state", phase: phase, round: this.round, total: this.total, score: player.score };
     if (phase === "lobby") {
-      state.names = Array.from(this.players.values()).map(function (p) { return p.name; });
+      var roster = Array.from(this.players.values());
+      state.names = roster.map(function (p) { return p.name; });
+      var formats = roster.map(function (p) { return p.fmt; });
+      if (formats.some(Boolean)) state.nameFormats = formats;
     } else if (phase === "spinning") {
       state.level = this.hitEgg ? this.eggSlice.label : this.level.name;
     } else if (phase === "egg") {

@@ -33,7 +33,9 @@ var PGTheme = (function () {
     bgBlur: parseFloat(read("bg-blur"))
   };
   // A look that a host has put on this page for the length of a game (see force()). It is never saved.
-  var forced = null, wallpaperPoster = null, sampledPoster = null, palette = null;
+  var forced = null, ignoreForced = false, wallpaperPoster = null, sampledPoster = null, palette = null;
+  var shortcut, appliedScheme;
+  var extremePreviousKey = "playgloss-extreme-previous";
   if (!THEMES.includes(st.theme)) st.theme = "dark";
   if (SCHEMES.indexOf(st.scheme) < 0) st.scheme = "playgloss";
   if (!HEX.test(st.accent || "")) st.accent = "#1565c0";
@@ -113,13 +115,15 @@ var PGTheme = (function () {
   var COLOR_VARS = ["--bg", "--fg", "--muted", "--surface", "--border"];
   function apply() {
     var theme = st.theme === "light" ? "light" : "dark";
-    var scheme = (forced && theme === "dark") ? forced : st.scheme;
-    var adapt = st.theme === "image" && st.bgType === "image" && !forced;
+    var hostScheme = ignoreForced ? null : forced;
+    var scheme = (hostScheme && theme === "dark") ? hostScheme : st.scheme;
+    var adapt = st.theme === "image" && st.bgType === "image" && !hostScheme;
     sampleWallpaper(adapt ? wallpaperPoster || st.bgImage : null);
     var imageLook = adapt && palette;
     if (imageLook) scheme = "image";
     root.setAttribute("data-theme", theme);
-    root.setAttribute("data-scheme", scheme);
+    root.setAttribute("data-scheme", appliedScheme = scheme);
+    if (shortcut) shortcut.setAttribute("aria-pressed", scheme === "extreme");
     var meta = document.querySelector && document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", imageLook ? imageLook.bg : scheme === "extreme" ? "#2a0505" : theme === "light" ? "#ffffff" : "#000000");
     var s = root.style;
@@ -173,16 +177,18 @@ var PGTheme = (function () {
     };
   }
 
-  // The host's Extreme look takes precedence on guest pages except when the guest chooses Light.
+  // The guest can override the host's Extreme look with Light or the Extreme shortcut.
   // Nothing is saved, and force(null) restores the guest's own look.
   function force(scheme) {
-    forced = scheme === "extreme" ? "extreme" : null;
+    var next = scheme === "extreme" ? "extreme" : null;
+    if (forced !== next) ignoreForced = false;
+    forced = next;
     apply();
   }
   // OLED and Extreme are dark-only looks: choosing one switches to Dark, and choosing Light leaves it.
   // Returns { ok:false } only when the picture could not be saved on this device (it is too big for the browser's storage).
   function set(p) {
-    var ok = true;
+    var ok = true, wasExtreme = st.scheme === "extreme";
     if (THEMES.includes(p.theme)) st.theme = p.theme;
     if (p.scheme && SCHEMES.indexOf(p.scheme) >= 0) st.scheme = p.scheme;
     if (p.accent && HEX.test(p.accent)) st.accent = p.accent;
@@ -205,6 +211,7 @@ var PGTheme = (function () {
     if (st.bgType === "image" && !st.bgImage && !read("playgloss-wallpaper")) st.bgType = "scheme";
     if (p.theme !== "image" && (p.scheme === "oled" || p.scheme === "extreme")) st.theme = "dark";
     else if (p.theme === "light" && (st.scheme === "oled" || st.scheme === "extreme")) st.scheme = "playgloss";
+    if (wasExtreme && st.scheme !== "extreme") save(extremePreviousKey, null);
 
     save("theme", st.theme); save("scheme", st.scheme); save("accent", st.accent);
     save("font-family", st.fontFamily); save("font-size", String(st.fontSize));
@@ -215,11 +222,31 @@ var PGTheme = (function () {
     subs.forEach(function (f) { f(get()); });
     return { ok: ok };
   }
+
+  function toggleExtreme() {
+    if (appliedScheme === "extreme") {
+      ignoreForced = !!forced;
+      if (st.scheme !== "extreme") return apply();
+      var previous;
+      try { previous = JSON.parse(read(extremePreviousKey)); } catch (e) {}
+      if (previous && THEMES.includes(previous.theme) && SCHEMES.includes(previous.scheme) && previous.scheme !== "extreme") {
+        set({ theme: previous.theme, scheme: previous.scheme });
+      } else set({ scheme: "playgloss" });
+    } else {
+      if (st.scheme !== "extreme") save(extremePreviousKey, JSON.stringify({ theme: st.theme, scheme: st.scheme }));
+      set({ scheme: "extreme" });
+    }
+  }
   apply();
 
   document.addEventListener("DOMContentLoaded", function () {
     var btn = document.getElementById("theme-toggle");
     if (btn) btn.addEventListener("click", function () { set({ theme: st.theme === "light" ? "dark" : "light" }); });
+    shortcut = document.getElementById("extreme-toggle");
+    if (shortcut) {
+      shortcut.setAttribute("aria-pressed", appliedScheme === "extreme");
+      shortcut.addEventListener("click", toggleExtreme);
+    }
   });
   return { get: get, set: set, force: force, apply: apply, setWallpaperPoster: setWallpaperPoster,
     subscribe: function (f) { subs.push(f); }, MAX_IMAGE: MAX_IMAGE };

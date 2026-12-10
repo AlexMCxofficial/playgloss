@@ -204,6 +204,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}
 .mchip{--team:#888;display:inline-flex;align-items:center;gap:.4rem;padding:.2rem .7rem;border-radius:999px;border:2px solid var(--border);background:var(--surface);font-weight:700}
 .mchip.on{box-shadow:0 0 0 2px var(--team),0 0 0 4px var(--fg)}
 .dot{width:.9rem;height:.9rem;border-radius:50%;background:var(--team);border:2px solid var(--fg)}
+.lobby-color{display:inline-block;margin-right:.3em;vertical-align:middle}
 
 .sethead{margin:.5rem 0 .75rem}
 .panels{display:flex;flex-wrap:wrap;gap:1rem;justify-content:center;width:100%;margin-top:1rem}
@@ -263,9 +264,9 @@ dialog.warn .small{background:#fff;color:#8b1a1a;border-color:#fff}
 .frow{display:flex;gap:.35rem;align-items:center}
 .frow input{flex:1;min-width:0;width:auto}
 /* These must be as specific as ".field input" (which sets "font:inherit"), or Bold and Italic do not show in the box. */
-.field input.fb{font-weight:900}
-.field input.fi{font-style:italic}
-.field input.fu{text-decoration:underline}
+.frow input.fb{font-weight:900}
+.frow input.fi{font-style:italic}
+.frow input.fu{text-decoration:underline}
 .fmt{min-width:40px;min-height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--fg);font:inherit;cursor:pointer}
 .fmt.b{font-weight:900}
 .fmt.i{font-style:italic}
@@ -454,6 +455,8 @@ dialog.xfer h2{margin:0 0 .5rem;font-size:1.25rem}
 /* ---------- 0.1.7: documentation navigation (sidebar on large screens, drawer on tablets and phones), search ---------- */
 .bar-end{grid-column:3;grid-row:1;justify-self:end;display:flex;gap:.5rem;align-items:center}
 .bar-end .toggle{grid-column:auto;grid-row:auto}
+.extreme-toggle{font:inherit;font-weight:900}
+.extreme-toggle[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
 #docs-sidebar-toggle .line-right{display:none}
 html[data-docs-side="right"] #docs-sidebar-toggle .line-left{display:none}
 html[data-docs-side="right"] #docs-sidebar-toggle .line-right{display:inline}
@@ -557,6 +560,9 @@ main.docs-content{flex:1 1 0;min-width:0;max-width:46rem;margin:0;padding:1rem 0
   color:var(--fg);background:var(--bg);font:inherit
 }
 .quiz-field input[type="number"]{max-width:9rem}
+.quiz-field .frow input.fb{font-weight:900}
+.quiz-field .frow input.fi{font-style:italic}
+.quiz-field .frow input.fu{text-decoration:underline}
 .quiz-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.55rem}
 .quiz-page{max-width:67rem;padding:clamp(1rem,4vw,3rem) clamp(.85rem,3vw,2rem);gap:1rem;text-align:left}
 .quiz-guest{max-width:43rem}
@@ -696,9 +702,9 @@ main.docs-content{flex:1 1 0;min-width:0;max-width:46rem;margin:0;padding:1rem 0
 .bar-tools{grid-column:1;grid-row:1;justify-self:start;display:flex;gap:.35rem;align-items:center}
 .bar-tools .toggle{display:inline-flex;align-items:center;justify-content:center}
 .market-button[aria-current="page"]{border-color:var(--fg)}
-@media(max-width:580px){
-  .bar:has(.bar-tools){display:flex;flex-wrap:wrap;justify-content:space-between;gap:.45rem;padding:.6rem .8rem}
-  .bar:has(.bar-tools) .tabs{flex-basis:100%;order:3;justify-content:center}
+@media(max-width:650px){
+  .bar:has(.bar-end){display:flex;flex-wrap:wrap;justify-content:space-between;gap:.45rem;padding:.6rem .8rem}
+  .bar:has(.bar-end) .tabs{flex-basis:100%;order:3;justify-content:center}
 }
 .marketplace{max-width:54rem}
 .market-section{margin:0 0 1rem;padding:clamp(.85rem,3vw,1.45rem)}

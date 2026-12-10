@@ -24,6 +24,7 @@
     if (saved) { token = saved.token; input.value = saved.name || ""; }
   } catch (err) {}
   var transport = QuizTransport.create(host, receive, disconnected);
+  var nameStyle = PGNameStyle.controls($("quiz-name-row"), input), fmt;
 
   function clearClock() {
     if (clockStop) { clockStop(); clockStop = null; }
@@ -73,7 +74,7 @@
       if (!answer) return;
       if (!answer.ok) return disconnected(answer.why);
       channel = answer.chan;
-      send({ t: "join", name: name, token: token || null, profile: profile.shared }).catch(function () {
+      send({ t: "join", name: name, fmt: fmt, token: token || null, profile: profile.shared }).catch(function () {
         disconnected("Could not send your join request. Try again.");
       });
       return;
@@ -144,10 +145,10 @@
       var present = new Set(state.names);
       artwork.forEach(function (_, key) { if (!present.has(key)) artwork.delete(key); });
       joinedCount.textContent = state.names.length + " joined";
-      players.replaceChildren(...state.names.map(function (n) {
+      players.replaceChildren(...state.names.map(function (n, i) {
         var row = el("li"), art = artwork.get(n);
         PGProfile.decorate(row, art);
-        row.append(PGProfile.identity(el("span", "", n), art));
+        row.append(PGProfile.identity(PGNameStyle.name(n, state.nameFormats && state.nameFormats[i]), art));
         return row;
       }));
       return;
@@ -232,6 +233,7 @@
     }
     if (token && name && name !== nextName) token = null;
     name = nextName;
+    fmt = nameStyle();
     joinButton.disabled = true;
     profile = await PGProfile.load(true);
     hello = Proto.guestHello(key, []);

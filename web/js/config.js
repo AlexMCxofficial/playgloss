@@ -4,7 +4,7 @@ var PGConfig = (function () {
   var settingsKeys = ["theme", "scheme", "accent", "font-family", "font-size", "bg-type", "bg-color",
     "bg-fit", "bg-blur", "playgloss-wallpaper", "mode", "infinite", "look-before", "mode-theme-owned",
     "startup-splash", "online", "advanced-mode", "docs-side", "docs-sidebar", "playgloss-audio-enabled",
-    "playgloss-audio-volume"];
+    "playgloss-audio-volume", "playgloss-window-mode", "playgloss-extreme-previous"];
   var customKey = "playgloss-custom-rules";
   var warning = "Files contain settings and device-local artwork references. If the wallpaper or profile artwork is missing from its original storage path, select the file again on this device.";
   function replace(keys, next) {

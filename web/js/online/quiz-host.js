@@ -102,13 +102,13 @@
       }));
       var art = room.art(p.name);
       PGProfile.decorate(row, art);
-      row.append(PGProfile.identity(el("span", "", p.name + (p.away ? " (away)" : "")), art), controls);
+      row.append(PGProfile.identity(PGNameStyle.name(p.name + (p.away ? " (away)" : ""), p.fmt), art), controls);
       table.append(row);
     });
     room.pending.forEach(function (p, id) {
       var row = el("li", "quiz-approval"), actions = el("div", "row");
       var identity = el("div");
-      identity.append(el("strong", "", p.name), el("span", "quiz-approval-status", "Waiting for approval"));
+      identity.append(PGNameStyle.name(p.name, p.fmt), el("span", "quiz-approval-status", "Waiting for approval"));
       row.append(PGProfile.identity(identity, p.profile));
       if (p.profile && p.profile.banner) {
         var banner = PGProfile.bannerPreview(p.profile);
@@ -144,7 +144,7 @@
       if (!toggle) return;
       var row = el("li"), art = room.art(p.name);
       PGProfile.decorate(row, art);
-      row.append(PGProfile.identity(el("span", "", p.name), art), toggle);
+      row.append(PGProfile.identity(PGNameStyle.name(p.name, p.fmt), art), toggle);
       artList.append(row);
     });
   }

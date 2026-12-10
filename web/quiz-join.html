@@ -29,7 +29,12 @@
 </details>
 <p id="quiz-status" class="note" role="status"></p>
 <form class="quiz-panel" id="quiz-join-form" hidden>
-  <label class="quiz-field"><span>Player name</span><input id="quiz-name" type="text" maxlength="16" autocomplete="nickname" required></label>
+  <div class="quiz-field">
+    <label for="quiz-name">Player name</label>
+    <div class="frow" id="quiz-name-row">
+      <input id="quiz-name" type="text" maxlength="16" autocomplete="nickname" required>
+    </div>
+  </div>
 <details class="guest-audio">
 <summary>Profile artwork</summary>
 <div data-profile-editor="guest"></div>
@@ -40,6 +45,7 @@
 </main>
 <script src="js/vendor/nacl-fast.min.js"></script>
 <script src="js/core/filter.js"></script>
+<script src="js/name-style.js"></script>
 <script src="js/online/proto.js"></script>
 <script src="js/online/link.js"></script>
 <script src="js/online/transport.js"></script>

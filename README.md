@@ -12,11 +12,11 @@ An English guess-the-meaning game for one to four players sharing one screen. Sp
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
 
-For 0.2.6, the Android and 32-bit Windows installer filenames are `PlayGloss_0.2.6_android.apk` and `PlayGloss_0.2.6_Windows10_32bit-setup.exe`. See the [0.2.6 release notes](RELEASE_NOTES_0.2.6.md).
+For 0.2.7, the Android and 32-bit Windows installer filenames are `PlayGloss_0.2.7_android.apk` and `PlayGloss_0.2.7_Windows10_32bit-setup.exe`. See the [0.2.7 release notes](RELEASE_NOTES_0.2.7.md).
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
-The Windows, macOS, and Linux apps open in fullscreen. Press **F11** to switch between fullscreen and windowed mode.
+The Windows, macOS, and Linux apps open in a window by default. Choose a startup mode under **Settings → General → Window mode**. Press **F11** to switch for the current session.
 
 In the Windows installer, select **Acknowledge** after reviewing the MIT License. **Launch PlayGloss** is checked by default, and you can opt in to a desktop shortcut on the final screen.
 
@@ -60,6 +60,7 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 - **The wheel looks evenly divided, but the odds are not.** Easier levels come up far more often.
 - **Names and colors:** pick any color (16 presets, a hex code, RGB sliders or a color wheel; the two sides cannot have the same or a look-alike color) and a name of up to 16 characters, with bold, italic and underline if you like. Offensive names are refused with a red message.
 - **Settings:** the gear at the top left opens Settings, where you can choose Light or Dark and a color scheme: PlayGloss, OLED, Yaru (Ubuntu orange), Extreme (dark red) or Custom. Under Modes, choose Default or Extreme, and switch Infinite on or off. Mode and color are separate: Extreme mode picks the Extreme color automatically, but you can still change either one. Settings stay on your device.
+- **Extreme color shortcut.** Press **E** beside the theme switcher to turn the dark-red scheme on. Press it again to return to your previous look.
 - **Extreme mode:** level odds are flipped (Impossible comes up as often as Very Easy does in Default). Points, time per level and the Easter egg odds do not change. Since 0.1.6 every level has its own 1,400 words (11,200 in all, packed into `web/js/words.js`), so Extreme mode uses the same list; regenerate it with the commands below if you ever want a different set.
 - **Infinite mode:** no 100-point goal. Each player gets three Minecraft-style hearts; a wrong answer or time up costs a heart. See Documentation for how elimination works in solo and team games.
 - **Custom rules:** turn on **Custom rules** in Solo, 1 vs 1, 2 vs 2, or the online host setup. General, Time, Colors, and Teams let you customize the game. Under **General → Custom Name Filters**, enter one word or phrase per line in any language, or import a TXT, MD, ODT, CSV, or ODS list. You can export the list in those same formats. Matching ignores case by default. Combine optional digit and symbol swaps, punctuation and space removal, repeated-letter matching, and Latin accent folding. The custom filter adds to the built-in filter and works with Advanced Mode on or off. Traditional and Kahoot-like configuration files save the list and matching options.
@@ -81,7 +82,8 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 - **Online profile artwork:** **Settings → Profile** imports JPG, PNG, and SVG for online play. Choose a circle or square profile picture at 128 × 128, 256 × 256, or 512 × 512. Banners use a 2:1 rectangle at 512 × 256, 1024 × 512, or 2048 × 1024. Crop circles and banners with position and zoom controls. Use the format dropdown to export either image as PNG, JPG, or SVG at its selected size. SVG embeds the saved raster image.
 - **Animated artwork.** Settings and Edit artwork accept GIF, MP3, MP4, MKV and WebM. GIF works well for simple loops. Use Play preview to view motion or listen to an MP3. Playback loops over the first 15 seconds. Export the original media to preserve its format and duration. Video playback depends on the codec and the device's media engine.
 - **Artwork in multiplayer:** Traditional lobbies and game cards show the profile picture and banner. Kahoot-like rooms show artwork in the lobby, leaderboard, and podium. Full-size images stay on the device. Rooms receive smaller still or animated previews over the local network, without audio. Hosts can approve guests with their artwork hidden or hide it during play. Browser guests can import artwork directly from the join page.
-- **Online modes:** the host chooses Default, Extreme or Custom and Infinite in the Host a game tab; joining players see the same rules. The host can also set the guests' **Color** to Extreme: every guest gets the Extreme look (dark red), the host's own look never changes, and guests can still switch to light (Dark brings Extreme back). The lobby's Connection section helps identify open Wi-Fi, password Wi-Fi or a login-page network. For a login-page network you can note the Wi-Fi name, username (for example `ssxxxxx` at a school) and password on the host's screen. Wi-Fi names, usernames and passwords are not stored or sent by PlayGloss.
+- **Online modes.** The host chooses Default, Extreme or Custom and Infinite in the Host a game tab. In Traditional play the host can set the guests' color scheme to Extreme, and guests can override it with **E** or switch to Light. The lobby's Connection section helps identify open Wi-Fi, password Wi-Fi or a login-page network. For a login-page network you can note the Wi-Fi name, username (for example `ssxxxxx` at a school) and password on the host's screen. Wi-Fi names, usernames and passwords are not stored or sent by PlayGloss.
+- **Guest customization.** Before joining either a Traditional game or a Kahoot-like quiz, use **B**, **I**, and **U** beside your name. In Traditional games, open **Player color** to choose your own color.
 - **Winning:** when someone reaches 100, the round finishes so everyone gets the same number of turns. The higher score wins, and a tie goes to a sudden-death spin.
 - **Switching pages:** open Home or Documentation and come back, and your game is still there for as long as the tab or window stays open.
 - There is a very rare Easter egg. Good luck.
@@ -188,7 +190,7 @@ For Mac/Linux use `python3 -m venv .venv`, `source .venv/bin/activate`, and repl
 PlayGloss is maintained by PlayGloss Contributors, the team that decides which features to build. The project uses AI assistance, including Claude by Anthropic and Codex by OpenAI.
 
 - **PlayGloss Contributors** maintain the rules, odds, game modes, and design, and handle testing, builds, and releases.
-- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement version 0.2.6.
+- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement versions 0.2.6 and 0.2.7.
 - The word meanings come from Princeton WordNet. The project supplied the app icon and Easter egg screen design.
 
 Everything is open source under the MIT License, so you can read all of it. If you contribute, please say so in your pull request if you used an AI tool.

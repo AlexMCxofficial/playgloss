@@ -170,7 +170,8 @@ var QuizView = (function () {
       var move = el("span", "quiz-rank-move" + (row.move ? " quiz-rank-animated" : ""), row.move > 0 ? "↑" : row.move < 0 ? "↓" : "·");
       move.style.setProperty("--rank-start", row.move < 0 ? "-.35rem" : ".35rem");
       move.setAttribute("aria-label", row.move > 0 ? "Moved up" : row.move < 0 ? "Moved down" : "Rank unchanged");
-      var name = el("strong", "", row.name);
+      var name = el("strong");
+      name.append(PGNameStyle.name(row.name, row.fmt));
       if (row.streak >= 3) name.append(el("span", "quiz-fire", " 🔥 " + row.streak));
       var art = artwork && artwork(row.name);
       PGProfile.decorate(li, art);
@@ -178,7 +179,11 @@ var QuizView = (function () {
       list.append(li);
     });
     section.append(list);
-    if (highest) section.append(el("p", "quiz-streak", highest.name + " is on the highest streak · " + highest.streak + " correct 🔥"));
+    if (highest) {
+      var streak = el("p", "quiz-streak");
+      streak.append(PGNameStyle.name(highest.name, highest.fmt), " is on the highest streak · " + highest.streak + " correct 🔥");
+      section.append(streak);
+    }
     return section;
   }
 
@@ -194,7 +199,9 @@ var QuizView = (function () {
       if (rank === 1) place.append(el("span", "quiz-crown", "♛"));
       var art = artwork && artwork(row.name);
       PGProfile.decorate(place, art);
-      place.append(PGProfile.identity(el("strong", "", row.name), art), el("span", "", row.score + " pts"), el("b", "", rank));
+      var name = el("strong");
+      name.append(PGNameStyle.name(row.name, row.fmt));
+      place.append(PGProfile.identity(name, art), el("span", "", row.score + " pts"), el("b", "", rank));
       podium.append(place);
     });
     section.append(podium);

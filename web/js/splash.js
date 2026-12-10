@@ -17,7 +17,10 @@ var PGSplash = (function () {
 
   var splash = document.getElementById("startup-splash");
   if (splash) {
-    var openHome = function () { window.location.replace("index.html"); };
+    var windowReady = typeof PGWindow !== "undefined" && PGWindow && PGWindow.startup();
+    var openHome = function () {
+      Promise.resolve(windowReady).then(function () { window.location.replace("index.html"); });
+    };
     if (enabled()) {
       splash.hidden = false;
       PGAudio.startup();

@@ -8,7 +8,7 @@ PlayGloss collects nothing.
 - Settings exports contain preferences and references to local artwork. Export the original artwork separately to move it to another device. Configuration and profile files you choose to share may include your rules, names, filters, descriptions or questions.
 - The Marketplace opens external wallpaper sites only when you select a link. Each site handles visits under its own privacy policy.
 - If you install the website as a web app, your browser also keeps a copy of the game's own files so it works offline. Nothing about you is stored in it.
-- The installed PlayGloss app keeps your startup splash screen preference on your device.
+- The installed PlayGloss app keeps your startup splash screen and desktop window mode preferences on your device.
 - Offline scores, power-ups and answers exist only while the page is open. Online games exchange the game state with the players on your network.
 - Local player-slot artwork stays on the device. Use Edit artwork in the local game setup to export or remove it.
 - Custom rules and Custom Mode profiles stay on your device. When you host, guests receive the rules needed to play over your local network. Name filters and full question lists stay with the host. Guests receive the questions assigned to them in the current round.
@@ -30,6 +30,7 @@ The Play page has an **Online** option to host or join a game. Hosting never run
 - Game messages are encrypted with the secret in the link. The host's server and the join client only pass them along and never read them.
 - The secret part of the join link (after the `#`) never leaves your browser. It travels only by the link or QR code you share yourself.
 - The host checks guest names with the built-in filter and any Custom Name Filters active for the room.
+- The room receives your chosen name formatting and, in Traditional games, any custom player color. The host and guests see these choices during the session.
 - When you join or host on your local network, smaller still pictures or sampled animation previews travel with the game, without audio. They are visible to the host and participating devices while allowed by the host. PlayGloss keeps received previews in memory during the session. The full-size artwork remains on the device where it was imported.
 - Traditional room hosts approve every guest who asks to join and can remove guests at any time.
 - After a Traditional game, "New game" returns to the lobby with the same guests still connected.

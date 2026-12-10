@@ -19,8 +19,8 @@ var Guest = (function () {
     this.reconnecting = false;
   }
 
-  Guest.prototype.join = function (name, resumeToken, profile) {
-    this.session.join(name, resumeToken, profile);
+  Guest.prototype.join = function (name, resumeToken, profile, fmt, color) {
+    this.session.join(name, resumeToken, profile, fmt, color);
   };
 
   Guest.prototype.takeSeat = function (seat, name) {

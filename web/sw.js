@@ -1,12 +1,12 @@
 // PlayGloss service worker. MIT License (see LICENSE).
 // Keeps a copy of the game on the device so it works offline.
 // When you change any file in web/, change the number in CACHE so devices fetch the new version.
-var CACHE = "playgloss-v33";
+var CACHE = "playgloss-v34";
 var FILES = [
   "./", "startup.html", "marketplace.html", "index.html", "play.html", "join.html", "quiz-host.html", "quiz-join.html", "docs.html", "settings.html", "manifest.json", "logo.svg",
   "css/style.css",
   "js/theme.js", "js/splash.js", "js/media.js", "js/wallpaper.js", "js/mkv.js", "js/config.js", "js/market-presets.js", "js/marketplace.js", "js/app.js", "js/pwa.js", "js/view.js", "js/ui.js", "js/words.js", "js/modes.js", "js/color.js", "js/settings.js", "js/docs.js", "js/docsprefs.js",
-  "js/profile.js", "js/egg.js", "js/overlays.js", "js/join.js", "js/advanced.js", "js/transfer.js", "js/audio.js",
+  "js/profile.js", "js/name-style.js", "js/egg.js", "js/overlays.js", "js/join.js", "js/advanced.js", "js/transfer.js", "js/audio.js",
   "js/table.js", "js/opendocument.js", "js/name-filter-files.js",
   "js/core/power.js", "js/core/wheel.js", "js/core/game.js", "js/core/filter.js",
   "js/online/proto.js", "js/online/session.js", "js/online/host.js", "js/online/guest.js", "js/online/link.js",

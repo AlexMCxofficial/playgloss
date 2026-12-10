@@ -13,7 +13,20 @@ var View = (function () {
   // A name with the player's bold / italic / underline choices.
   var nm = function (name, f) { return h("span", "nm" + (f ? f.replace(/./g, " $&") : ""), name); };
   var fill = function (el, parts) { el.textContent = ""; parts.forEach(function (x) { el.appendChild(typeof x === "string" ? h("span", "", x) : x); }); };
-  var tint = function (g, e, ti) { e.style.setProperty("--team", g.teams[ti].color); return e; };
+  var tint = function (g, e, ti, color) { e.style.setProperty("--team", color || g.teams[ti].color); return e; };
+
+  function lobbyName(name, fmt, color) {
+    var identity = h("p");
+    identity.appendChild(h("span", "", "Name: "));
+    if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) {
+      var dot = h("i", "dot lobby-color");
+      dot.style.setProperty("--team", color);
+      dot.setAttribute("aria-hidden", "true");
+      identity.appendChild(dot);
+    }
+    identity.appendChild(nm(name, typeof fmt === "string" && /^[biu]{0,3}$/.test(fmt) ? fmt : ""));
+    return identity;
+  }
 
   function inv(i) {
     return PU.filter(function (b) { return i[b[0]]; }).map(function (b) { return b[1] + " ×" + i[b[0]]; }).join("  ") || "No power-ups";
@@ -94,7 +107,7 @@ var View = (function () {
   }
   // o.acts(pi): true if the buttons of player pi may be used right now (by this device).
   function card(g, pi, btns, o) {
-    var p = g.players[pi], on = !g.over && g.turn === pi, c = tint(g, h("div", "pcard" + (on ? " on" : "") + (p.out ? " out" : "")), p.team);
+    var p = g.players[pi], on = !g.over && g.turn === pi, c = tint(g, h("div", "pcard" + (on ? " on" : "") + (p.out ? " out" : "")), p.team, p.color);
     // Infinite: the bar is this player's own hearts. Otherwise it is the whole side's progress toward the goal.
     c.appendChild(stripe(g, g.inf ? [pi] : g.teams[p.team].players));
     var art = o && o.art ? o.art(pi) : null;
@@ -143,7 +156,7 @@ var View = (function () {
     var ol = h("ol");
     box.appendChild(h("h3", "", "Turn order"));
     g.order.forEach(function (i) {
-      var p = g.players[i], li = tint(g, h("li", (!g.over && g.turn === i ? "now" : "") + (p.out ? " out" : "")), p.team);
+      var p = g.players[i], li = tint(g, h("li", (!g.over && g.turn === i ? "now" : "") + (p.out ? " out" : "")), p.team, p.color);
       if (!g.over && g.turn === i) li.setAttribute("aria-current", "true");
       li.appendChild(h("i", "dot")); li.appendChild(nm(p.name, p.fmt)); if (p.out) li.appendChild(h("span", "", gone(p)));
       ol.appendChild(li);
@@ -172,7 +185,7 @@ var View = (function () {
     if (solo) sb.appendChild(card(g, 0, false, o)); else if (hasTeams) { sb.appendChild(tbox(g, 0, Game)); sb.appendChild(tbox(g, 1, Game)); }
     mini.textContent = "";
     if (g.mode === "1v1") g.players.forEach(function (q, i) {
-      var c = tint(g, h("span", "mchip" + (!g.over && g.turn === i ? " on" : "")), q.team);
+      var c = tint(g, h("span", "mchip" + (!g.over && g.turn === i ? " on" : "")), q.team, q.color);
       var art = o.art ? o.art(i) : null;
       if (art) PGProfile.decorate(c, art);
       c.appendChild((art && PGProfile.avatar(art)) || h("i", "dot"));
@@ -193,5 +206,5 @@ var View = (function () {
     return tab;
   }
 
-  return { PU:PU, runText:runText, hearts:hearts, progress:progress, stripe:stripe, h:h, fmt:fmt, pl:pl, nm:nm, fill:fill, tint:tint, paint:paint, card:card, tbox:tbox, board:board, orderList:orderList, banner:banner };
+  return { PU:PU, runText:runText, hearts:hearts, progress:progress, stripe:stripe, h:h, fmt:fmt, pl:pl, nm:nm, fill:fill, tint:tint, paint:paint, card:card, tbox:tbox, board:board, orderList:orderList, banner:banner, lobbyName:lobbyName };
 })();

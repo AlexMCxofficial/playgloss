@@ -260,13 +260,17 @@ var PGQuiz = (function () {
     var ranks = new Map(), rows = ordered.map(function (p, i) {
       var rank = i + 1, old = previous.get(p.id);
       ranks.set(p.id, rank);
-      return { name: p.name, rank: rank, score: p.score, streak: streaks ? p.streak : 0,
+      var row = { name: p.name, rank: rank, score: p.score, streak: streaks ? p.streak : 0,
         move: old == null ? 0 : Math.sign(old - rank) };
+      if (p.fmt) row.fmt = p.fmt;
+      return row;
     });
     var max = streaks ? Math.max(0, ...ordered.map(function (p) { return p.streak; })) : 0;
     var tied = max >= 3 ? ordered.filter(function (p) { return p.streak === max; }) : [];
-    return { rows: rows.slice(0, 5), ranks: ranks,
-      highest: tied.length ? { name: tied[Math.floor(random() * tied.length)].name, streak: max } : null };
+    var leader = tied.length ? tied[Math.floor(random() * tied.length)] : null;
+    var highest = leader ? { name: leader.name, streak: max } : null;
+    if (leader && leader.fmt) highest.fmt = leader.fmt;
+    return { rows: rows.slice(0, 5), ranks: ranks, highest: highest };
   }
 
   return { FORMATS: FORMATS, LAUNCH: LAUNCH, MAX_QUESTIONS: MAX_QUESTIONS, CUSTOM_SECONDS: CUSTOM_SECONDS,
