@@ -1,0 +1,1 @@
+Tap E beside the theme switcher to toggle Extreme color. Guests can format their names with bold, italic, and underline in Traditional and Kahoot-like games. Traditional guests can also pick their player color. The full MIT License is available in Documentation under Privacy and Legal → Credits.
