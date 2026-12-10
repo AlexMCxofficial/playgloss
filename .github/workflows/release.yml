@@ -68,6 +68,11 @@ jobs:
         working-directory: native
         run: npm ci
 
+      # Cargo runs directly here, so Tauri's beforeBuildCommand has not run yet.
+      - name: Build frontend assets for native tests
+        working-directory: native
+        run: npm run build:web
+
       - name: Test desktop native code
         run: cargo test --locked --lib --manifest-path native/src-tauri/Cargo.toml
 
