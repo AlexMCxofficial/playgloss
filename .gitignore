@@ -4,9 +4,9 @@ node_modules/
 .pnp.js
 
 # Build outputs
-src-tauri/target/
-src-tauri/gen/
-web/dist/
+native/src-tauri/target/
+native/src-tauri/gen/
+native/dist/
 
 # IDE
 .vscode/
@@ -19,8 +19,6 @@ web/dist/
 .DS_Store
 Thumbs.db
 
-# Tauri
-src-tauri/target/release/
 
 # Logs
 npm-debug.log*
