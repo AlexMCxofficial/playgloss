@@ -5,7 +5,7 @@ const vm = require("node:vm");
 
 const app = fs.readFileSync("web/js/app.js", "utf8");
 const splash = fs.readFileSync("web/js/splash.js", "utf8");
-const nativeConfig = require("../src-tauri/tauri.conf.json").app.windows[0];
+const nativeConfig = require("../native/src-tauri/tauri.conf.json").app.windows[0];
 const storage = new Map([["startup-splash", "off"]]);
 const key = "playgloss-window-mode";
 

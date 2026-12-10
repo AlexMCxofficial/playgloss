@@ -12,7 +12,9 @@ An English guess-the-meaning game for one to four players sharing one screen. Sp
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
 
-For 0.2.7, the Android and 32-bit Windows installer filenames are `PlayGloss_0.2.7_android.apk` and `PlayGloss_0.2.7_Windows10_32bit-setup.exe`. See the [0.2.7 release notes](RELEASE_NOTES_0.2.7.md).
+For 0.2.8, the Android and 32-bit Windows installer filenames are `PlayGloss_0.2.8_android.apk` and `PlayGloss_0.2.8_Windows10_32bit-setup.exe`. See the [0.2.8 release notes](RELEASE_NOTES_0.2.8.md).
+
+Since 0.2.8 the apps are built from their own `native/` folder and use noticeably less memory (see [Memory use](#memory-use)).
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
@@ -122,11 +124,17 @@ Open [http://localhost:8000/](http://localhost:8000/). The source-folder page op
 
 ## Build the apps
 
-The apps are made with [Tauri 2](https://tauri.app/). The game itself is the plain files in `web/`, so there is nothing to compile for the front end.
+The apps are made with [Tauri 2](https://tauri.app/) and live in their own folder, `native/`. The game itself is the plain files in `web/`, so there is nothing to compile for the front end: before every build, `native/build-web.mjs` copies `web/` into `native/dist/` and leaves out the files only the website needs (the offline service worker, the web app manifest and the Safari home-screen icon).
 
+    cd native
     npm install
     npx tauri dev            # opens the app window
     npx tauri build          # builds installers for your own system
+
+Run the game's tests and the release-version check from the project folder:
+
+    npm test
+    npm run check-version
 
 You need Rust and your system's Tauri prerequisites first. GitHub Actions builds the installers for every platform (manual runs only):
 
@@ -135,13 +143,21 @@ You need Rust and your system's Tauri prerequisites first. GitHub Actions builds
 - **Build Android APK:** the signed `.apk` (needs signing secrets in the repository settings)
 - **Deploy website:** publishes `web/` to GitHub Pages whenever it changes
 
-For local Android builds, install the same SDK and NDK versions as the Android workflow. After `npx tauri android init`, apply the release settings and copy the launcher resources before building:
+For local Android builds, install the same SDK and NDK versions as the Android workflow. From `native/`, after `npx tauri android init`, apply the release settings and copy the launcher resources before building:
 
-    python3 tools/configure-android.py
+    python3 ../tools/configure-android.py
     cp -R src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
     npx tauri android build --apk
 
 The release configuration compiles against and targets SDK 36. This keeps LAN access available on Android 17 with the existing network permission.
+
+### Memory use
+
+The app window is the system web view (WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS, Android System WebView). Most of the memory an app like this uses belongs to that browser engine, not to the game. Since 0.2.8 the apps keep it small:
+
+- **Windows:** WebView2 starts with the browser features PlayGloss never uses turned off (`additionalBrowserArgs` in `native/src-tauri/tauri.conf.json`): no back/forward page cache, no spare pre-started renderer, a single renderer process, no translation, background networking, component updates, sync, extensions or media casting, and V8 tuned for size. While the window is minimized, WebView2 is asked to keep as little memory as it can; restoring the window brings it back to normal (`native/src-tauri/src/memory.rs`). Online play keeps working while minimized.
+- **Linux:** WebKitGTK uses its document-viewer cache model (no page cache and small memory caches).
+- **All platforms:** the app no longer loads the website's service worker or manifest, background videos and animated profile media pause while the window is hidden, and the sound engine releases the audio device while the window is hidden.
 
 ## Project layout
 
@@ -160,8 +176,13 @@ The release configuration compiles against and targets SDK 36. This keeps LAN ac
       js/transfer.js     saving, copying and loading configuration and word list files
       fonts/             Lato, Fira Code and JetBrains Mono (SIL OFL, see CREDITS.md)
       js/words.js        generated questions
-    src-tauri/           Tauri app configuration for the desktop and Android apps
+    native/              the desktop and Android apps
+      package.json       Tauri command-line tools and build scripts for the apps
+      build-web.mjs      copies web/ into native/dist/ without the website-only files
+      src-tauri/         Tauri app configuration and native code (LAN server, guest client, memory settings)
     tools/build_words.py builds the word list (1,400 words per level) from WordNet
+    tools/run-tests.js   runs every test in tests/ (npm test)
+    tools/check-release-version.js   checks that every version number and the Android store changelog match
     fastlane/            store text and screenshots for F-Droid
     .github/workflows/   the build and publishing workflows
 

@@ -1,12 +1,12 @@
 // Release checks for files that must ship together. Run: node tests/test_assets.js
-// 1) every file the guest page needs is on the host's download whitelist (src-tauri/src/lan.rs)
+// 1) every file the guest page needs is on the host's download whitelist (native/src-tauri/src/lan.rs)
 // 2) every file the offline cache lists really exists
 // 3) every level has 1,400 words (11,200 in all), no word is used twice, and the wrong meanings are real
 var assert = require("assert"), fs = require("fs"), path = require("path");
 var root = path.join(__dirname, "..");
 var read = function (p) { return fs.readFileSync(path.join(root, p), "utf8"); };
 
-var lan = read("src-tauri/src/lan.rs"), block = /const ASSETS: \[&str; (\d+)\] = \[([\s\S]*?)\];/.exec(lan);
+var lan = read("native/src-tauri/src/lan.rs"), block = /const ASSETS: \[&str; (\d+)\] = \[([\s\S]*?)\];/.exec(lan);
 var served = block[2].match(/"[^"]+"/g).map(function (s) { return s.slice(1, -1); });
 assert.strictEqual(served.length, Number(block[1]), "ASSETS length must match its declared size");
 

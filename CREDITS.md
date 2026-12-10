@@ -66,7 +66,7 @@ The Android app also uses the Rust project's `libc` bindings (MIT or Apache 2.0)
 
 ## Shipped with the game (online play only)
 
-The in-app join client (`src-tauri/src/guest.rs`), the join link reader (`web/js/online/link.js`) and the in-app QR scanning are original PlayGloss code under the MIT License. QR scanning uses the `BarcodeDetector` that a browser or system already provides; no scanning library is included, so there is nothing extra to credit or license.
+The in-app join client (`native/src-tauri/src/guest.rs`), the join link reader (`web/js/online/link.js`) and the in-app QR scanning are original PlayGloss code under the MIT License. QR scanning uses the `BarcodeDetector` that a browser or system already provides; no scanning library is included, so there is nothing extra to credit or license.
 
 ### lean-qr by David Evans (MIT)
 

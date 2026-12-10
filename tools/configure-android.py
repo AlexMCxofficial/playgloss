@@ -44,5 +44,5 @@ def configure(project):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("project", type=Path, nargs="?", default=ROOT / "src-tauri/gen/android")
+    parser.add_argument("project", type=Path, nargs="?", default=ROOT / "native/src-tauri/gen/android")
     configure(parser.parse_args().project)
