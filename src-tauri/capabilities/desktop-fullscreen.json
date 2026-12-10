@@ -3,5 +3,5 @@
   "description": "Lets the main desktop window enter and exit fullscreen",
   "windows": ["main"],
   "platforms": ["linux", "macOS", "windows"],
-  "permissions": ["core:window:allow-set-fullscreen"]
+  "permissions": ["core:window:allow-is-fullscreen", "core:window:allow-set-fullscreen"]
 }

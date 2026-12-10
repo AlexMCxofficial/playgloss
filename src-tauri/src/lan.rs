@@ -39,7 +39,7 @@ const MAX_IP_HITS: usize = 150; // requests from one device per 10 seconds
 const POLL_SECS: u64 = 20; // how long a "wait for messages" request is held
 
 // The only files a guest may download. They come from the app's own embedded web folder.
-const ASSETS: [&str; 47] = [
+const ASSETS: [&str; 49] = [
     "/join.html",
     "/quiz-join.html",
     "/js/online/quiz.js",
@@ -62,6 +62,8 @@ const ASSETS: [&str; 47] = [
     "/js/core/wheel.js",
     "/js/core/game.js",
     "/js/core/filter.js",
+    "/js/name-style.js",
+    "/js/color.js",
     "/js/profile.js",
     "/js/view.js",
     "/js/egg.js",
