@@ -11,7 +11,7 @@ var PGMedia = (function () {
       var request = indexedDB.open("playgloss-media", 1);
       request.onupgradeneeded = function () { request.result.createObjectStore("files"); };
       request.onsuccess = function () { resolve(request.result); };
-      request.onerror = function () { reject(request.error); };
+      request.onerror = function () { database = null; reject(request.error); }; // let the next call try again
     });
     return database.then(function (db) {
       return new Promise(function (resolve, reject) {
@@ -235,8 +235,17 @@ var PGMedia = (function () {
     el.src = url;
     container.replaceChildren(el);
     if (!gif) el.play().catch(function () {});
+    // Moving pictures stop decoding while the page is hidden (minimized app, other tab) and carry on when it is back.
+    var resume = false;
+    function visibility() {
+      if (gif || disposed) return;
+      if (document.hidden) { resume = !el.paused; el.pause(); }
+      else if (resume) { resume = false; el.play().catch(function () {}); }
+    }
+    document.addEventListener("visibilitychange", visibility);
     return function () {
       disposed = true;
+      document.removeEventListener("visibilitychange", visibility);
       if (frame !== null) el.cancelVideoFrameCallback(frame);
       if (!gif) { el.pause(); el.removeAttribute("src"); el.load(); }
       el.remove(); URL.revokeObjectURL(url);

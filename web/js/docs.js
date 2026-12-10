@@ -179,7 +179,9 @@
 
   // ---------- sidebar (large screens) and drawer (tablets and phones) ----------
   function layout() {
-    var wide = P.isWide(), open = wide ? P.open() : drawerOpen;
+    var wide = P.isWide();
+    if (wide) drawerOpen = false; // the drawer only exists on narrow screens
+    var open = wide ? P.open() : drawerOpen;
     sidebar.classList.toggle("is-open", open);
     backdrop.hidden = wide || !drawerOpen;
     toggle.setAttribute("aria-expanded", open);
@@ -187,7 +189,6 @@
     menuBtn.setAttribute("aria-expanded", drawerOpen);
     if (wide) { document.body.classList.remove("docs-lock"); }
     else document.body.classList.toggle("docs-lock", drawerOpen);
-    if (wide && drawerOpen) drawerOpen = false;
   }
   function setDrawer(on, restoreFocus) {
     drawerOpen = on; layout();

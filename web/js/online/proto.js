@@ -8,7 +8,7 @@
 //     It protects everything during the game.
 //   Every message is encrypted and checked (XSalsa20-Poly1305) with a new random nonce. A session message also carries
 //     a counter and its direction, so changed, forged, replayed, old and reflected messages are dropped.
-// The relay in src-tauri/src/lan.rs only ever sees the base64url text these functions produce.
+// The relay in native/src-tauri/src/lan.rs only ever sees the base64url text these functions produce.
 var Proto = (function () {
   "use strict";
   var enc = new TextEncoder(), dec = new TextDecoder();

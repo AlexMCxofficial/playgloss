@@ -12,7 +12,7 @@
   if (!K || K.length !== 32) { $("join-status").textContent = "Invalid game code."; $("join").hidden = false; return; }
 
   // Opened inside the PlayGloss app (join.html?h=<address>#<code>): the app's own small client talks to the host
-  // (src-tauri/src/guest.rs). Opened from the host's link in any browser: the page talks to its own address.
+  // (native/src-tauri/src/guest.rs). Opened from the host's link in any browser: the page talks to its own address.
   var H = null, invoke = null;
   try {
     var q = new URLSearchParams(location.search).get("h");
@@ -22,7 +22,7 @@
     }
   } catch (e) {}
 
-  // Transport (matches src-tauri/src/lan.rs):
+  // Transport (matches native/src-tauri/src/lan.rs):
   //   POST /m/<guestId>        one message, answer 204
   //   GET  /p/<guestId>?a=<n>  long poll, answer {"n":<highest number>,"m":["...", ...]}
   var transport = (function () {
@@ -67,7 +67,8 @@
             return r.json;
           })
           .then(function (res) {
-            if (stopped) return;
+            // A stopped loop must give the flag back, or the next connect() would never start polling again.
+            if (stopped) { polling = false; return; }
             if (res && Array.isArray(res.m)) {
               res.m.forEach(function (text) { if (typeof text === "string") guest.receive(text); });
               if (typeof res.n === "number" && res.n > ack) ack = res.n;

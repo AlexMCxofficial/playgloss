@@ -342,6 +342,8 @@
       render();
     } catch (err) {
       opening = false;
+      clearInterval(refreshTimer); refreshTimer = null;
+      if (room) { room.stop(); room = null; }
       if (listener) { listener(); listener = null; }
       if (relay) { await invoke("lan_stop").catch(function () {}); relay = null; }
       status.textContent = "Could not start the room. " + (err.message || String(err));

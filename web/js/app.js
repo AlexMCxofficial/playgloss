@@ -28,7 +28,8 @@ var PGWindow = (function () {
         if (remember) localStorage.setItem(key, mode);
       } catch (err) {
         console.warn("Could not change the window mode", err);
-        if (remember) document.getElementById("window-mode-status").textContent = "Could not apply or save the window mode.";
+        var status = remember && document.getElementById("window-mode-status");
+        if (status) status.textContent = "Could not apply or save the window mode.";
       } finally {
         switching = false;
       }

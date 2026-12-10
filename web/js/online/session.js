@@ -31,9 +31,11 @@ var Session = (function () {
   var LEVELS = ["very-easy", "easy", "normal", "hard", "very-hard", "extremely-hard", "insanely-hard", "impossible"];
   var TIMES = ["very-easy", "easy", "normal", "hard", "very-hard", "extremely-hard", "insanely-hard", "impossible"]; // same names as Game.TIMES
   // A whole number from a message, kept inside lo..hi (and on a multiple of step); d when it is not a number.
+  // Only numbers and number text count: null, "", true and [] would otherwise turn into 0 or 1 instead of the default.
   function clampInt(v, lo, hi, step, d) {
-    v = Math.round(Number(v) / step) * step;
-    return typeof v === "number" && isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d;
+    var n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+    n = Math.round(n / step) * step;
+    return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d;
   }
   // The custom setup of a game (hearts, target score, time to answer, wheel colors) as plain, checked values.
   function cleanCustom(c) {

@@ -27,7 +27,7 @@
     if (!own) { console.warn("Ignored error from outside the page:", msg, url, line); return true; }
     var d = $("err-box");
     if (!d) {
-      d = h("div", "err-box"); d.style.cssText = "position:fixed;bottom:10px;left:10px;right:10px;background:#800;color:#fff;padding:10px;font-family:sans-serif;z-index:9999;";
+      d = h("div", "err-box"); d.id = "err-box"; d.style.cssText = "position:fixed;bottom:10px;left:10px;right:10px;background:#800;color:#fff;padding:10px;font-family:sans-serif;z-index:9999;";
       document.body.appendChild(d);
     }
     d.textContent = "JS Error: " + msg + " (line " + line + ")";

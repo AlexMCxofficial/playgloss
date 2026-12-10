@@ -31,7 +31,7 @@ var PGDocs = (function () {
     else if (query.addListener) query.addListener(changed);
   }
   listen(phoneQuery); listen(wideQuery);
-  window.addEventListener("storage", function (e) { if (e.key === KEY_SIDE || e.key === KEY_OPEN) changed(); });
+  window.addEventListener("storage", function (e) { if (e.key === KEY_SIDE || e.key === KEY_OPEN || e.key === null) changed(); });
 
   apply();
   return {

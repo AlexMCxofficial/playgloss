@@ -84,7 +84,7 @@ var PGAudio = (function () {
 
   function stopSources(group) {
     group.forEach(function (player) {
-      player.stop();
+      try { player.stop(); } catch (err) { /* already stopped */ }
       sources.delete(player);
     });
     group.clear();
@@ -117,9 +117,12 @@ var PGAudio = (function () {
     function cue() {
       if (played || !buffer || mark !== generation || !audible() || context.state !== "running" || now() - requested > 350) return;
       played = true;
+      context.removeEventListener("statechange", cue);
       start(buffer, context.currentTime);
     }
     context.addEventListener("statechange", cue);
+    // The splash sound is only wanted right away; stop listening once it can no longer play.
+    setTimeout(function () { context.removeEventListener("statechange", cue); }, 400);
     load("splash_screen").then(function (clip) { buffer = clip; cue(); });
   }
 
@@ -230,7 +233,15 @@ var PGAudio = (function () {
   document.addEventListener("DOMContentLoaded", function () {
     Array.prototype.forEach.call(document.querySelectorAll("[data-audio-controls]"), mount);
   });
-  document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); });
+  // A hidden page plays nothing, so the audio device is released (suspend) until the page is shown again.
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      stop();
+      if (context && context.state === "running") Promise.resolve(context.suspend()).catch(function () {});
+    } else if (context && audible() && context.state === "suspended") {
+      Promise.resolve(context.resume()).catch(function () {});
+    }
+  });
   window.addEventListener("pagehide", stop);
   window.addEventListener("pageshow", function () { readPreferences(); update(); });
   window.addEventListener("storage", function (e) {

@@ -125,7 +125,7 @@ var Overlays = (function () {
     return p;
   }
   // Drops every open or waiting question (the game they belong to is over). Their answers never arrive.
-  function cancelAsk() { askQueue = Promise.resolve(); var d = $("dlg"); if (d.open) d.close(); }
+  function cancelAsk() { askQueue = Promise.resolve(); $("dlg-preview").replaceChildren(); var d = $("dlg"); if (d.open) d.close(); }
 
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
