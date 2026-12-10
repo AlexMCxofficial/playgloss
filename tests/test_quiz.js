@@ -103,29 +103,31 @@ function harness(settings, eggRules, random = () => 0.4, power) {
     },
     drop(id) { dropped.add(id); }
   });
-  function join(name, token) {
+  function join(name, token, fmt) {
     const guest = Proto.guestHello(room.key, []);
     const sendRaw = (text) => room.receive(guest.id, text);
     sendRaw(guest.text);
     const channel = Proto.guestAnswer(room.key, guest.pair, out.get(guest.id).shift()).chan;
     const send = (msg) => sendRaw(channel.send(msg));
     const read = () => out.get(guest.id).splice(0).map(t => channel.recv(t));
-    send({ t: "join", name, token });
+    send({ t: "join", name, token, fmt });
     return { id: guest.id, send, read };
   }
   return { room, join, dropped, advance(ms) { time += ms; } };
 }
 
 const h = harness(custom);
-const a = h.join("Alice"), b = h.join("Bob");
+const a = h.join("Alice", null, "biu"), b = h.join("Bob", null, "invalid");
 assert.equal(a.read()[0].t, "waiting");
 assert.equal(b.read()[0].t, "waiting");
 const refused = h.join("Casey");
 assert.match(refused.read()[0].why, /full/);
 h.room.approve(a.id);
 h.room.approve(b.id);
-const joined = a.read()[0];
+const [joined, lobby] = a.read();
 assert.equal(joined.t, "joined");
+assert.deepEqual(lobby.nameFormats, ["biu"]);
+assert.deepEqual(b.read().at(-1).nameFormats, ["biu", ""]);
 const resumed = h.join("Alice", joined.token);
 assert.equal(resumed.read()[0].token, joined.token);
 assert.match(a.read()[0].why, /rejoined/);
@@ -148,6 +150,8 @@ for (let round = 1; round <= 3; round++) {
   b.send({ t: "answer", round, answer: round === 1 ? [1] : correct });
   const reveal = resumed.read().at(-1);
   assert.equal(reveal.phase, "reveal");
+  assert.equal(h.room.leaders.rows.find(row => row.name === "Alice").fmt, "biu");
+  assert.equal(h.room.leaders.rows.find(row => row.name === "Bob").fmt, undefined);
   assert.equal(reveal.result.ok, true);
   assert.deepEqual(reveal.result.correct, correct);
   assert.equal(reveal.distribution.assigned, 2);

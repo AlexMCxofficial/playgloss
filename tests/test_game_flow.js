@@ -27,10 +27,11 @@ function makePage(html) {
   const byId = {};
   const match = (n, sel) => { const m = /^(\w+)\[data-(\w+)\]$/.exec(sel); return !!m && n.tagName === m[1] && n.dataset[m[2]] !== undefined; };
   function mk(tag) {
-    const e = { tagName: tag, children: [], parent: null, attrs: {}, dataset: {}, listeners: {}, _text: "", hidden: false, disabled: false, open: false, className: "", value: "", style: { setProperty() {}, cssText: "" } };
+    const e = { tagName: tag, children: [], parent: null, attrs: {}, dataset: {}, listeners: {}, _text: "", hidden: false, disabled: false, open: false, className: "", value: "", style: { setProperty(k, v) { this[k] = v; }, cssText: "" } };
     e.classList = {
       add(c) { if (!e.className.split(" ").includes(c)) e.className = (e.className + " " + c).trim(); },
       remove(c) { e.className = e.className.split(" ").filter((item) => item !== c).join(" "); },
+      toggle(c, on) { if (on) this.add(c); else this.remove(c); },
       contains(c) { return e.className.split(" ").includes(c); }
     };
     e.appendChild = (c) => { c.parent = e; e.children.push(c); return c; };
@@ -38,6 +39,7 @@ function makePage(html) {
     e.replaceChildren = (...children) => { e.children = []; e.append(...children); };
     e.removeChild = (c) => { e.children = e.children.filter((x) => x !== c); return c; };
     e.setAttribute = (k, v) => { e.attrs[k] = String(v); };
+    e.getAttribute = (k) => e.attrs[k] ?? null;
     e.addEventListener = (t, f) => { (e.listeners[t] = e.listeners[t] || []).push(f); };
     e.closest = (sel) => { for (let n = e; n; n = n.parent) if (match(n, sel)) return n; return null; };
     e.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
@@ -331,14 +333,22 @@ function sandbox(htmlFile, extra) {
         return relay.poll(p[2], +p[3]).then((j) => ({ ok: true, status: 200, json: () => Promise.resolve(j) }));
       }
     });
-    G.load(SHARED.concat(["js/view.js", "js/online/proto.js", "js/online/session.js", "js/online/guest.js", "js/online/link.js", "js/join.js"]));
+    G.load(SHARED.concat(["js/name-style.js", "js/color.js", "js/view.js", "js/online/proto.js", "js/online/session.js", "js/online/guest.js", "js/online/link.js", "js/join.js"]));
     gp = G.page;
     $g("join-name").value = "iPad";
+    for (const style of ["B", "I", "U"]) click(gp, btn($g("join-name-row"), style));
+    $g("guest-custom-color").checked = true;
+    $g("guest-custom-color").onchange();
+    click(gp, buttons($g("guest-color-picker")).find((b) => b.dataset.c === "#8e44c9"));
     click(gp, $g("join-go")); await advance(100);
     const approve = btn($h("dlg-btns"), "Approve"); assert(approve, "the host is asked to approve");
     click(hp, approve); await advance(300);
     assert(/Seated at seat 2|Waiting for host to start/.test($g("lobby-status").textContent), $g("lobby-status").textContent);
     assert.strictEqual($g("mtabs").hidden, true, "phone game tabs stay hidden in the guest lobby");
+    for (const lobby of [$h("lobby-seats"), $g("lobby-seats")]) {
+      assert(find(lobby, (e) => e.className === "nm b i u" && e.textContent === "iPad"));
+      assert(find(lobby, (e) => e.classList.contains("lobby-color") && e.style["--team"] === "#8e44c9"));
+    }
   });
 
   const startGame = async (hostFirst) => {
@@ -353,6 +363,10 @@ function sandbox(htmlFile, extra) {
 
   await test("guest's turn: the question is on the guest's screen only", async () => {
     await startGame(false);
+    for (const seat of [$h("cards-1"), $g("cards-1")]) {
+      assert.equal(seat.children[0].style["--team"], "#8e44c9", "both devices show the guest's player color");
+      assert(find(seat, (e) => e.className === "nm b i u" && e.textContent === "iPad"));
+    }
     assert.strictEqual($h("mtabs").hidden, false, "phone game tabs appear in the host game");
     assert.strictEqual($g("mtabs").hidden, false, "phone game tabs appear in the guest game");
     assert.strictEqual($g("spin").disabled, false, "the guest can spin");
