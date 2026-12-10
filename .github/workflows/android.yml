@@ -9,6 +9,9 @@ name: Build Android APK
 #   ANDROID_KEYSTORE_PASSWORD  the keystore password
 #   ANDROID_KEY_ALIAS          the key alias inside the keystore
 #   ANDROID_KEY_PASSWORD       (optional) only if the key has a different password than the keystore
+#
+# The app is built from native/ (Tauri project in native/src-tauri, generated Android project in
+# native/src-tauri/gen/android).
 on:
   workflow_dispatch:
 
@@ -50,6 +53,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
+          cache-dependency-path: native/package-lock.json
 
       - name: Check release version
         run: node tools/check-release-version.js
@@ -59,11 +63,7 @@ jobs:
 
       # The game's own checks. A broken build never reaches a phone.
       - name: Run the game tests
-        run: |
-          for t in tests/*.js; do
-            echo "== $t"
-            node "$t"
-          done
+        run: node tools/run-tests.js
 
       - uses: actions/setup-java@v5
         with:
@@ -77,7 +77,7 @@ jobs:
 
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: native/src-tauri
           key: android
 
       # Install the pinned platform, build-tools and NDK in the next step.
@@ -93,22 +93,25 @@ jobs:
           echo "NDK_HOME=$ANDROID_HOME/ndk/${NDK}" >> "$GITHUB_ENV"
 
       - name: Install the Tauri tools
+        working-directory: native
         run: npm ci
 
       - name: Initialize Tauri Android project if needed
+        working-directory: native
         run: |
           if [ ! -d "src-tauri/gen/android" ]; then
             npx tauri android init --ci
           fi
 
       - name: Install PlayGloss launcher icons
-        run: cp -R src-tauri/icons/android/. src-tauri/gen/android/app/src/main/res/
+        run: cp -R native/src-tauri/icons/android/. native/src-tauri/gen/android/app/src/main/res/
 
       - name: Configure Android LAN access and QR scanning
         run: python3 tools/configure-android.py
 
       # Build one universal APK for all phone types.
       - name: Build the universal APK
+        working-directory: native
         run: npx tauri android build --apk --ci
 
       # zipalign first, then apksigner (changing a file after signing would break the signature).
@@ -126,13 +129,15 @@ jobs:
           trap 'rm -f "$KS"' EXIT
           echo "$KEYSTORE_B64" | base64 -d > "$KS"
           mkdir dist
-          APK=$(find src-tauri/gen/android -path "*/outputs/apk/*" -name "*.apk" | head -1)
+          APK=$(find native/src-tauri/gen/android -path "*/outputs/apk/*" -name "*.apk" | head -1)
           if [ -z "$APK" ]; then
             echo "::error::The build made no APK"
             exit 1
           fi
           "$BT/aapt" dump badging "$APK" | grep -x "targetSdkVersion:'36'"
           "$BT/aapt" dump permissions "$APK" | grep -F "android.permission.INTERNET"
+          CODE=$(node -p 'require("./native/src-tauri/tauri.conf.json").bundle.android.versionCode')
+          "$BT/aapt" dump badging "$APK" | grep -F "versionCode='${CODE}' versionName='${VERSION}'"
           OUT="dist/PlayGloss_${VERSION}_android.apk"
           "$BT/zipalign" -P 16 -f 4 "$APK" "$RUNNER_TEMP/aligned.apk"
           "$BT/apksigner" sign \

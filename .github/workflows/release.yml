@@ -6,11 +6,18 @@ name: Build desktop apps
 #   PlayGloss-macos    (universal .dmg)
 #   PlayGloss-linux    (.deb and .AppImage)
 # Then create the release on GitHub yourself and upload the files from those zips.
+#
+# The app is built from native/ (Tauri project in native/src-tauri). native/build-web.mjs copies web/ into
+# native/dist without the website-only files before every build.
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -34,17 +41,14 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: native/package-lock.json
 
       - name: Check release version
         run: node tools/check-release-version.js
 
       - name: Run the tests
-        shell: bash
-        run: |
-          for t in tests/*.js; do
-            echo "== $t"
-            node "$t"
-          done
+        run: node tools/run-tests.js
 
       - name: Install Linux libraries
         if: matrix.os == 'ubuntu-22.04'
@@ -58,14 +62,18 @@ jobs:
 
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: native/src-tauri
 
-      - run: npm ci
+      - name: Install the Tauri tools
+        working-directory: native
+        run: npm ci
 
       - name: Test desktop native code
-        run: cargo test --locked --lib --manifest-path src-tauri/Cargo.toml
+        run: cargo test --locked --lib --manifest-path native/src-tauri/Cargo.toml
 
-      - run: npx tauri build ${{ matrix.args }}
+      - name: Build the app
+        working-directory: native
+        run: npx tauri build ${{ matrix.args }}
 
       # Copy only the finished installers into one flat folder so the
       # downloaded zip contains just the files you upload to the release.
@@ -73,7 +81,7 @@ jobs:
         shell: bash
         run: |
           mkdir dist
-          find src-tauri/target -path "*/release/bundle/*" -type f \
+          find native/src-tauri/target -path "*/release/bundle/*" -type f \
             \( -name "*.exe" -o -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" \) \
             -exec cp {} dist/ \;
           ls -l dist

@@ -3,11 +3,16 @@ name: Build Windows 32-bit app
 # Manual only: Actions tab > Build Windows 32-bit app > Run workflow.
 # When it finishes, open the run page and download the zip under "Artifacts"
 # (PlayGloss-windows-32bit). Upload the .exe inside it to your release yourself.
+# The app is built from native/ (see the note in release.yml).
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: windows-32bit
+  cancel-in-progress: true
 
 jobs:
   windows32:
@@ -18,17 +23,14 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 24
+          cache: npm
+          cache-dependency-path: native/package-lock.json
 
       - name: Check release version
         run: node tools/check-release-version.js
 
       - name: Run the tests
-        shell: bash
-        run: |
-          for t in tests/*.js; do
-            echo "== $t"
-            node "$t"
-          done
+        run: node tools/run-tests.js
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -36,15 +38,19 @@ jobs:
 
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: src-tauri
+          workspaces: native/src-tauri
           key: windows-32bit
 
-      - run: npm ci
+      - name: Install the Tauri tools
+        working-directory: native
+        run: npm ci
 
       - name: Test 32-bit native code
-        run: cargo test --locked --lib --target i686-pc-windows-msvc --manifest-path src-tauri/Cargo.toml
+        run: cargo test --locked --lib --target i686-pc-windows-msvc --manifest-path native/src-tauri/Cargo.toml
 
-      - run: npx tauri build --bundles nsis --target i686-pc-windows-msvc
+      - name: Build the app
+        working-directory: native
+        run: npx tauri build --bundles nsis --target i686-pc-windows-msvc
 
       - name: Collect installer
         shell: bash
@@ -52,7 +58,7 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           VERSION=$(node -p 'require("./package.json").version')
-          installers=(src-tauri/target/i686-pc-windows-msvc/release/bundle/nsis/*.exe)
+          installers=(native/src-tauri/target/i686-pc-windows-msvc/release/bundle/nsis/*.exe)
           if (( ${#installers[@]} != 1 )); then
             echo "::error::Expected one 32-bit NSIS installer, found ${#installers[@]}"
             exit 1

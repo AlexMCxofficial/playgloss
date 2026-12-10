@@ -3,7 +3,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["web/**", "tests/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", "tests/**", "tools/run-tests.js", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,12 +25,7 @@ jobs:
           node-version: 24
 
       - name: Run the tests
-        shell: bash
-        run: |
-          for t in tests/*.js; do
-            echo "== $t"
-            node "$t"
-          done
+        run: node tools/run-tests.js
       - uses: actions/configure-pages@v6
       - name: Check the site folder
         run: |
