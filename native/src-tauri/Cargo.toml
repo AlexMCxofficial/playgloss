@@ -1,0 +1,39 @@
+[package]
+name = "playgloss"
+version = "0.2.8"
+description = "An English guess-the-meaning game for two players"
+authors = ["PlayGloss Contributors"]
+license = "MIT"
+edition = "2021"
+
+[lib]
+name = "playgloss_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+
+[target.'cfg(target_os = "android")'.dependencies]
+libc = "0.2"
+
+# Only used by memory.rs to lower the web view's memory use. These are the same crates (and versions) that Tauri
+# already builds on each system, so nothing new is downloaded or added to the app.
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "2.0"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+
+# Smallest native code: this is the size profile recommended in the Tauri docs. It only changes how the Rust code is
+# compiled (smaller file, a bit more build time); the app behaves the same.
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
