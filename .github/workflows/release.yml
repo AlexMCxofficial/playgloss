@@ -4,7 +4,7 @@ name: Build desktop apps
 # When it finishes, open the run page and download the zips under "Artifacts":
 #   PlayGloss-windows  (64-bit .exe installer)
 #   PlayGloss-macos    (universal .dmg)
-#   PlayGloss-linux    (.deb and .AppImage)
+#   PlayGloss-linux    (.deb, .rpm and .AppImage)
 # Then create the release on GitHub yourself and upload the files from those zips.
 #
 # The app is built from native/ (Tauri project in native/src-tauri). native/build-web.mjs copies web/ into
@@ -33,7 +33,7 @@ jobs:
             args: --bundles dmg --target universal-apple-darwin
           - os: ubuntu-22.04
             name: PlayGloss-linux
-            args: --bundles deb,appimage
+            args: --bundles deb,rpm,appimage
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
@@ -87,7 +87,7 @@ jobs:
         run: |
           mkdir dist
           find native/src-tauri/target -path "*/release/bundle/*" -type f \
-            \( -name "*.exe" -o -name "*.dmg" -o -name "*.deb" -o -name "*.AppImage" \) \
+            \( -name "*.exe" -o -name "*.dmg" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" \) \
             -exec cp {} dist/ \;
           ls -l dist
           case "${{ matrix.os }}" in
@@ -95,6 +95,7 @@ jobs:
             macos-*) test -n "$(find dist -maxdepth 1 -name '*.dmg' -print -quit)" ;;
             ubuntu-*)
               test -n "$(find dist -maxdepth 1 -name '*.deb' -print -quit)"
+              test -n "$(find dist -maxdepth 1 -name '*.rpm' -print -quit)"
               test -n "$(find dist -maxdepth 1 -name '*.AppImage' -print -quit)"
               ;;
           esac
