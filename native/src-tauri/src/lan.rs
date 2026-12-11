@@ -39,10 +39,12 @@ const MAX_IP_HITS: usize = 150; // requests from one device per 10 seconds
 const POLL_SECS: u64 = 20; // how long a "wait for messages" request is held
 
 // The only files a guest may download. They come from the app's own embedded web folder.
-const ASSETS: [&str; 49] = [
+const ASSETS: [&str; 51] = [
     "/join.html",
     "/quiz-join.html",
     "/js/online/quiz.js",
+    "/js/online/quiz-loot.js",
+    "/js/online/room-controls.js",
     "/js/online/quiz-join.js",
     "/js/online/quiz-flight.js",
     "/js/online/quiz-view.js",
@@ -139,7 +141,7 @@ pub fn lan_start(app: AppHandle, hub: State<'_, Hub>) -> Result<String, String> 
 #[tauri::command]
 pub fn lan_start_quiz(app: AppHandle, hub: State<'_, Hub>, max_players: usize) -> Result<String, String> {
     let limit = crate::quiz::quiz_capacity();
-    if !(2..=limit).contains(&max_players) {
+    if !(1..=limit).contains(&max_players) {
         return Err("Spectator hosting needs a desktop app and a supported room size.".to_string());
     }
     start(app, &hub, max_players)
