@@ -1,0 +1,1 @@
+Join Gold Hunt and Fish Catching games hosted from desktop. Online rooms support passwords, locks, and late joins. Local games and hosts can enable a wrong-answer penalty. Fixed player names wrapping letter by letter beside profile artwork.
