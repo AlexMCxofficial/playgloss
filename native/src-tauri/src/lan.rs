@@ -39,7 +39,7 @@ const MAX_IP_HITS: usize = 150; // requests from one device per 10 seconds
 const POLL_SECS: u64 = 20; // how long a "wait for messages" request is held
 
 // The only files a guest may download. They come from the app's own embedded web folder.
-const ASSETS: [&str; 51] = [
+const ASSETS: [&str; 54] = [
     "/join.html",
     "/quiz-join.html",
     "/js/online/quiz.js",
@@ -77,6 +77,9 @@ const ASSETS: [&str; 51] = [
     "/js/join.js",
     "/logo.svg",
     "/img/heart.png",
+    "/img/quiz-chest.webp",
+    "/img/quiz-chest-open.webp",
+    "/img/quiz-fish.webp",
     "/icons/icon-192.png",
     "/icons/icon-512.png",
     "/fonts/lato-latin-400-normal.woff2",
@@ -580,6 +583,8 @@ fn asset(app: &AppHandle, path: &str) -> Option<(String, Vec<u8>)> {
         "text/javascript".into()
     } else if name.ends_with(".woff2") {
         "font/woff2".into()
+    } else if name.ends_with(".webp") {
+        "image/webp".into()
     } else {
         found.mime_type
     };
