@@ -12,7 +12,7 @@ An English guess-the-meaning game for one to four players sharing one screen. Sp
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
 
-For 0.2.8, the Android and 32-bit Windows installer filenames are `PlayGloss_0.2.8_android.apk` and `PlayGloss_0.2.8_Windows10_32bit-setup.exe`. See the [0.2.8 release notes](RELEASE_NOTES_0.2.8.md).
+See the [PlayGloss 0.2.9 release notes](RELEASE_NOTES_0.2.9.md).
 
 Since 0.2.8 the apps are built from their own `native/` folder and use noticeably less memory (see [Memory use](#memory-use)).
 
@@ -27,7 +27,7 @@ In the Windows installer, select **Acknowledge** after reviewing the MIT License
 | Windows 10 and 11                 | 64-bit                  | `.exe` installer                     | Tested                                    |
 | Windows 10                        | 32-bit                  | `.exe` installer                     | Built, not tested on a real 32-bit PC     |
 | macOS                             | Intel and Apple Silicon | `.dmg`                               | Built, not tested on a real Mac, unsigned |
-| Linux (Debian 12+, Ubuntu 22.04+) | 64-bit                  | `.deb` or `.AppImage`                | Tested on Debian                          |
+| Linux | 64-bit | `.deb`, `.AppImage` or `.rpm` | RPM for Fedora and compatible distributions with WebKitGTK 4.1 |
 | Android 7.0+                      | 64-bit and 32-bit ARM   | `.apk`                               | Tested                                    |
 | iPhone and iPad                   | any                     | web app (Safari, Add to Home Screen) | Works from the website                    |
 
@@ -83,9 +83,9 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 - **Local player artwork:** In Solo, 1 vs 1, or 2 vs 2 setup, select **Edit artwork** next to a player. With Custom rules on, find the same button under **Teams**. Profile pictures and banners start blank and are saved per mode and player slot on this device.
 - **Online profile artwork:** **Settings → Profile** imports JPG, PNG, and SVG for online play. Choose a circle or square profile picture at 128 × 128, 256 × 256, or 512 × 512. Banners use a 2:1 rectangle at 512 × 256, 1024 × 512, or 2048 × 1024. Crop circles and banners with position and zoom controls. Use the format dropdown to export either image as PNG, JPG, or SVG at its selected size. SVG embeds the saved raster image.
 - **Animated artwork.** Settings and Edit artwork accept GIF, MP3, MP4, MKV and WebM. GIF works well for simple loops. Use Play preview to view motion or listen to an MP3. Playback loops over the first 15 seconds. Export the original media to preserve its format and duration. Video playback depends on the codec and the device's media engine.
-- **Artwork in multiplayer:** Traditional lobbies and game cards show the profile picture and banner. Kahoot-like rooms show artwork in the lobby, leaderboard, and podium. Full-size images stay on the device. Rooms receive smaller still or animated previews over the local network, without audio. Hosts can approve guests with their artwork hidden or hide it during play. Browser guests can import artwork directly from the join page.
+- **Artwork in multiplayer:** Traditional lobbies and game cards show the profile picture and banner. Spectator rooms show artwork in the lobby, leaderboard, and podium. Full-size images stay on the device. Rooms receive smaller still or animated previews over the local network, without audio. Hosts can approve guests with their artwork hidden or hide it during play. Browser guests can import artwork directly from the join page.
 - **Online modes.** The host chooses Default, Extreme or Custom and Infinite in the Host a game tab. In Traditional play the host can set the guests' color scheme to Extreme, and guests can override it with **E** or switch to Light. The lobby's Connection section helps identify open Wi-Fi, password Wi-Fi or a login-page network. For a login-page network you can note the Wi-Fi name, username (for example `ssxxxxx` at a school) and password on the host's screen. Wi-Fi names, usernames and passwords are not stored or sent by PlayGloss.
-- **Guest customization.** Before joining either a Traditional game or a Kahoot-like quiz, use **B**, **I**, and **U** beside your name. In Traditional games, open **Player color** to choose your own color.
+- **Guest customization.** Before joining an online game, use **B**, **I**, and **U** beside your name. In Traditional games, open **Player color** to choose your own color.
 - **Winning:** when someone reaches 100, the round finishes so everyone gets the same number of turns. The higher score wins, and a tie goes to a sudden-death spin.
 - **Switching pages:** open Home or Documentation and come back, and your game is still there for as long as the tab or window stays open.
 - There is a very rare Easter egg. Good luck.
@@ -102,6 +102,19 @@ Use the Windows, macOS or Linux app with **Advanced Mode** and **Play Online** e
 - Turn tiers off to write or import an ordered set of up to 1,000 questions with per-question points, multipliers and answer formats. Multiple choice, tick box and matching pairs are supported.
 - Customize admission, the RAM-based room size, previews, and timed scoring. In **Leaderboard**, choose whether to show the top five after each question and whether to display streaks. Use **Podium** to show up to three finishers at the end. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.
 - Partial scoring for tick boxes and matching pairs is on by default. Correct tick-box selections earn a share, with incorrect selections offsetting them. Each correct match earns a share. Turn partial scoring off in Answer Format to award points only for a fully correct answer. Only fully correct answers build streaks. The room limit is an estimate capped at 128 players. Export/Import saves the spectator settings, wheel settings and custom questions together.
+
+### Gold Hunt and Fish Catching
+
+Choose **Blooket-like** in the desktop host’s **Advanced → Layout** settings, then choose **Gold Hunt** or **Fish Catching**. Each game has a separate configuration. Set the duration, customize the loot probabilities to total 100%, and watch the live leaderboard. Both modes support custom questions, Gloss Flight in the lobby, and an optional podium. Quiz points from answers and power-ups break ties in gold or catch weight.
+
+- **Gold Hunt.** Answer correctly to choose one of three chests. Chests can award gold, multiply it, take or swap gold with a chosen player, or feed the Dragon’s Treasure. The treasure chest pays out the accumulated gold lost to the dragon.
+- **Fish Catching.** Cast, reel in when the fish bites, and answer to land it. Unlock better lures by making catches. A Fishing Frenzy doubles catch weight for 12 seconds. The host can enable drifting jellyfish distractions.
+
+### Room access and wrong answers
+
+The invite link and QR code stay at the top of the host screen. Late joining starts on, and hosts can turn it off or lock and reopen the room. Set an optional password before hosting. The host can reveal or copy it on the invite panel. Traditional late guests can take an available seat or wait for the host to open one under **Manage room seats**. In Kahoot-like games, late guests can answer from the next round.
+
+Enable the wrong-answer penalty during any local or online setup and choose a deduction from 1 to 50. The default is 2 when enabled. The deduction uses the mode’s scoring unit and is applied to submitted wrong answers.
 
 ## Known limits
 
@@ -138,7 +151,7 @@ Run the game's tests and the release-version check from the project folder:
 
 You need Rust and your system's Tauri prerequisites first. GitHub Actions builds the installers for every platform (manual runs only):
 
-- **Build desktop apps:** Windows 64-bit `.exe`, macOS `.dmg`, Linux `.deb` and `.AppImage`
+- **Build desktop apps:** Windows 64-bit `.exe`, macOS `.dmg`, Linux `.deb`, `.rpm` and `.AppImage`
 - **Build Windows 32-bit app:** the 32-bit `.exe`
 - **Build Android APK:** the signed `.apk` (needs signing secrets in the repository settings)
 - **Deploy website:** publishes `web/` to GitHub Pages whenever it changes

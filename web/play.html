@@ -51,6 +51,8 @@
 <div class="row"><button id="start" class="spin" type="button">Start game</button></div>
 </section>
 
+<div id="host-invite" class="host-invite" hidden></div>
+
 <!-- lobby: hosting UI -->
 <section id="lobby" class="setup" aria-label="Lobby" hidden>
 <h2 class="sethead">Lobby</h2>
@@ -60,14 +62,7 @@
 <div class="row"><button id="lobby-start" class="spin" type="button" hidden>Start game</button></div>
 <!-- Connection: which kind of Wi-Fi everybody is on (filled in by ui.js while hosting) -->
 <section id="lobby-conn" class="box" aria-labelledby="conn-title"></section>
-<div class="setrow">
-<span class="setlabel">Share this link</span>
-<div class="row"><code id="host-link" class="note" style="word-break: break-all;"></code></div>
-</div>
-<div class="setrow">
-<span class="setlabel">Or scan QR code</span>
-<div class="row"><canvas id="qr-canvas" width="256" height="256" aria-label="QR code for join link"></canvas></div>
-</div>
+
 <div class="row"><button id="stop-host" class="small act" type="button">Stop hosting</button></div>
 </section>
 
@@ -91,6 +86,10 @@
 <aside class="side"><div id="lb-1" class="lb"></div><div id="cards-1" class="cards"></div></aside>
 </div>
 <div id="order-mobile" class="olist"></div>
+<details id="game-room" class="box" hidden>
+  <summary>Manage room seats</summary>
+  <div id="game-room-seats" class="panels"></div>
+</details>
 </div>
 
 <!-- phone layout: tabs at the bottom -->
@@ -184,8 +183,10 @@
 <script src="js/online/session.js"></script>
 <script src="js/online/host.js"></script>
 <script src="js/online/link.js"></script>
+<script src="js/online/quiz-loot.js"></script>
 <script src="js/online/quiz.js"></script>
 <script src="js/online/quiz-setup.js"></script>
+<script src="js/online/room-controls.js"></script>
 <script src="js/ui.js"></script>
 </body>
 </html>

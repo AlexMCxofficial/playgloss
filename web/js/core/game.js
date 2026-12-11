@@ -76,6 +76,12 @@ var Game = (function () {
   var targetOf = function (g) { return g.custom && g.custom.targetScore ? g.custom.targetScore : TARGET; };
   var heartsOf = function (g) { return g.custom && g.custom.hearts ? g.custom.hearts : HEARTS; };
 
+  function penalty(rules) {
+    var amount = rules && rules.penaltyPoints;
+    return { penalty: !!rules && rules.penalty === true,
+      penaltyPoints: Number.isInteger(amount) && amount >= 1 && amount <= 50 ? amount : 2 };
+  }
+
   // cfg: { mode, teams:[{ name, fmt, color, players:[names], pfmt:[text styles] }], extreme, infinite, customOn, custom }.
   // custom: see cleanCustom. When customOn is true (or mode is the old "custom"), the game uses Custom rules (g.customOn).
   // order: player numbers in play order.
@@ -86,6 +92,7 @@ var Game = (function () {
     var custom = customOn ? cleanCustom(cfg.custom) : { hearts:HEARTS, targetScore:TARGET, time:"normal", levelColors:{} };
     var g = { mode:mode, customOn:customOn, teams:[], players:[], order:[], pos:0, turn:0, turns:0,
       offered:false, over:false, winner:null, reason:"", extreme:!!cfg.extreme, inf:!!cfg.infinite, custom:custom };
+    Object.assign(g, penalty(cfg));
     if (cfg.power) g.power = Power.clean(cfg.power);
     cfg.teams.forEach(function (t, ti) {
       var ids = t.players.map(function (name, k) {
@@ -147,11 +154,12 @@ var Game = (function () {
   function addPoints(player, points) {
     player.score = Number(Power.format(player.score + points));
   }
-  function answer(g, lv, ok) {
+  function answer(g, lv, ok, submitted) {
     var p = cur(g), m = p.armed, pts = 0;
     if (m) { p.inv[m]--; p.armed = null; }
     if (ok) pts = lv.points * Power.multiplier(m);
     else if (m === "shield") pts = Number(Power.format(lv.points * (g.power ? g.power.shield : 50) / 100));
+    if (!ok && submitted !== false && g.penalty) pts -= penalty(g).penaltyPoints;
     addPoints(p, pts);
     if (!ok && g.inf && p.hearts > 0) p.hearts--; // a wrong answer or a time-up costs a heart, a Shield or not
     return pts;
@@ -275,7 +283,7 @@ var Game = (function () {
     return { order:order, log:log };
   }
 
-  return { create:create, teamScore:teamScore, rep:rep, grant:grant, arm:arm, answer:answer,
+  return { create:create, teamScore:teamScore, rep:rep, grant:grant, arm:arm, answer:answer, penalty:penalty,
     endTurn:endTurn, resign:resign, draw:draw, value:value, drawOrder:drawOrder, drawFirst:drawFirst,
     cleanCustom:cleanCustom, cleanAdv:cleanAdv, ADV_IDS:ADV_IDS, seconds:seconds, targetOf:targetOf, heartsOf:heartsOf, TIMES:TIMES, LEVELS:LEVELS };
 })();

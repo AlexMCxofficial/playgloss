@@ -32,9 +32,9 @@ var QuizView = (function () {
     return correct ? "✓ " : selected ? "✗ " : "";
   }
 
-  function question(q, result, submit) {
+  function question(q, result, submit, unit) {
     var block = el("section", "quiz-question");
-    block.append(el("p", "quiz-meta", PGQuiz.FORMATS[q.format] + " · " + q.points + " points"),
+    block.append(el("p", "quiz-meta", PGQuiz.FORMATS[q.format] + " · " + q.points + " " + (unit || "points")),
       el("h2", "", q.prompt));
     if (!q.options) {
       if (q.left) {
@@ -161,7 +161,11 @@ var QuizView = (function () {
     return block;
   }
 
-  function leaderboard(rows, highest, artwork) {
+  function scoreText(score, mode) {
+    return (Number.isInteger(score) ? String(score) : PGPower.format(score)) + (mode === "gold" ? " gold" : mode === "fish" ? " lb" : " pts");
+  }
+
+  function leaderboard(rows, highest, artwork, mode) {
     var section = el("section", "quiz-leaders");
     section.append(el("h2", "", "Leaderboard"));
     var list = el("ol", "quiz-ranking");
@@ -175,7 +179,7 @@ var QuizView = (function () {
       if (row.streak >= 3) name.append(el("span", "quiz-fire", " 🔥 " + row.streak));
       var art = artwork && artwork(row.name);
       PGProfile.decorate(li, art);
-      li.append(el("span", "", "#" + row.rank), move, PGProfile.identity(name, art), el("span", "", row.score + " pts"));
+      li.append(el("span", "", "#" + row.rank), move, PGProfile.identity(name, art), el("span", "", scoreText(row.score, mode)));
       list.append(li);
     });
     section.append(list);
@@ -187,7 +191,15 @@ var QuizView = (function () {
     return section;
   }
 
-  function podium(rows, artwork) {
+  function catchFeed(items) {
+    var list = el("ul", "quiz-catch-feed");
+    items.forEach(function (item) {
+      list.append(el("li", "", item.name + " caught " + item.fish + (item.frenzy ? " · Frenzy started!" : " · " + item.weight + " lb")));
+    });
+    return list;
+  }
+
+  function podium(rows, artwork, mode) {
     var section = el("section");
     section.append(el("h2", "", "Final podium"));
     var podium = el("ol", "quiz-podium");
@@ -201,7 +213,7 @@ var QuizView = (function () {
       PGProfile.decorate(place, art);
       var name = el("strong");
       name.append(PGNameStyle.name(row.name, row.fmt));
-      place.append(PGProfile.identity(name, art), el("span", "", row.score + " pts"), el("b", "", rank));
+      place.append(PGProfile.identity(name, art), el("span", "", scoreText(row.score, mode)), el("b", "", rank));
       podium.append(place);
     });
     section.append(podium);
@@ -209,5 +221,5 @@ var QuizView = (function () {
   }
 
   return { el: el, button: button, clock: clock, question: question, distribution: distribution, roundSummary: roundSummary,
-    leaderboard: leaderboard, podium: podium };
+    leaderboard: leaderboard, scoreText: scoreText, catchFeed: catchFeed, podium: podium };
 })();

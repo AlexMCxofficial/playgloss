@@ -90,7 +90,7 @@ var Overlays = (function () {
         clearInterval(tm);
         var kids = box.children;
         for (var j = 0; j < kids.length; j++) { kids[j].disabled = true; if (opts[j].ok) kids[j].classList.add("right"); else if (j === k) kids[j].classList.add("wrong"); }
-        var ok = k !== null && opts[k].ok, pts = Game.answer(g, lv, ok);
+        var ok = k !== null && opts[k].ok, pts = Game.answer(g, lv, ok, k !== null);
         resolve({ ok: ok, pts: pts, k: k, word: w.word, right: opts.findIndex(function (o) { return o.ok; }) });
       }
     });

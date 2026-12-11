@@ -6,8 +6,8 @@
   var MODES = [["solo","Solo"],["1v1","1 vs 1"],["2v2","2 vs 2"]]; // Custom is a rules switch (cfg.customOn) on top of these
   var STYLES = [["b","Bold"],["i","Italic"],["u","Underline"]];
   var cfg = defaults(), g = null, sd = null, used = Overlays.used, busy = false, rot = 0, tm = null, tab = "game", pickers = [];
-  var onlineArt = null, seatArt = [];
-  var quizSelected = false, quizCapacity = 0, quizSettings = null;
+  var onlineArt = null, seatArt = [], roomPassword = "";
+  var quizSelected = false, quizCapacity = 0, quizSettings = null, arcadeMode = "gold";
   var customTab = "general", wheelKey = null; // customTab: the open tab of the Custom setup. wheelKey: which colors the wheel is drawn with
   var gameWasOver = false;
 
@@ -54,7 +54,7 @@
       { name:"Red", fmt:"", color:"#e03131", players:["Player 1", "Player 2"], pfmt:["", ""] },
       { name:"Blue", fmt:"", color:"#2f80ed", players:["Player 3", "Player 4"], pfmt:["", ""] }],
       run:null, // the mode picked in the Online host form ({ extreme, inf, color }); null means "as in Settings"
-      custom:customOf(null) };
+      custom:customOf(null), localPenalty:Game.penalty(), hostPenalty:Game.penalty(), lateJoin:true };
   }
   // The Custom setup: Game.cleanCustom (hearts, targetScore, time, levelColors) plus extreme, inf and color
   // (color is what the host puts on the guests' screens; it is only used when hosting).
@@ -93,6 +93,9 @@
     d.mode = legacy ? "2v2" : c.mode; d.customOn = legacy || !!c.customOn;
     if (c.run && typeof c.run === "object") d.run = { extreme:!!c.run.extreme, inf:!!c.run.inf, color:c.run.color === "extreme" ? "extreme" : "default" };
     d.custom = customOf(c.custom);
+    d.localPenalty = Game.penalty(c.localPenalty);
+    d.hostPenalty = Game.penalty(c.hostPenalty);
+    d.lateJoin = c.lateJoin !== false;
     d.teams.forEach(function (t, i) {
       var s = c.teams[i] || {};
       t.name = okName(s.name, t.name); t.fmt = fixFmt(s.fmt); t.color = CP.norm(s.color) || t.color;
@@ -156,7 +159,11 @@
     g = null; sd = null; busy = false; clearInterval(tm);
     if (host) { host.stop(); host = null; hosting = false; }
     $("game").hidden = true; $("lobby").hidden = true; $("setup").hidden = false;
-    $("mtabs").hidden = true; $("online-indicator").hidden = true; conn = null; $("lobby-conn").textContent = ""; // the Wi-Fi password is gone with the lobby
+    $("mtabs").hidden = true; $("online-indicator").hidden = true;
+    $("host-invite").hidden = $("game-room").hidden = true;
+    $("host-invite").textContent = "";
+    roomPassword = "";
+    $("game-room-seats").textContent = ""; conn = null; $("lobby-conn").textContent = ""; // the Wi-Fi password is gone with the lobby
     drawSetup(); save();
   }
 
@@ -183,6 +190,7 @@
     if (online) return drawOnline(box);
     if (isCustom) return drawCustom(box, false);
     box.appendChild(modeNote());
+    RoomControls.penalty(box, cfg.localPenalty, save);
     for (var ti = 0; ti < (solo ? 1 : 2); ti++) panels.appendChild(panel(ti));
     box.appendChild(panels);
   }
@@ -264,6 +272,7 @@
 
     // General: modes, Infinite, hearts (Infinite on) or target score (Infinite off)
     var gen = vs.general;
+    if (!quiz) RoomControls.penalty(gen, online ? cfg.hostPenalty : cfg.localPenalty, save);
     choice(gen, "Mode", [["default", "Default"], ["extreme", "Extreme"]], function (k) { return c.extreme === (k === "extreme"); }, function (k) { c.extreme = k === "extreme"; });
     if (!quiz) {
       choice(gen, "Infinite", [[false, "Off"], [true, "On"]], function (k) { return c.inf === k; }, function (k) { c.inf = k; });
@@ -318,13 +327,13 @@
     col.appendChild(h("div", "row")).appendChild(reset);
 
     col.appendChild(h("h3", "", "Power-up colors"));
-    var power = cfg.custom.power;
+    var power = quiz ? quizSettings.power : cfg.custom.power;
     var colorReset = PGConfig.button("Reset power-up colors", function () {
       if (!window.confirm("Restore the default power-up colors?")) return;
       power.colors = {}; save(); if (quiz) saveQuiz(); drawSetup();
     });
     colorReset.disabled = !Object.keys(power.colors).length;
-    powerForCustom().enabled.forEach(function (id) {
+    (quiz ? power : powerForCustom()).enabled.forEach(function (id) {
       appendWheelColor(col, PGPower.label(id), power.colors[id] || "#5b6170", function (hex) {
         power.colors[id] = hex; colorReset.disabled = false; save(); if (quiz) saveQuiz();
       });
@@ -430,10 +439,11 @@
   }
 
   function drawNameFilters(parent, quiz) {
+    var data = quiz && quizSettings.mode !== "kahoot" ? quizSettings : cfg.custom;
     var box = h("section", "name-filters"), input = h("textarea", "xfer-text"), label = h("label", "setlabel", "Custom Name Filters");
     input.id = "custom-name-filters"; label.htmlFor = input.id;
     input.rows = 4; input.maxLength = Filter.MAX_INPUT; input.spellcheck = false;
-    input.value = cfg.custom.nameFilters.join("\n");
+    input.value = data.nameFilters.join("\n");
     var note = h("p", "note", "Enter one word or phrase per line, in any language. A name is blocked if it contains a matching term.");
     note.id = "name-filter-help"; input.setAttribute("aria-describedby", note.id);
     var status = h("p", "note"); status.setAttribute("role", "status");
@@ -447,9 +457,9 @@
       ["ignoreLatinAccents", "Ignore Latin accents"]
     ].forEach(function (pair) {
       var label = h("label", "xfer-check"), toggle = h("input");
-      toggle.type = "checkbox"; toggle.checked = cfg.custom.nameFilterOptions[pair[0]];
+      toggle.type = "checkbox"; toggle.checked = data.nameFilterOptions[pair[0]];
       toggle.onchange = function () {
-        cfg.custom.nameFilterOptions[pair[0]] = toggle.checked;
+        data.nameFilterOptions[pair[0]] = toggle.checked;
         input.oninput();
       };
       label.append(toggle, document.createTextNode(pair[1]));
@@ -457,15 +467,15 @@
     });
     var row = h("div", "row"), importButton = h("button", "small", "Import filters"), exportButton = h("button", "small", "Export filters");
     importButton.type = exportButton.type = "button";
-    exportButton.disabled = !cfg.custom.nameFilters.length;
+    exportButton.disabled = !data.nameFilters.length;
     function persist() {
-      exportButton.disabled = !cfg.custom.nameFilters.length;
+      exportButton.disabled = !data.nameFilters.length;
       if (quiz) saveQuiz();
       save();
     }
     input.oninput = function () {
       var lines = input.value.split("\n").map(function (line) { return line.trim(); }).filter(Boolean);
-      cfg.custom.nameFilters = Filter.custom(lines, cfg.custom.nameFilterOptions);
+      data.nameFilters = Filter.custom(lines, data.nameFilterOptions);
       status.textContent = lines.length > Filter.MAX_TERMS || lines.some(function (line) { return line.trim().length > Filter.MAX_TERM; })
         ? "Only the first " + Filter.MAX_TERMS + " lines are used. Entries over " + Filter.MAX_TERM + " characters are skipped." : "";
       persist();
@@ -474,9 +484,9 @@
       PGTransfer.importFile({
         title: "Import Custom Name Filters", accept: PGNameFilterFiles.ACCEPT, maxArchive: PGOpenDocument.MAX_ARCHIVE, readFile: PGNameFilterFiles.readFile,
         note: "Choose TXT, MD, ODT, CSV or ODS, or paste one term per line. Import replaces the current list.",
-        onText: function (text) { return PGNameFilterFiles.parse(text, cfg.custom.nameFilterOptions); },
+        onText: function (text) { return PGNameFilterFiles.parse(text, data.nameFilterOptions); },
         onDone: function (result) {
-          cfg.custom.nameFilters = result.terms;
+          data.nameFilters = result.terms;
           input.value = result.terms.join("\n");
           status.textContent = "Imported " + result.terms.length + " filter terms.";
           persist();
@@ -484,7 +494,7 @@
       });
     };
     exportButton.onclick = function () {
-      PGTransfer.exportFile({ title: "Export Custom Name Filters", formats: PGNameFilterFiles.formats(cfg.custom.nameFilters) });
+      PGTransfer.exportFile({ title: "Export Custom Name Filters", formats: PGNameFilterFiles.formats(data.nameFilters) });
     };
     row.append(importButton, exportButton);
     box.append(label, input, note, matching, row, status); parent.appendChild(box);
@@ -512,9 +522,15 @@
   }
 
   function setQuizFilters() {
-    quizSettings.nameFilters = cfg.custom.nameFilters;
-    quizSettings.nameFilterOptions = cfg.custom.nameFilterOptions;
-    quizSettings.power = powerForCustom();
+    if (quizSettings.mode === "kahoot") {
+      quizSettings.nameFilters = cfg.custom.nameFilters;
+      quizSettings.nameFilterOptions = cfg.custom.nameFilterOptions;
+      quizSettings.power = powerForCustom();
+    } else {
+      if (!quizSettings.nameFilterOptions) quizSettings.nameFilterOptions = Filter.options();
+      if (!quizSettings.nameFilters) quizSettings.nameFilters = [];
+      if (!quizSettings.power) quizSettings.power = PGPower.clean();
+    }
   }
 
   function saveQuiz() {
@@ -523,23 +539,30 @@
     catch (err) { notice("Settings could not be saved in this window."); }
   }
 
+  function selectQuiz(mode) {
+    quizSettings = PGQuiz.load(quizCapacity, mode);
+    if (!quizSettings.rules) quizSettings.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
+    setQuizFilters();
+  }
+
   function drawLayout(parent, available, selected, disableAll) {
     parent.appendChild(h("h3", "", "Layout"));
     var row = h("div", "row");
     row.setAttribute("role", "group"); row.setAttribute("aria-label", "Layout");
-    [["Traditional", false], ["Kahoot-like", true]].forEach(function (item) {
+    [["Traditional", false], ["Kahoot-like", "kahoot"], ["Blooket-like", "arcade"]].forEach(function (item) {
       var b = h("button", "small", item[0]); b.type = "button";
       b.setAttribute("aria-pressed", selected === item[1]);
       b.disabled = !!disableAll || (item[1] && !available);
       b.onclick = function () {
         quizSelected = item[1];
+        if (quizSelected) selectQuiz(quizSelected === "arcade" ? arcadeMode : quizSelected);
         customTab = "advanced";
         drawSetup();
       };
       row.appendChild(b);
     });
     parent.appendChild(row);
-    if (!available) parent.appendChild(h("p", "note", "Kahoot-like hosting requires the Windows, macOS or Linux app with Play Online and Advanced Mode on."));
+    if (!available) parent.appendChild(h("p", "note", "Spectator hosting requires the Windows, macOS or Linux app with Play Online and Advanced Mode on."));
   }
 
   function openHiddenRate() {
@@ -617,14 +640,21 @@
     var probabilities = h("div"), header = h("div", "advanced-tools");
     var help = h("button", "small advanced-help", "?"); help.type = "button"; help.onclick = openHiddenRate;
     header.appendChild(help); parent.appendChild(header);
-    if (online) drawLayout(parent, quizCapacity >= 2 && PGQuiz.enabled(), quiz);
+    if (online) drawLayout(parent, quizCapacity >= 2 && PGQuiz.enabled(), quiz ? quizSelected : false);
+    if (quiz && quizSelected === "arcade") {
+      pair(parent, "Game", [["gold", "Gold Hunt"], ["fish", "Fish Catching"]], arcadeMode, function (mode) {
+        arcadeMode = mode;
+        selectQuiz(mode);
+        drawSetup();
+      });
+    }
     if (quiz) {
       var setup = h("div", "quiz-settings");
       parent.appendChild(setup);
       setQuizFilters();
       PGQuizSetup.draw(setup, quizSettings, quizCapacity, function (value, redraw) {
         quizSettings = value;
-        if (redraw) {
+        if (redraw && value.mode === "kahoot") {
           if (value.power) cfg.custom.power = PGPower.clean(value.power);
           cfg.custom.nameFilterOptions = Filter.options(value.nameFilterOptions);
           cfg.custom.nameFilters = Filter.custom(value.nameFilters, cfg.custom.nameFilterOptions);
@@ -698,9 +728,11 @@
     };
     parent.appendChild(h("div", "row")).appendChild(reset);
 
-    drawPowerEditor(quiz ? quizAdvanced : parent, quiz);
-    drawSurpriseSlice(quiz ? quizAdvanced : parent, adv);
-    if (quiz) { drawConfigBox(quizAdvanced, true); return; }
+    if (!quiz || quizSettings.mode === "kahoot") {
+      drawPowerEditor(quiz ? quizAdvanced : parent, quiz);
+      drawSurpriseSlice(quiz ? quizAdvanced : parent, adv);
+    }
+    if (quiz) { if (quizSettings.mode === "kahoot") drawConfigBox(quizAdvanced, true); return; }
 
     /* Questions */
     parent.appendChild(h("h3", "", "Words and questions"));
@@ -828,7 +860,7 @@
   function customProfile() {
     var value = configObject();
     value.setup = { mode: cfg.mode, teams: cfg.teams };
-    if (quizSettings) { value.quiz = quizSettings; value.quizSelected = quizSelected; }
+    if (quizSettings && quizSettings.mode === "kahoot") { value.quiz = quizSettings; value.quizSelected = quizSelected === "kahoot"; }
     return value;
   }
   function exportConfig(onDone) {
@@ -884,8 +916,11 @@
       cfg.custom = customOf(null);
       PGConfig.resetCustom(cfg.custom);
       localStorage.removeItem("playgloss-active-custom");
-      quizSettings = quizCapacity ? PGQuiz.load(quizCapacity) : null;
-      if (quizSettings && !quizSettings.rules) quizSettings.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
+      if (quizCapacity) {
+        quizSettings = PGQuiz.defaults(quizCapacity, quizSelected === "arcade" ? arcadeMode : "kahoot");
+        quizSettings.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
+        saveQuiz();
+      }
       advDraft = null; drawSetup(); save();
     }));
     PGConfig.profiles(sec, { title: "Custom Mode profiles", scope: "custom", capture: customProfile,
@@ -901,7 +936,7 @@
         if (restoredQuiz) {
           quizSettings = restoredQuiz;
           if (!quizSettings.rules) quizSettings.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
-          quizSelected = !!value.quizSelected;
+          quizSelected = value.quizSelected ? "kahoot" : false;
           saveQuiz();
         }
         save();
@@ -975,9 +1010,15 @@
     if (cfg.customOn) drawCustom(box, true); // the Custom setup has its own Modes, Time, Colors and Teams
     else {
       box.appendChild(modesBox());
+      RoomControls.penalty(box, cfg.hostPenalty, save);
       for (var ti = 0; ti < 2; ti++) panels.appendChild(panel(ti));
       box.appendChild(panels);
     }
+    if (!quizOn()) box.append(RoomControls.checkbox("Allow late joining", cfg.lateJoin, function (enabled) {
+      cfg.lateJoin = enabled;
+      save();
+    }));
+    RoomControls.password(box, roomPassword, function (value) { roomPassword = value; });
     var hostBtn = h("button", "spin", "Host a game"); hostBtn.type = "button";
     hostBtn.onclick = function () {
       if (quizOn()) return launchQuiz();
@@ -1000,11 +1041,12 @@
     }
     try {
       setQuizFilters();
+      quizSettings = PGQuizSetup.validate(quizSettings, quizCapacity);
       PGQuiz.save(quizSettings);
-      sessionStorage.setItem(PGQuiz.LAUNCH, "1");
+      sessionStorage.setItem(PGQuiz.LAUNCH, JSON.stringify({ mode: quizSettings.mode, password: roomPassword }));
       save();
       location.href = "quiz-host.html";
-    } catch (err) { notice("Allow session storage to start a Kahoot-like game."); }
+    } catch (err) { notice(err.message || "Could not start the room."); }
   }
 
   // "Modes" in the Host a game tab: Default or Extreme, and the Infinite switch. Guests are told the choice in the lobby.
@@ -1210,7 +1252,7 @@
     var go = function (order) {
       resetFlow();
       var run = localRun();
-      g = Game.create({ mode:cfg.mode, teams:teams, extreme:run.extreme, infinite:run.inf, customOn:!!run.custom, custom:run.custom, power:run.power }, order);
+      g = Game.create(Object.assign({ mode:cfg.mode, teams:teams, extreme:run.extreme, infinite:run.inf, customOn:!!run.custom, custom:run.custom, power:run.power }, cfg.localPenalty), order);
       sd = null; used = {}; busy = false; tab = "game"; say(startNote(g));
       loadSeatArtwork(g);
       $("setup").hidden = true; $("game").hidden = false; render();
@@ -1248,8 +1290,8 @@
       (cfg.mode === "2v2" ? t.players : [t.name]).forEach(function (name) { seats.push({ name: name, open: false }); });
     });
     var run = cfg.customOn ? customRun() : runOf();
-    hostCfg = { seats: seats, mode: cfg.mode, teams: teams, run: JSON.parse(JSON.stringify(run)),
-      profile: profile.shared, nameFilter: nameFilter() };
+    hostCfg = { seats: seats, mode: cfg.mode, teams: teams, run: Object.assign(JSON.parse(JSON.stringify(run)), cfg.hostPenalty),
+      profile: profile.shared, nameFilter: nameFilter(), lateJoin: cfg.lateJoin, password: roomPassword };
     conn = { type:"password", ssid:"", pass:"", show:false, username:"", loginpass:"" };
 
     // Load the QR module dynamically; the lobby waits for it so the code is drawn on the first try.
@@ -1265,6 +1307,8 @@
         onGuestLeft: onGuestLeft,
         onGameStart: onGameStart,
         onAction: onGuestAction,
+        canTake: function (seat) { return !g || (!g.over && (seat !== g.turn || idle() && !sd)); },
+        hasFinished: function () { return !!(g && g.over); },
         onResync: function () { if (g && !$("game").hidden) render(); else broadcastSnap(); },
         onStop: onHostStop
       },
@@ -1290,8 +1334,7 @@
   // (lean-qr's own toCanvas draws 1 pixel per module on a transparent background, which scanners cannot read
   // on a dark page.)
   function drawQR(link, canvas, size) {
-    canvas = canvas || $("qr-canvas"); size = size || 256;
-    if (!canvas) return;
+    size = size || 256;
     var ctx = canvas.getContext("2d");
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     if (!qrModule) { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.hidden = true; return; }
@@ -1410,14 +1453,19 @@
     $("online-indicator").hidden = false;
     drawConn();
     renderLobby(host.session.seats, "lobby");
-    if (info.ips.length) drawQR(host.linkFor(info.ips[0]));
-    $("host-link").textContent = info.ips.length ? host.linkFor(info.ips[0]) : "Waiting for IP...";
+    var bar = $("host-invite"), session = host.session;
+    if (info.ips.length) {
+      bar.replaceChildren(RoomControls.invite(host.linkFor(info.ips[0]), hostCfg.password, drawQR, function () {
+        return session.locked;
+      }, function () { session.setLocked(!session.locked); }, stopHosting));
+      bar.hidden = false;
+    }
     $("stop-host").onclick = function () { try { stopHosting(); } catch (e) { console.error("stopHosting error:", e); } };
   }
 
   function renderLobby(seats, phase) {
     if (!host || !host.session || !hostCfg) return;
-    var box = $("lobby-seats"), sess = host.session;
+    var box = $(phase === "game" ? "game-room-seats" : "lobby-seats"), sess = host.session;
     $("lobby-mode").textContent = "Mode: " + View.runText(hostCfg.run);
     box.textContent = "";
     seats.forEach(function (s, i) {
@@ -1498,6 +1546,7 @@
 
   function removeGuest(id) {
     if (!host || !host.session) return;
+    if (g && g.turn === host.session.seatOf(id) && (!idle() || sd)) return notice("Wait until this turn ends to remove the active player.");
     var sess = host.session, names = {};
     sess.seats.forEach(function (st, i) { if (st.guest === id) names[i] = true; });
     host.kick(id);
@@ -1508,6 +1557,7 @@
 
   function setSeatControl(seatIndex, open) {
     if (!host) return;
+    if (g && g.turn === seatIndex && (!idle() || sd)) return notice("Wait until this turn ends to change this seat.");
     try {
       hostCfg.seats[seatIndex].open = open;
       // Start from the session's seats so names that guests picked are kept; a seat taken back by this device
@@ -1523,6 +1573,14 @@
   }
 
   function onLobbyUpdate(seats, phase) {
+    if (g && phase === "game") seats.forEach(function (seat, i) {
+      var player = g.players[i], guest = host.session.conns[seat.guest], team = g.teams[player.team];
+      var setupTeam = hostCfg.teams[player.team];
+      player.name = guest ? seat.name : hostCfg.seats[i].name;
+      player.fmt = guest ? guest.fmt || "" : g.mode === "1v1" ? setupTeam.fmt : setupTeam.pfmt[i % 2];
+      player.color = guest ? guest.color : undefined;
+      if (g.mode === "1v1") { team.name = player.name; team.fmt = player.fmt; }
+    });
     renderLobby(seats, phase);
   }
 
@@ -1537,13 +1595,13 @@
     var choices = art ? ["Approve", "Approve without artwork", "Refuse"] : ["Approve", "Refuse"];
     Overlays.ask(name + " wants to join. Approve?", choices, preview).then(function (k) {
       if (!host || host.session !== session) return; // hosting stopped while the question was open
-      if (choices[k] !== "Refuse") {
+      if (k >= 0 && k < choices.length && choices[k] !== "Refuse") {
         if (k === 1) session.hideArt(id, true);
         // Seat the guest in the first free open seat. If none is open yet, let them in anyway: they wait in the
         // lobby and can take a seat as soon as the host opens one.
         var seats = host.session.seats, seat = -1;
         for (var i = 0; i < seats.length; i++) {
-          if (seats[i].open && !host.session.guestOf(i)) { seat = i; break; }
+          if (session.canTake(i)) { seat = i; break; }
         }
         host.approve(id, seat);
       } else {
@@ -1574,8 +1632,9 @@
     // Determine turn order (draw)
     var solo = hostCfg.mode === "solo", two = hostCfg.mode === "2v2" || hostCfg.mode === "custom";
     var go = function (order) {
+      if (!host || host.session !== session || session.phase !== "lobby") return;
       resetFlow();
-      g = Game.create({ mode: hostCfg.mode, teams: teams, extreme: hostCfg.run.extreme, infinite: hostCfg.run.inf, customOn: !!hostCfg.run.custom, custom: hostCfg.run.custom, power: hostCfg.run.power }, order);
+      g = Game.create(Object.assign({ mode: hostCfg.mode, teams: teams, infinite: hostCfg.run.inf, customOn: !!hostCfg.run.custom }, hostCfg.run), order);
       g.players.forEach(function (p, i) {
         var guest = guests[i];
         if (!guest) return;
@@ -1587,7 +1646,7 @@
       });
       sd = null; used = {}; busy = false; tab = "game"; say(startNote(g));
       host.startGame();
-      $("lobby").hidden = true; $("game").hidden = false;
+      $("lobby").hidden = true; $("game").hidden = false; $("game-room").hidden = false;
       render();
     };
     if (solo) return go(null);
@@ -1771,7 +1830,7 @@
     var seat = g.turn, p = g.players[seat], pre = Overlays.pick(lv, g.extreme, g);
     var announce = function (ok, k, pts) {
       PGAudio.play(ok ? "answer_correct" : "answer_incorrect");
-      say((k === null ? "Time is up. " : ok ? "Correct. " : "Wrong. ") + p.name + " gets " + pl(pts, "point") + "." +
+      say((k === null ? "Time is up. " : ok ? "Correct. " : "Wrong. ") + p.name + (pts < 0 ? " loses " : " gets ") + pl(Math.abs(pts), "point") + "." +
         (g.inf && !ok ? " " + p.name + " loses a heart (" + p.hearts + " left)." : "")); // the heart is already taken off when this runs
     };
     say(p.name + " is answering...");
@@ -1792,7 +1851,7 @@
       var k = typeof a.i === "number" && a.i >= 0 && a.i < pre.opts.length ? a.i : null;
       if (a.i !== -1 && k === null) return; // not a valid choice: ignore it
       stage = 1; clearTimeout(t);
-      var ok = k !== null && pre.opts[k].ok, pts = Game.answer(g, lv, ok);
+      var ok = k !== null && pre.opts[k].ok, pts = Game.answer(g, lv, ok, k !== null);
       q.res = { k: k === null ? -1 : k, right: pre.right, ok: ok, pts: pts };
       announce(ok, k, pts);
       pend = { seat: seat, next: next };
@@ -1921,7 +1980,7 @@
     } catch (err) {}
   }
   gameWasOver = !!(g && g.over);
-  var source = new URLSearchParams(location.search).get("setup"), returnFromQuiz = source === "quiz";
+  var source = new URLSearchParams(location.search).get("setup"), returnFromQuiz = source === "quiz" || source === "gold" || source === "fish";
   if (source === "market") {
     var pendingConfig = sessionStorage.getItem("playgloss-market-custom");
     if (pendingConfig) {
@@ -1949,15 +2008,11 @@
   PGQuiz.deviceCapacity().then(function (value) {
     if (!value) return;
     quizCapacity = value;
-    quizSettings = PGQuiz.load(value);
-    if (!quizSettings.rules) quizSettings.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
-    if (returnFromQuiz) quizSelected = true;
-    var option = $("setup").querySelector('[aria-label="Layout"] button:last-child');
-    if (returnFromQuiz) drawSetup();
-    else if (option && PGQuiz.enabled()) {
-      option.disabled = false;
-      var note = option.parentNode.nextElementSibling;
-      if (note && note.classList.contains("note")) note.remove();
-    }
+    if (source === "gold" || source === "fish") {
+      arcadeMode = source;
+      quizSelected = "arcade";
+    } else if (returnFromQuiz) quizSelected = "kahoot";
+    selectQuiz(quizSelected === "arcade" ? arcadeMode : "kahoot");
+    if (!$("setup").hidden && online && oTab === "host") drawSetup();
   });
 })();

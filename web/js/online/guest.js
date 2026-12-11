@@ -11,7 +11,7 @@ var Guest = (function () {
       Proto: o.Proto,
       Filter: o.Filter,
       K: o.K,
-      send: function (text) { o.transport.send(text); },
+      send: function (text) { Promise.resolve(o.transport.send(text)).catch(function () {}); },
       sendConnect: function (text, id) { o.sendConnect(text, id); },
       onEvent: function (e) { o.ui.onEvent(e); }
     });
@@ -22,6 +22,8 @@ var Guest = (function () {
   Guest.prototype.join = function (name, resumeToken, profile, fmt, color) {
     this.session.join(name, resumeToken, profile, fmt, color);
   };
+
+  Guest.prototype.password = function (value) { this.session.password(value); };
 
   Guest.prototype.takeSeat = function (seat, name) {
     this.session.take(seat, name);

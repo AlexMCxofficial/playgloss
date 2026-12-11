@@ -9,7 +9,7 @@
   var queues = new Map(), closing = new Set(), qrModule, joinUrl;
   var wheel, wheelBox, rotation = 0;
   var lobby, lobbyList, lobbyButton, lobbyStatus, game, gameStatus, questionTarget, actions, artList;
-  var lastPhase, lastRound;
+  var lastPhase, lastRound, approvals, approvalKey, gameManage, paceFeed, frenzyStatus, frenzyTimer, lastFrenzy;
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function invoke(cmd, args) { return window.__TAURI__.core.invoke(cmd, args); }
@@ -40,8 +40,9 @@
     confirm.showModal();
   }
 
-  function qrFor(url) {
-    var canvas = el("canvas", "quiz-qr"), code = qrModule.generate(url, { minCorrectionLevel: qrModule.correction.M });
+  function drawQR(url, canvas) {
+    if (!qrModule) { canvas.hidden = true; return; }
+    var code = qrModule.generate(url, { minCorrectionLevel: qrModule.correction.M });
     var quiet = 4, scale = 6;
     canvas.width = canvas.height = (code.size + quiet * 2) * scale;
     canvas.setAttribute("role", "img");
@@ -55,35 +56,14 @@
         if (code.get(x, y)) context.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
       }
     }
-    return canvas;
   }
 
   function buildLobby() {
-    lobby = el("section", "quiz-lobby");
-    var invite = el("div", "quiz-panel quiz-invite"), players = el("div", "quiz-panel");
-    var link = el("input");
-    link.value = joinUrl;
-    link.readOnly = true;
-    link.setAttribute("aria-label", "Invite link");
-    var copy = button("Copy invite link", function () {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(joinUrl).then(function () { copy.textContent = "Copied"; }, selectLink);
-      } else selectLink();
-    });
-    function selectLink() {
-      link.select();
-      var copied = false;
-      try { copied = document.execCommand("copy"); } catch (err) {}
-      copy.textContent = copied ? "Copied" : "Link selected";
-    }
-    invite.append(el("h2", "", "Invite players"), el("p", "note", "Share the link or show this QR code. Players need to be on the same network."),
-      link, copy);
-    if (qrModule) invite.append(qrFor(joinUrl));
+    lobby = el("section", "quiz-panel");
     lobbyList = el("div", "quiz-roster");
     lobbyStatus = el("p", "note");
     lobbyButton = button("Start game", function () { room.start(); }, true);
-    players.append(el("h2", "", "Waiting lobby"), lobbyStatus, lobbyList, lobbyButton);
-    lobby.append(invite, players);
+    lobby.append(el("h2", "", "Waiting lobby"), lobbyStatus, lobbyList, lobbyButton);
     body.append(lobby);
   }
 
@@ -91,7 +71,7 @@
     var players = Array.from(room.players.values());
     var present = players.filter(function (p) { return !p.away; }).length;
     lobbyStatus.textContent = present + " connected · " + players.length + " / " + room.settings.maxPlayers + " places taken";
-    lobbyButton.disabled = present < 2;
+    lobbyButton.disabled = !room.canStart();
     var table = el("ul", "quiz-player-list quiz-host-roster");
     players.forEach(function (p) {
       var row = el("li");
@@ -105,6 +85,18 @@
       row.append(PGProfile.identity(PGNameStyle.name(p.name + (p.away ? " (away)" : ""), p.fmt), art), controls);
       table.append(row);
     });
+    lobbyList.replaceChildren(table);
+    if (!players.length && !room.pending.size) lobbyList.append(el("p", "note", "Waiting for players to join."));
+  }
+
+  function drawApprovals() {
+    var key = Array.from(room.pending.keys()).join(",");
+    if (approvalKey === key) return;
+    approvalKey = key;
+    approvals.replaceChildren();
+    approvals.hidden = !key;
+    if (!key) return;
+    var table = el("ul", "quiz-player-list quiz-host-roster");
     room.pending.forEach(function (p, id) {
       var row = el("li", "quiz-approval"), actions = el("div", "row");
       var identity = el("div");
@@ -120,8 +112,7 @@
       row.append(actions);
       table.append(row);
     });
-    lobbyList.replaceChildren(table);
-    if (!players.length && !room.pending.size) lobbyList.append(el("p", "note", "Waiting for players to join."));
+    approvals.append(el("h2", "", "Join requests"), table);
   }
 
   function artworkButton(player) {
@@ -131,6 +122,7 @@
       if (room.phase !== "lobby") {
         drawArtControls();
         if (room.phase === "leaderboard" || room.phase === "podium") drawRankings();
+        if (room.phase === "paced") drawPaced();
       }
     });
     toggle.setAttribute("aria-label", toggle.textContent + " for " + player.name);
@@ -147,13 +139,14 @@
       row.append(PGProfile.identity(PGNameStyle.name(p.name, p.fmt), art), toggle);
       artList.append(row);
     });
+    gameManage.hidden = !artList.children.length;
   }
 
   function drawRankings() {
     var art = room.art.bind(room);
     questionTarget.replaceChildren(room.phase === "podium"
-      ? QuizView.podium(room.leaders.rows.slice(0, 3), art)
-      : QuizView.leaderboard(room.leaders.rows, room.leaders.highest, art));
+      ? QuizView.podium(room.leaders.rows.slice(0, 3), art, room.settings.mode)
+      : QuizView.leaderboard(room.leaders.rows, room.leaders.highest, art, room.settings.mode));
   }
 
   function buildWheel(levels) {
@@ -191,21 +184,55 @@
     gameStatus = el("p", "quiz-meta");
     questionTarget = el("div");
     actions = el("div", "row quiz-controls");
-    if (room.settings.tiers) {
+    if (room.settings.mode === "kahoot" && room.settings.tiers) {
       buildWheel(room.eggSlice ? room.o.levels.concat(room.eggSlice) : room.o.levels);
       game.append(wheelBox);
     }
     game.append(gameStatus, questionTarget, actions);
-    var manage = el("details", "quiz-panel profile-moderation");
+    gameManage = el("details", "quiz-panel profile-moderation");
     artList = el("ul", "quiz-player-list");
-    manage.append(el("summary", "", "Manage player artwork"), artList);
+    gameManage.append(el("summary", "", "Manage player artwork"), artList);
     drawArtControls();
-    manage.hidden = !artList.children.length;
-    body.append(game, manage);
+    body.append(game, gameManage);
+  }
+
+  function drawPaced() {
+    var mode = room.settings.mode;
+    if (lastPhase !== "paced") {
+      lastPhase = "paced";
+      title.textContent = QuizLoot.modes[mode];
+      var timer = el("span", "quiz-timer");
+      gameStatus.replaceChildren(document.createTextNode("Time left"), timer);
+      clockStop = QuizView.clock(timer, room.deadline - room.now());
+      actions.append(button("End game", function () {
+        ask("Finish the game and show the final results?", "End game", function () { room.finish(); });
+      }));
+      if (mode === "fish") {
+        paceFeed = el("aside", "quiz-panel");
+        frenzyStatus = el("p", "note");
+        paceFeed.append(el("h2", "", "Recent catches"), frenzyStatus, el("div"));
+        game.after(paceFeed);
+      }
+    }
+    status.textContent = room.players.size + " players" + (mode === "gold" ? " · Dragon’s treasure " + QuizView.scoreText(room.dragonsGold, mode) : "");
+    var leaders = room.rankings();
+    questionTarget.replaceChildren(QuizView.leaderboard(leaders.rows, null, room.art.bind(room), mode));
+    if (paceFeed) {
+      if (room.frenzyUntil !== lastFrenzy) {
+        lastFrenzy = room.frenzyUntil;
+        clearTimeout(frenzyTimer);
+        if (lastFrenzy > room.now()) {
+          frenzyStatus.textContent = "Fishing Frenzy · double weight for 12 seconds";
+          frenzyTimer = setTimeout(function () { frenzyStatus.textContent = ""; }, lastFrenzy - room.now());
+        }
+      }
+      paceFeed.lastChild.replaceChildren(room.feed.length ? QuizView.catchFeed(room.feed) : el("p", "note", "Waiting for the first catch."));
+    }
   }
 
   function render() {
-    if (!room || !relay || stopping) return;
+    if (!room || !relay || !approvals || stopping) return;
+    drawApprovals();
     if (room.phase === "lobby") {
       if (!lobby) buildLobby();
       lobbyPlayers();
@@ -214,14 +241,24 @@
     if (lobby) { lobby.remove(); lobby = null; }
     if (!game) buildGame();
     var phase = room.phase;
-    if (phase === "question") status.textContent = room.answers.size + " / " + room.players.size + " answered";
+    if (gameManage.childElementCount) {
+      var artworkKey = Array.from(room.players.values()).filter(function (p) { return p.profile; })
+        .map(function (p) { return p.id + ":" + p.artHidden; }).join(",");
+      if (gameManage.dataset.players !== artworkKey) {
+        drawArtControls();
+        gameManage.dataset.players = artworkKey;
+      }
+    }
+    if (phase === "paced") { drawPaced(); return; }
+    if (paceFeed) { clearTimeout(frenzyTimer); paceFeed.remove(); paceFeed = null; }
+    if (phase === "question") status.textContent = room.answers.size + " / " + room.questions.size + " answered";
     else status.textContent = "";
     if (lastPhase === phase && lastRound === room.round) return;
     lastPhase = phase;
     lastRound = room.round;
     if (clockStop) { clockStop(); clockStop = null; }
-    title.textContent = phase === "podium" || phase === "finished" ? "Game finished" : "Kahoot-like game";
-    gameStatus.hidden = phase === "egg";
+    title.textContent = phase === "podium" || phase === "finished" ? "Game finished" : QuizLoot.modes[room.settings.mode];
+    gameStatus.hidden = phase === "egg" || room.settings.mode !== "kahoot";
     gameStatus.textContent = room.round ? "Question " + room.round + " / " + room.total : room.players.size + " players ready";
     questionTarget.replaceChildren();
     actions.replaceChildren();
@@ -258,7 +295,8 @@
       questionTarget.append(el("p", "note", "All players answer on their own devices."));
     } else if (phase === "finished") {
       PGAudio.play("game_end");
-      questionTarget.append(el("h2", "", "All questions complete"));
+      if (room.settings.mode === "kahoot") questionTarget.append(el("h2", "", "All questions complete"));
+      else drawRankings();
     }
     if (phase === "question") actions.append(button("Reveal answers", function () {
       ask("Close the question for everyone and reveal the answers?", "Reveal", function () { room.reveal(); });
@@ -278,6 +316,7 @@
     stopping = true;
     PGAudio.stop();
     clearInterval(refreshTimer);
+    clearTimeout(frenzyTimer);
     if (clockStop) clockStop();
     if (listener) { listener(); listener = null; }
     if (room) room.stop();
@@ -305,17 +344,22 @@
   async function start() {
     var capacity = await PGQuiz.deviceCapacity();
     try {
-      var requested = sessionStorage.getItem(PGQuiz.LAUNCH) === "1";
+      var launch = sessionStorage.getItem(PGQuiz.LAUNCH);
       sessionStorage.removeItem(PGQuiz.LAUNCH);
-      if (!capacity || !requested || !PGQuiz.enabled()) {
+      var requested = JSON.parse(launch);
+      if (!capacity || !requested || !Object.hasOwn(QuizLoot.modes, requested.mode) || !PGQuiz.enabled()) {
         status.textContent = "Open this room from the desktop app's Online → Host a game → Custom rules → Advanced setup.";
         return;
       }
-      var settings = PGQuiz.load(capacity), rules = settings.rules;
+      var settings = PGQuiz.load(capacity, requested.mode), rules = settings.rules;
       if (!rules) throw new Error("Your wheel settings could not be loaded. Set up the room again.");
       if (!settings.tiers && !settings.questions.length) throw new Error("The question set is empty.");
       var levels = Wheel.getSlices(rules.levelColors).slice(0, 8);
-      room = new QuizRoom({ settings: settings, rules: rules, power: settings.power || PGPower.clean(), profiles: PGProfile, levels: levels, words: Words, eggRules: PGAdvanced.forEgg(),
+      var Room = settings.mode === "kahoot" ? QuizRoom : QuizPaced;
+      var password = typeof requested.password === "string" ? requested.password.slice(0, 64) : "";
+      title.textContent = QuizLoot.modes[settings.mode];
+      if (settings.mode !== "kahoot") back.href = "play.html?setup=" + settings.mode;
+      room = new Room({ password: password, settings: settings, rules: rules, power: settings.power || PGPower.clean(), profiles: PGProfile, levels: levels, words: Words, eggRules: PGAdvanced.forEgg(),
         seconds: function (level) { return Game.seconds({ custom: { time: rules.time } }, level); },
         spinMs: reduce ? 350 : 2100, change: render, send: send, drop: drop });
       var qr = import("./lean-qr.js").then(function (module) { qrModule = module; }).catch(function () {});
@@ -330,6 +374,13 @@
       relay = typeof info === "string" ? JSON.parse(info) : info;
       joinUrl = "http://" + relay.ips[0] + ":" + relay.port + "/quiz-join.html#" + Proto.b64e(room.key);
       await qr;
+      var invite = get("quiz-invite");
+      invite.replaceChildren(RoomControls.invite(joinUrl, password, drawQR, function () { return room.locked; },
+        function () { room.setLocked(!room.locked); }));
+      invite.hidden = false;
+      approvals = el("section", "quiz-panel");
+      approvals.hidden = true;
+      body.before(approvals);
       refreshTimer = setInterval(function () {
         invoke("lan_status").then(function (res) {
           if (stopping) return;

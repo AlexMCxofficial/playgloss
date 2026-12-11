@@ -23,6 +23,7 @@ var QuizRoom = (function () {
     this.previous = new Map();
     this.order = 0;
     this.closed = false;
+    this.locked = false;
     this.random = o.random || Math.random;
     this.now = o.now || Date.now;
     this.eggChance = Wheel.eggChance(o.eggRules);
@@ -60,7 +61,7 @@ var QuizRoom = (function () {
     var msg = peer.channel.recv(text);
     if (!msg) return;
     if (msg.t === "join" && !peer.player && !this.pending.has(id)) this.join(peer, msg);
-    else if (msg.t === "answer" && peer.player) this.answer(peer.player, msg.round, msg.answer, msg.power);
+    else if (peer.player && this.play(peer.player, msg)) return;
     else if (msg.t === "leave") {
       if (peer.player && this.phase === "lobby") this.remove(peer.player);
       else {
@@ -71,6 +72,26 @@ var QuizRoom = (function () {
     }
   };
 
+  Room.prototype.play = function (player, message) {
+    if (message.t !== "answer") return false;
+    this.answer(player, message.round, message.answer, message.power);
+    return true;
+  };
+
+  Room.prototype.admissionError = function () {
+    if (this.locked) return "The host has locked the room.";
+    if (this.phase === "podium" || this.phase === "finished") return "The game has finished.";
+    if (this.phase !== "lobby" && this.settings.lateJoin === false) return "The game has already started.";
+    return "";
+  };
+
+  Room.prototype.setLocked = function (locked) {
+    this.locked = locked;
+    var me = this;
+    if (locked) this.pending.forEach(function (peer) { me.drop(peer, "The host has locked the room."); });
+    this.lobbyChanged();
+  };
+
   Room.prototype.join = function (peer, msg) {
     var existing = this.tokens.get(msg.token);
     if (existing) {
@@ -79,7 +100,13 @@ var QuizRoom = (function () {
       this.lobbyChanged();
       return;
     }
-    if (this.phase !== "lobby") return this.drop(peer, "The game has already started.");
+    var unavailable = this.admissionError();
+    if (unavailable) return this.drop(peer, unavailable);
+    if (this.o.password && msg.password !== this.o.password) {
+      peer.passwordTries = (peer.passwordTries || 0) + (msg.password === undefined ? 0 : 1);
+      if (peer.passwordTries >= 5) return this.drop(peer, "Too many incorrect password attempts.");
+      return this.tell(peer, { t: "password", incorrect: msg.password !== undefined });
+    }
     var name = typeof msg.name === "string" ? msg.name.trim().replace(/\s+/g, " ") : "";
     if (!name || name.length > 16 || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(name) || this.nameFilter.bad(name)) {
       return this.drop(peer, "Enter a suitable name of 1–16 characters.");
@@ -111,7 +138,9 @@ var QuizRoom = (function () {
 
   Room.prototype.approve = function (id, hideArt) {
     var peer = this.pending.get(id);
-    if (!peer || this.phase !== "lobby") return;
+    if (!peer) return;
+    var unavailable = this.admissionError();
+    if (unavailable) { this.drop(peer, unavailable); this.lobbyChanged(); return; }
     this.pending.delete(id);
     var player = { id: id, name: peer.name, fmt: peer.fmt, token: Proto.hexId(), score: 0, streak: 0, inventory: {}, order: this.order++, away: false,
       profile: peer.profile, artHidden: !!hideArt };
@@ -184,7 +213,7 @@ var QuizRoom = (function () {
         changed = true;
       }
     });
-    if (changed && this.phase === "lobby") this.lobbyChanged();
+    if (changed) this.lobbyChanged();
   };
 
   Room.prototype.lobbyChanged = function () {
@@ -200,12 +229,15 @@ var QuizRoom = (function () {
   Room.prototype.sendState = function (player) {
     if (!player.peer) return;
     var phase = this.phase, q = this.questions.get(player.id);
-    var state = { t: "state", phase: phase, round: this.round, total: this.total, score: player.score };
+    var state = { t: "state", phase: phase, round: this.round, total: this.total, score: player.score,
+      mode: this.settings.mode || "kahoot" };
     if (phase === "lobby") {
       var roster = Array.from(this.players.values());
       state.names = roster.map(function (p) { return p.name; });
       var formats = roster.map(function (p) { return p.fmt; });
       if (formats.some(Boolean)) state.nameFormats = formats;
+    } else if (!q && ["spinning", "egg", "preview", "question", "reveal"].includes(phase)) {
+      state.phase = "ready";
     } else if (phase === "spinning") {
       state.level = this.hitEgg ? this.eggSlice.label : this.level.name;
     } else if (phase === "egg") {
@@ -246,16 +278,29 @@ var QuizRoom = (function () {
   Room.prototype.setPhase = function (phase, fn, ms) {
     clearTimeout(this.timer);
     this.phase = phase;
+    if (phase === "podium" || phase === "finished") {
+      var me = this;
+      this.pending.forEach(function (peer) { me.drop(peer, "The game has finished."); });
+    }
     this.timer = fn ? setTimeout(fn.bind(this), ms) : null;
     this.broadcast();
     this.o.change();
   };
 
+  Room.prototype.minimumPlayers = 2;
+
+  Room.prototype.canStart = function () {
+    return this.phase === "lobby" && Array.from(this.players.values()).filter(function (p) { return !p.away; }).length >= this.minimumPlayers;
+  };
+
   Room.prototype.start = function () {
-    if (this.phase !== "lobby" || Array.from(this.players.values()).filter(function (p) { return !p.away; }).length < 2) return;
-    var me = this;
-    this.pending.forEach(function (p) { me.drop(p, "The game has started."); });
+    if (!this.canStart()) return;
     this.setPhase("ready");
+    if (this.settings.lateJoin === false) {
+      var me = this;
+      this.pending.forEach(function (peer) { me.drop(peer, "The game has started."); });
+      this.o.change();
+    }
   };
 
   Room.prototype.pickLevel = function () {
@@ -341,22 +386,29 @@ var QuizRoom = (function () {
     var q = this.questions.get(player.id);
     if (!PGQuiz.validAnswer(q, answer)) return;
     var grade = PGQuiz.grade(q, answer, this.settings.timed, now - this.opened, this.duration, this.settings.partial);
-    var partial = !grade.correct && grade.points > 0, usedPower = null;
+    grade.partial = !grade.correct && grade.points > 0;
+    grade.power = this.usePower(player, q, grade, powerId, now - this.opened, this.duration);
+    if (!grade.correct && this.settings.penalty) grade.points -= this.settings.penaltyPoints;
+    this.answers.set(player.id, { answer: answer, correct: grade.correct, partial: grade.partial, power: grade.power, points: grade.points });
+    if (this.answers.size === this.questions.size) this.reveal();
+    else {
+      this.tell(player.peer, { t: "recorded", round: this.round });
+      this.o.change();
+    }
+  };
+
+  Room.prototype.usePower = function (player, q, grade, powerId, elapsed, duration) {
+    var usedPower = null;
     if (this.power && this.power.enabled.includes(powerId) && PGPower.armed.includes(powerId) && player.inventory[powerId] > 0) {
       player.inventory[powerId]--;
       usedPower = powerId;
       if (grade.correct) grade.points *= PGPower.multiplier(powerId);
       else if (powerId === "shield") {
-        var full = PGQuiz.grade(q, q.correct, this.settings.timed, now - this.opened, this.duration, false);
+        var full = PGQuiz.grade(q, q.correct, this.settings.timed, elapsed, duration, false);
         grade.points = Math.max(grade.points, Number(PGPower.format(full.points * this.power.shield / 100)));
       }
     }
-    this.answers.set(player.id, { answer: answer, correct: grade.correct, partial: partial, power: usedPower, points: grade.points });
-    if (this.answers.size === this.players.size) this.reveal();
-    else {
-      this.tell(player.peer, { t: "recorded", round: this.round });
-      this.o.change();
-    }
+    return usedPower;
   };
 
   Room.prototype.reveal = function () {
@@ -375,8 +427,8 @@ var QuizRoom = (function () {
   Room.prototype.roundSummary = function () {
     var summary = { correct: 0, partial: 0, incorrect: 0, unanswered: 0 };
     var me = this;
-    this.players.forEach(function (player) {
-      var answer = me.answers.get(player.id);
+    this.questions.forEach(function (_, id) {
+      var answer = me.answers.get(id);
       summary[!answer ? "unanswered" : answer.correct ? "correct" : answer.partial ? "partial" : "incorrect"]++;
     });
     return summary;

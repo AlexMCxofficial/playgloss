@@ -62,6 +62,8 @@ The Android app also uses the Rust project's `libc` bindings (MIT or Apache 2.0)
 
 ## Design inspiration (no code or files included)
 
+- Gold Hunt and Fish Catching are PlayGloss games inspired by Blooket’s Gold Quest and Fishing Frenzy. [Blooket’s Fishing Frenzy guide](https://help.blooket.com/hc/en-us/articles/42439256581655-Game-Overview-Fishing-Frenzy)
+
 - Yaru, Ubuntu's default theme (https://github.com/ubuntu/yaru): the Yaru color scheme in Settings borrows its look, Ubuntu orange (`#E95420`) with warm grays. No Yaru files are used. Ubuntu and Yaru belong to Canonical, and PlayGloss is not affiliated with or endorsed by Canonical.
 
 ## Shipped with the game (online play only)

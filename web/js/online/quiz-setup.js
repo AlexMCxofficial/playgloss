@@ -64,10 +64,10 @@ var PGQuizSetup = (function () {
   }
 
   function transfer(parent, kind, get, put, capacity) {
-    var isConfig = kind === "quiz-config", what = isConfig ? "Kahoot-like configuration" : "question set";
+    var isConfig = kind === "quiz-config", what = isConfig ? QuizLoot.modes[get().mode] + " configuration" : "question set";
     var row = el("div", "row");
     row.append(button("Export " + what, function () {
-      PGTransfer.exportFile({ title: "Export " + what, filename: "playgloss-" + kind + ".json",
+      PGTransfer.exportFile({ title: "Export " + what, filename: "playgloss-" + (isConfig && get().mode !== "kahoot" ? get().mode + "-config" : kind) + ".json",
         mime: "application/json", text: PGQuiz.file(kind, get()) });
     }), button("Import " + what, function () {
       PGTransfer.importFile({ title: "Import " + what, accept: ".json,application/json", maxText: 4 * 1024 * 1024,
@@ -75,6 +75,7 @@ var PGQuizSetup = (function () {
         onText: function (body) {
           try {
             var value = PGQuiz.readFile(body, kind, capacity);
+            if (isConfig && value.mode !== get().mode) throw new Error("Choose a configuration for " + QuizLoot.modes[get().mode] + ".");
             put(value);
             return { ok: true };
           } catch (err) { return { error: err.message }; }
@@ -217,13 +218,52 @@ var PGQuizSetup = (function () {
     draw();
   }
 
-  var currentTab = 0;
+  var currentTabs = {}, lootDrafts = new WeakMap();
+
+  function editLoot(parent, settings, commit) {
+    var mode = settings.mode, draft = lootDrafts.get(settings) || Object.assign({}, settings.loot);
+    lootDrafts.set(settings, draft);
+    var total = el("p", "note"), fields = el("div", "quiz-loot-fields");
+    total.setAttribute("role", "status");
+    function paint() {
+      var sum = QuizLoot.total(draft, mode);
+      total.textContent = Number.isFinite(sum) ? (sum / 100).toFixed(2) + "% of 100.00%" : "Enter a percentage with up to two decimals for each item.";
+      if (sum !== 10000) return;
+      settings.loot = Object.assign({}, draft);
+      commit();
+    }
+    QuizLoot.tables[mode].forEach(function (item) {
+      var input = number(Number.isFinite(draft[item[0]]) ? draft[item[0]].toFixed(2) : "", 0, 100);
+      input.step = "0.01";
+      input.inputMode = "decimal";
+      var label = item[1] + (mode === "fish" && item[3] ? " (" + item[3] + " lb)" : "") + " (%)";
+      input.oninput = function () {
+        draft[item[0]] = input.validity.valid ? Number(input.value) : NaN;
+        paint();
+      };
+      fields.append(field(label, input));
+    });
+    parent.append(total, fields, button("Restore default odds", function () {
+      settings.loot = QuizLoot.defaults(mode);
+      lootDrafts.delete(settings);
+      commit();
+      parent.replaceChildren();
+      editLoot(parent, settings, commit);
+    }));
+    paint();
+  }
+
+  function validate(settings, capacity) {
+    var draft = lootDrafts.get(settings);
+    if (draft) QuizLoot.clean(draft, settings.mode);
+    return PGQuiz.config(settings, capacity);
+  }
 
   function draw(parent, s, capacity, changed) {
     var tabs = el("div", "ctabs quiz-tabs"), body = el("div", "cview");
-    var buttons = [];
+    var buttons = [], mode = s.mode, paced = mode !== "kahoot", currentTab = currentTabs[mode] || 0;
     tabs.setAttribute("role", "tablist");
-    tabs.setAttribute("aria-label", "Kahoot-like host settings");
+    tabs.setAttribute("aria-label", QuizLoot.modes[mode] + " host settings");
     body.id = "quiz-tab-panel";
     body.setAttribute("role", "tabpanel");
     parent.append(tabs, body);
@@ -248,13 +288,18 @@ var PGQuizSetup = (function () {
     function note(message) { body.append(el("p", "note", message)); }
     var panels = [
       ["Approve Guests", function () { toggle("Require host approval", "approve"); note("When off, anyone on your network with the invite link can use an available spot."); }],
-      ["Max Players", function () { range("Max players", "maxPlayers", 2, capacity); note("The estimated limit on this desktop is " + capacity + " players."); }],
+      ["Room Access", function () { toggle("Allow late joining", "lateJoin"); }],
+      ["Wrong Answers", function () { RoomControls.penalty(body, s, commit); }],
+      ["Max Players", function () { range("Max players", "maxPlayers", paced ? 1 : 2, capacity); note("The estimated limit on this desktop is " + capacity + " players."); }],
       ["Difficulty Tiers", function () {
         toggle("Use difficulty tiers", "tiers", true);
         if (s.tiers) {
-          range("Number of questions", "rounds", 1, PGQuiz.MAX_QUESTIONS);
-          note("Spin once per question. Each player receives a different word question at the selected tier.");
-        } else { note("Add at least one question. Each question has " + PGQuiz.CUSTOM_SECONDS + " seconds to answer."); editor(body, s, commit, capacity); }
+          if (paced) note("Each player draws a new word question at their own pace.");
+          else {
+            range("Number of questions", "rounds", 1, PGQuiz.MAX_QUESTIONS);
+            note("Spin once per question. Each player receives a different word question at the selected tier.");
+          }
+        } else { note(paced ? "Add at least one question. The list repeats until the game timer ends." : "Add at least one question. Each question has " + PGQuiz.CUSTOM_SECONDS + " seconds to answer."); editor(body, s, commit, capacity); }
       }],
       ["Answer Format", function () {
         if (!s.tiers) { note("Set the answer format per question under Difficulty Tiers."); return; }
@@ -263,11 +308,12 @@ var PGQuizSetup = (function () {
         body.append(field("Answer format", input));
         range(s.format === "pairs" ? "Pairs per question" : "Choices per question", "choices", 2, 4);
         if (s.format === "tick") note("Questions with three or four choices have two correct answers.");
+        if (paced) return;
         toggle("Award partial points for some correct answers", "partial");
         note("For tick boxes, incorrect selections offset correct ones. For matching pairs, each correct match earns a share. Full answers earn the full score and build streaks.");
       }],
-      ["Power-Ups", function () { toggle("Enable power-ups", "powerUps"); note("Everyone receives the same rewards. Choose one power-up before submitting an answer."); }],
-      ["Timed Scores", function () { toggle("Score correct answers by response time", "timed"); note("Correct answers earn 50–100% of the available points based on how quickly they reach the host."); }],
+      ["Power-Ups", function () { toggle("Enable power-ups", "powerUps"); note(paced ? "Power-ups affect quiz points, which break ties in the final standings." : "Everyone receives the same rewards. Choose one power-up before submitting an answer."); }],
+      ["Timed Scores", function () { toggle("Score correct answers by response time", "timed"); note(paced ? "Faster answers earn more quiz points. Quiz points break ties on the leaderboard." : "Correct answers earn 50–100% of the available points based on how quickly they reach the host."); }],
       ["Leaderboard", function () {
         toggle("Show the top five after each question", "leaderboard", true);
         if (s.leaderboard) toggle("Show streaks after three correct answers in a row", "streaks");
@@ -283,8 +329,19 @@ var PGQuizSetup = (function () {
         }, capacity);
       }]
     ];
+    if (paced) {
+      panels = panels.filter(function (panel) { return panel[0] !== "Leaderboard" && panel[0] !== "Preview Question"; });
+      panels.splice(0, 0, ["Duration", function () { range("Duration (seconds)", "duration", 15, 1800); }]);
+      panels.splice(panels.length - 1, 0, [mode === "gold" ? "Chest Loot" : "Fishing Loot", function () {
+        editLoot(body, s, commit);
+        if (mode === "fish") note("When distractions are off, the remaining catch probabilities are scaled to fill the table.");
+      }]);
+      if (mode === "fish") panels.splice(panels.length - 1, 0, ["Distractions", function () {
+        toggle("Jellyfish can drift across other players’ screens", "distractions");
+      }]);
+    }
     function show(i) {
-      currentTab = i;
+      currentTab = currentTabs[mode] = i;
       buttons.forEach(function (b, k) {
         b.setAttribute("aria-selected", k === i);
         b.tabIndex = k === i ? 0 : -1;
@@ -313,5 +370,5 @@ var PGQuizSetup = (function () {
     show(currentTab);
   }
 
-  return { draw: draw };
+  return { draw: draw, validate: validate };
 })();

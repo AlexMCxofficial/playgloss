@@ -2,15 +2,23 @@
 var PGQuiz = (function () {
   "use strict";
 
+  var Loot = typeof module !== "undefined" && module.exports ? require("./quiz-loot") : QuizLoot;
   var FORMATS = { choice: "Multiple choice", tick: "Tick box", pairs: "Matching pairs" };
   var STORAGE = "playgloss-quiz-setup", LAUNCH = "playgloss-quiz-launch";
   var MAX_QUESTIONS = 1000, CUSTOM_SECONDS = 20;
   var toggles = ["approve", "tiers", "partial", "powerUps", "timed", "leaderboard", "streaks", "preview", "podium"];
 
-  function defaults(capacity) {
-    return { approve: true, maxPlayers: Math.min(24, capacity), tiers: true, rounds: 10,
+  function defaults(capacity, mode) {
+    var result = { mode: mode || "kahoot", lateJoin: true, penalty: false, penaltyPoints: 2, approve: true, maxPlayers: Math.min(24, capacity), tiers: true, rounds: 10,
       format: "choice", choices: 4, partial: true, powerUps: true, timed: false, leaderboard: true, streaks: true,
       preview: false, previewSeconds: 10, podium: true, questions: [] };
+    if (Loot.tables[mode]) {
+      result.duration = 180;
+      result.loot = Loot.defaults(mode);
+      result.rules = { extreme: false, time: "normal", levelColors: {}, weights: tierWeights() };
+    }
+    if (mode === "fish") result.distractions = false;
+    return result;
   }
 
   function integer(value, min, max, label) {
@@ -75,14 +83,29 @@ var PGQuiz = (function () {
 
   function config(data, capacity) {
     if (!data || typeof data !== "object") throw new Error("The configuration is missing.");
-    var result = defaults(capacity);
+    var mode = data.mode === undefined ? "kahoot" : data.mode;
+    if (typeof mode !== "string" || !Object.hasOwn(Loot.modes, mode)) throw new Error("Invalid spectator game mode.");
+    var result = defaults(capacity, mode);
+    ["lateJoin", "penalty"].concat(mode === "fish" ? ["distractions"] : []).forEach(function (key) {
+      if (data[key] === undefined) return;
+      if (typeof data[key] !== "boolean") throw new Error("Invalid on/off setting for " + key + ".");
+      result[key] = data[key];
+    });
+    if (data.penaltyPoints !== undefined) result.penaltyPoints = integer(data.penaltyPoints, 1, 50, "Wrong-answer penalty");
+    if (Loot.tables[mode]) {
+      result.duration = integer(data.duration, 15, 1800, "Duration in seconds");
+      result.loot = Loot.clean(data.loot, mode);
+      if (mode === "fish" && !result.distractions && result.loot.jelly === 100) {
+        throw new Error("Give another catch a nonzero probability when distractions are off.");
+      }
+    }
     toggles.forEach(function (key) {
       // Configurations saved before partial scoring was added use its default.
       if ((key === "partial" || key === "powerUps") && data[key] === undefined) return;
       if (typeof data[key] !== "boolean") throw new Error("Invalid on/off setting for " + key + ".");
       result[key] = data[key];
     });
-    result.maxPlayers = integer(data.maxPlayers, 2, capacity, "Max players on this device");
+    result.maxPlayers = integer(data.maxPlayers, mode === "kahoot" ? 2 : 1, capacity, "Max players on this device");
     result.rounds = integer(data.rounds, 1, MAX_QUESTIONS, "Round count");
     result.choices = integer(data.choices, 2, 4, "Choice or pair count");
     result.previewSeconds = integer(data.previewSeconds, 5, 20, "Preview time");
@@ -126,19 +149,21 @@ var PGQuiz = (function () {
     return weights;
   }
 
-  function load(capacity) {
+  function load(capacity, mode) {
+    mode = mode || "kahoot";
     try {
-      var s = JSON.parse(sessionStorage.getItem(STORAGE));
+      var s = JSON.parse(sessionStorage.getItem(mode === "kahoot" ? STORAGE : STORAGE + "-" + mode));
       if (s) {
         s.maxPlayers = Math.min(s.maxPlayers, capacity);
-        return config(s, capacity);
+        var saved = config(s, capacity);
+        if (saved.mode === mode) return saved;
       }
     } catch (err) {}
-    return defaults(capacity);
+    return defaults(capacity, mode);
   }
 
   function save(s) {
-    sessionStorage.setItem(STORAGE, JSON.stringify(s));
+    sessionStorage.setItem(s.mode && s.mode !== "kahoot" ? STORAGE + "-" + s.mode : STORAGE, JSON.stringify(s));
   }
 
   function file(kind, data) {
@@ -148,7 +173,7 @@ var PGQuiz = (function () {
   function readFile(text, kind, capacity) {
     var value = JSON.parse(text);
     if (!value || value.app !== "PlayGloss" || value.kind !== kind || value.version !== 1) {
-      throw new Error("Choose a PlayGloss " + (kind === "quiz-config" ? "Kahoot-like configuration." : "question set."));
+      throw new Error("Choose a PlayGloss " + (kind === "quiz-config" ? "spectator configuration." : "question set."));
     }
     if (kind !== "quiz-config") return questions(value.data, 1);
     var stored = config(value.data, capacity);
@@ -223,6 +248,23 @@ var PGQuiz = (function () {
     return assigned;
   }
 
+  function drawWord(bank, level, settings, extreme, random, previous) {
+    var size = bank.count(level.id, extreme), ids = [], words = [];
+    var count = settings.format === "pairs" ? settings.choices : settings.format === "tick" && settings.choices > 2 ? 2 : 1;
+    var start = Math.floor(random() * size), last = previous && previous.level === level.id ? previous.ids : [];
+    for (var i = 0; i < size && words.length < count; i++) {
+      var index = (start + i) % size, word = bank.get(level.id, extreme, index);
+      if (!last.includes(index) && words.every(function (old) { return old.meaning !== word.meaning; })) {
+        ids.push(index);
+        words.push(word);
+      }
+    }
+    if (words.length !== count) return assignWords([0], bank, level, settings, extreme, random).get(0);
+    var q = wordQuestion(words, settings, level, random);
+    q.wordIds = { level: level.id, ids: ids };
+    return q;
+  }
+
   function publicQuestion(q, preview) {
     var p = { prompt: q.prompt, format: q.format, points: q.points };
     if (q.left) p.left = q.left;
@@ -231,7 +273,7 @@ var PGQuiz = (function () {
   }
 
   function validAnswer(q, answer) {
-    if (!Array.isArray(answer) || !answer.length || answer.length > q.options.length) return false;
+    if (!q || !Array.isArray(answer) || !answer.length || answer.length > q.options.length) return false;
     if (q.format === "choice" && answer.length !== 1) return false;
     if (q.format === "pairs" && answer.length !== q.left.length) return false;
     return new Set(answer).size === answer.length && answer.every(function (i) {
@@ -255,8 +297,8 @@ var PGQuiz = (function () {
     return { correct: correct, points: Math.round(q.points * share * (timed ? 1 - used / 2 : 1)) };
   }
 
-  function standings(players, previous, streaks, random) {
-    var ordered = Array.from(players).sort(function (a, b) { return b.score - a.score || a.order - b.order; });
+  function standings(players, previous, streaks, random, limit) {
+    var ordered = Array.from(players).sort(function (a, b) { return b.score - a.score || (b.quizPoints || 0) - (a.quizPoints || 0) || a.order - b.order; });
     var ranks = new Map(), rows = ordered.map(function (p, i) {
       var rank = i + 1, old = previous.get(p.id);
       ranks.set(p.id, rank);
@@ -270,12 +312,12 @@ var PGQuiz = (function () {
     var leader = tied.length ? tied[Math.floor(random() * tied.length)] : null;
     var highest = leader ? { name: leader.name, streak: max } : null;
     if (leader && leader.fmt) highest.fmt = leader.fmt;
-    return { rows: rows.slice(0, 5), ranks: ranks, highest: highest };
+    return { rows: rows.slice(0, limit === undefined ? 5 : limit), ranks: ranks, highest: highest };
   }
 
   return { FORMATS: FORMATS, LAUNCH: LAUNCH, MAX_QUESTIONS: MAX_QUESTIONS, CUSTOM_SECONDS: CUSTOM_SECONDS,
     defaults: defaults, config: config, load: load, save: save, question: question, file: file, readFile: readFile,
     deviceCapacity: deviceCapacity, enabled: enabled, tierWeights: tierWeights, customQuestion: customQuestion, assignWords: assignWords,
-    publicQuestion: publicQuestion, validAnswer: validAnswer, grade: grade, standings: standings };
+    drawWord: drawWord, publicQuestion: publicQuestion, validAnswer: validAnswer, grade: grade, standings: standings };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGQuiz;

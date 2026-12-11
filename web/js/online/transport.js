@@ -1,4 +1,4 @@
-// Browser and native guest transport for the spectator-mode LAN relay. MIT License (see LICENSE).
+// Browser and native guest transport for the LAN relay. MIT License (see LICENSE).
 var QuizTransport = (function () {
   "use strict";
 

@@ -1,6 +1,6 @@
 {
   "name": "playgloss",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "private": true,
   "license": "MIT",
   "description": "An English guess-the-meaning game for two players. Spin the wheel, get a word, pick the right meaning, and be the first team to reach 100 points.",

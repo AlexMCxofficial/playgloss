@@ -1,7 +1,7 @@
 // PlayGloss service worker. MIT License (see LICENSE).
 // Keeps a copy of the game on the device so it works offline.
 // When you change any file in web/, change the number in CACHE so devices fetch the new version.
-var CACHE = "playgloss-v35";
+var CACHE = "playgloss-v36";
 var FILES = [
   "./", "startup.html", "marketplace.html", "index.html", "play.html", "join.html", "quiz-host.html", "quiz-join.html", "docs.html", "settings.html", "manifest.json", "logo.svg",
   "css/style.css",
@@ -10,7 +10,7 @@ var FILES = [
   "js/table.js", "js/opendocument.js", "js/name-filter-files.js",
   "js/core/power.js", "js/core/wheel.js", "js/core/game.js", "js/core/filter.js",
   "js/online/proto.js", "js/online/session.js", "js/online/host.js", "js/online/guest.js", "js/online/link.js",
-  "js/online/quiz.js", "js/online/quiz-setup.js", "js/online/quiz-room.js", "js/online/quiz-host.js",
+  "js/online/room-controls.js", "js/online/quiz-loot.js", "js/online/quiz-paced.js", "js/online/quiz.js", "js/online/quiz-setup.js", "js/online/quiz-room.js", "js/online/quiz-host.js",
   "js/online/quiz-view.js", "js/online/quiz-join.js", "js/online/quiz-flight.js", "js/online/transport.js", "js/online/lean-qr.js",
   "js/vendor/mediabunny.min.mjs", "js/vendor/omggif.js", "js/vendor/nacl-fast.min.js", "js/vendor/pako_inflate.min.js",
   "audio/ui_click.wav", "audio/wheel_spin.wav", "audio/wheel_tick.wav", "audio/splash_screen.wav", "audio/round_result.wav",

@@ -48,6 +48,10 @@ var Host = (function () {
         Filter: me.o.cfg.nameFilter,
         profiles: PGProfile,
         profile: me.o.cfg.profile,
+        password: me.o.cfg.password,
+        lateJoin: me.o.cfg.lateJoin,
+        canTake: me.o.ui.canTake,
+        hasFinished: me.o.ui.hasFinished,
         K: me.K,
         send: function (id, text) { me.queue(id, "lan_send", { id: id, data: text }); },
         // lan_close empties the guest's outbox, so wait a little: the refusal or kick notice must be collected first.
@@ -118,7 +122,11 @@ var Host = (function () {
       // lan.rs reports {"peers":[{"id","idle" (seconds),"blocked"}]}. A guest that is waiting for messages is never idle.
       (info.peers || []).forEach(function (c) {
         var sess = me.session.conns[c.id];
-        if (!sess || sess.state !== "ok") return;
+        if (!sess) return;
+        if (sess.state !== "ok") {
+          if (c.idle > 30) me.session.refuse(c.id, "The join request expired.");
+          return;
+        }
         var away = c.idle > 30;
         if (!!sess.away !== away) {
           sess.away = away;
@@ -143,10 +151,9 @@ var Host = (function () {
   };
 
   Host.prototype.approve = function (id, seat) {
-    this.session.approve(id, seat);
+    var approved = this.session.approve(id, seat);
     delete this.awayIds[id];
-    var c = this.session.conns[id];
-    if (c) c.away = false;
+    return approved;
   };
 
   Host.prototype.refuse = function (id, why) {

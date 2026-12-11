@@ -13,86 +13,19 @@
 
   // Opened inside the PlayGloss app (join.html?h=<address>#<code>): the app's own small client talks to the host
   // (native/src-tauri/src/guest.rs). Opened from the host's link in any browser: the page talks to its own address.
-  var H = null, invoke = null;
+  var H = null;
   try {
     var q = new URLSearchParams(location.search).get("h");
     if (q !== null) {
       if (!window.__TAURI__ || !window.__TAURI__.core || !Link.hostOk(q)) { $("join-status").textContent = "Invalid link."; $("join").hidden = false; return; }
-      H = q; invoke = window.__TAURI__.core.invoke;
+      H = q;
     }
   } catch (e) {}
 
-  // Transport (matches native/src-tauri/src/lan.rs):
-  //   POST /m/<guestId>        one message, answer 204
-  //   GET  /p/<guestId>?a=<n>  long poll, answer {"n":<highest number>,"m":["...", ...]}
-  var transport = (function () {
-    var connId = null, base = location.origin, ack = 0, polling = false, stopped = false, chain = Promise.resolve();
-    function post(path, body) {
-      if (H) return invoke("guest_post", { host: H, id: path.slice(3), data: body }).catch(function (e) { throw new Error(String(e)); });
-      return fetch(base + path, { method: "POST", headers: { "Content-Type": "text/plain" }, body: body, cache: "no-store" })
-        .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r; });
-    }
-    // Messages carry an increasing counter and the host drops anything out of order, so send them one at a time.
-    function enqueue(path, body) {
-      var p = chain.then(function () { return post(path, body); });
-      chain = p.catch(function () {});
-      return p;
-    }
-    function lost(why) {
-      stopped = true; polling = false;
-      handleEvent({ t:"lost", why:why });
-    }
-    // One "wait for messages" call, answered the same way in the browser and in the app: { ok, status, json }.
-    function pollOnce() {
-      if (H) {
-        return invoke("guest_poll", { host: H, id: connId, ack: ack }).then(function (text) { return { ok: true, status: 200, json: JSON.parse(text) }; }, function (e) {
-          var m = /^HTTP (\d+)$/.exec(String(e));
-          return { ok: false, status: m ? Number(m[1]) : 0 };
-        });
-      }
-      return fetch(base + "/p/" + connId + "?a=" + ack, { cache: "no-store" }).then(function (r) {
-        return r.ok ? r.json().then(function (j) { return { ok: true, status: 200, json: j }; }) : { ok: false, status: r.status };
-      });
-    }
-    function startPoll() {
-      if (polling || stopped || !connId) return;
-      polling = true;
-      (function poll() {
-        if (stopped || !connId) { polling = false; return; }
-        pollOnce()
-          .then(function (r) {
-            if (r.status === 403) throw { fatal:"The host closed this connection." };
-            if (r.status === 404) throw { fatal:"The host stopped the game." };
-            if (!r.ok) throw new Error("HTTP " + r.status);
-            return r.json;
-          })
-          .then(function (res) {
-            // A stopped loop must give the flag back, or the next connect() would never start polling again.
-            if (stopped) { polling = false; return; }
-            if (res && Array.isArray(res.m)) {
-              res.m.forEach(function (text) { if (typeof text === "string") guest.receive(text); });
-              if (typeof res.n === "number" && res.n > ack) ack = res.n;
-            }
-            setTimeout(poll, 30);
-          })
-          .catch(function (err) {
-            if (err && err.fatal) return lost(err.fatal);
-            setTimeout(poll, 1000); // network hiccup or the phone woke up: try again
-          });
-      })();
-    }
-    return {
-      // helloText is the sealed hello message; guestId is the 32-char hex id from Proto.guestHello
-      connect: function (helloText, guestId) {
-        connId = guestId; ack = 0; stopped = false;
-        return enqueue("/m/" + guestId, helloText).then(function () { handleEvent({ t:"sent" }); startPoll(); }, function (err) {
-          handleEvent({ t:"connfail", why:String(err && err.message || err) });
-        });
-      },
-      send: function (text) { if (connId && !stopped) enqueue("/m/" + connId, text).catch(function () {}); },
-      close: function () { stopped = true; }
-    };
-  })();
+  // Use one polling stream per connection, including when a guest retries a password or reconnects.
+  var transport = QuizTransport.create(H, function (text) { guest.receive(text); }, function (message) {
+    handleEvent({ t: "lost", why: message });
+  });
 
   // Resume token from sessionStorage
   var resumeToken = null;
@@ -104,14 +37,19 @@
     K: K,
     transport: transport,
     sendConnect: function (text, id) {
-      transport.connect(text, id);
+      transport.connect(id, text).then(function () {
+        if (guest.session.state === "waiting") handleEvent({ t: "sent" });
+      }).catch(function (err) {
+        transport.close();
+        handleEvent({ t: "connfail", why: err.message });
+      });
     },
     ui: {
       onEvent: function (e) { handleEvent(e); }
     }
   });
 
-  var artwork = [];
+  var artwork = [], passwordDialog;
   var mySeat = -1, myToken = null, myName = "", phase = "lobby", g = null, sd = false, tab = "game";
   var busy = false, qNow = -1, qDone = false, qResultPlayed = false, qTimer = null, spinN = 0, rot = 0, dlgKind = null;
   var away = false, rules = Session.cleanRules(null), wheelKey = null; // rules: the mode the host chose, from the lobby message
@@ -122,6 +60,7 @@
   }
 
   function backToJoin(text) {
+    if (passwordDialog) { passwordDialog.remove(); passwordDialog = null; }
     show("join");
     $("name-box").hidden = false;
     $("join-go").hidden = false;
@@ -144,16 +83,28 @@
     } else if (e.t === "lost") {
       mySeat = -1; myToken = null; clearGame(); applyGuestColor(false);
       backToJoin(e.why + " You can try to join again.");
+    } else if (e.t === "password") {
+      passwordDialog = RoomControls.askPassword(function (value) {
+        passwordDialog = null;
+        guest.password(value);
+      }, function () {
+        transport.close();
+        backToJoin("Join canceled.");
+      }, e.incorrect);
+    } else if (e.t === "waiting") {
+      $("join-status").textContent = "Waiting for the host to let you in…";
     } else if (e.t === "approved") {
       $("join-status").textContent = "You are in! Waiting for a seat...";
       show("lobby");
       $("lobby-status").textContent = "Waiting for the host to open a seat...";
     } else if (e.t === "refused") {
+      transport.close();
       backToJoin("Refused: " + (e.why || "No reason given"));
     } else if (e.t === "seated") {
       mySeat = e.seat;
       myToken = e.token;
       if (myToken) {
+        resumeToken = myToken;
         try { sessionStorage.setItem("pg-resume-" + hash, myToken); } catch (x) {}
       }
       away = false;
@@ -168,19 +119,19 @@
       rules = Session.cleanRules(e.rules);
       applyGuestColor(true); // the host's color for guests (Default or Extreme)
       renderLobby(e.seats, e.you);
-      if (phase === "game") show("game");
+      if (phase === "game") show(mySeat >= 0 ? "game" : "lobby");
       else { clearGame(); show("lobby"); }
     } else if (e.t === "snap") {
       var ng = Session.cleanSnap(e.g, Filter);
       if (ng) {
         if (g && !g.over && ng.over) PGAudio.play("game_end");
-        g = ng; sd = !!e.sd; show("game");
+        g = ng; sd = !!e.sd; show(mySeat >= 0 ? "game" : "lobby");
         buildWheel(g.custom.levelColors, g.power); // only redrawn when the colors are different
         renderGame(Session.cleanExtras(e)); }
     } else if (e.t === "kick") {
       transport.close(); clearGame(); applyGuestColor(false);
       backToJoin("Removed: " + (e.why || "No reason given"));
-      mySeat = -1; myToken = null; away = false;
+      mySeat = -1; myToken = null; resumeToken = null; away = false;
       try { sessionStorage.removeItem("pg-resume-" + hash); } catch (x) {}
     } else if (e.t === "err") {
       $("lobby-status").textContent = e.why;
@@ -368,7 +319,7 @@
       if (!qResultPlayed) { qResultPlayed = true; PGAudio.play(r.ok ? "answer_correct" : "answer_incorrect"); }
       qDone = true; clearInterval(qTimer); qTimer = null;
       for (var j = 0; j < kids.length; j++) { kids[j].disabled = true; if (j === r.right) kids[j].classList.add("right"); else if (j === r.k) kids[j].classList.add("wrong"); }
-      $("q-level").textContent = (r.k < 0 ? "Time is up. " : r.ok ? "Correct. " : "Wrong. ") + pl(r.pts, "point") + ".";
+      $("q-level").textContent = (r.k < 0 ? "Time is up. " : r.ok ? "Correct. " : "Wrong. ") + (r.pts < 0 ? "−" : "+") + pl(Math.abs(r.pts), "point") + ".";
       $("q-next").hidden = false;
       $("q-next").onclick = function () { $("q-next").disabled = true; guest.sendAction("next"); };
       if ($("q-next").disabled === false && first !== false) $("q-next").focus();

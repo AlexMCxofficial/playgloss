@@ -53,6 +53,7 @@ var Session = (function () {
   // { custom:{ hearts, targetScore, time } } as well. Always plain values. Wheel colors are not part of it.
   function cleanRules(r) {
     var o = { extreme:!!(r && r.extreme), inf:!!(r && (r.inf || r.infinite)), color:(r && r.color === "extreme" ? "extreme" : "default") };
+    if (r && r.penalty === true) { o.penalty = true; o.penaltyPoints = clampInt(r.penaltyPoints, 1, 50, 1, 2); }
     if (r && r.custom && typeof r.custom === "object") {
       var c = cleanCustom(r.custom);
       o.custom = { hearts:c.hearts, targetScore:c.targetScore, time:c.time };
@@ -70,6 +71,7 @@ var Session = (function () {
     if (!Array.isArray(g.players) || g.players.length !== np || !Array.isArray(g.teams) || g.teams.length !== nt || !Array.isArray(g.order)) return null;
     var out = { mode:mode, customOn:customOn, teams:[], players:[], order:[], pos:0, turn:0, turns:0, offered:!!g.offered, over:!!g.over, winner:null, reason:"", extreme:!!g.extreme, inf:!!g.inf, custom:null };
     out.custom = cleanCustom(customOn ? g.custom : null); // games without Custom rules always use the standard rules
+    if (g.penalty === true) { out.penalty = true; out.penaltyPoints = clampInt(g.penaltyPoints, 1, 50, 1, 2); }
     if (g.power) out.power = Power.clean(g.power);
     for (var i = 0; i < np; i++) {
       var p = g.players[i];
@@ -136,7 +138,7 @@ var Session = (function () {
   /* ---------- the host ---------- */
   // o: { Proto, Filter, K, send(id, text), drop(id), onEvent(e), onAction(seat, action), rnd(): 12 random bytes }
   function Host(o) {
-    this.o = o; this.conns = {}; this.seats = []; this.phase = "lobby"; this.rules = cleanRules(null);
+    this.o = o; this.conns = {}; this.seats = []; this.locked = false; this.phase = "lobby"; this.rules = cleanRules(null);
   }
   Host.prototype.setRules = function (r) { this.rules = cleanRules(r); }; // call before guests join; sent with every lobby message
   Host.prototype.setSeats = function (list) { // [{ name, open }]; keeps guests who already have a seat
@@ -153,6 +155,24 @@ var Session = (function () {
     this.lobby();
   };
   Host.prototype.setPhase = function (p) { this.phase = p === "game" ? "game" : "lobby"; this.lobby(); };
+  Host.prototype.admissionError = function () {
+    if (this.locked) return "The host has locked the room.";
+    if (this.o.hasFinished && this.o.hasFinished()) return "The game has finished.";
+    if (this.phase === "game" && this.o.lateJoin === false) return "The game has already started.";
+    return "";
+  };
+  Host.prototype.setLocked = function (locked) {
+    this.locked = locked;
+    if (!locked) return;
+    var me = this;
+    Object.values(this.conns).forEach(function (c) {
+      if (c.state !== "ok") me.refuse(c.id, "The host has locked the room.");
+    });
+  };
+  Host.prototype.canTake = function (seat) {
+    var s = this.seats[seat];
+    return !!(s && s.open && !this.guestOf(seat) && (!this.o.canTake || this.o.canTake(seat)));
+  };
   Host.prototype.seatOf = function (id) { var c = this.conns[id]; return c && c.state === "ok" ? c.seat : -1; };
   Host.prototype.guestOf = function (seat) { var s = this.seats[seat]; return s && s.guest && this.conns[s.guest] ? s.guest : null; };
   Host.prototype.name = function (seat) { return this.seats[seat] ? this.seats[seat].name : ""; };
@@ -224,13 +244,35 @@ var Session = (function () {
           c.profile = previous.profile; c.artHidden = previous.artHidden;
           c.fmt = previous.fmt; c.color = previous.color;
         }
-        this.approve(id, back);
+        this.approve(id, back, true);
         return;
       }
-      var request = { t:"request", id:id, name:name };
-      if (profile) request.profile = profile;
-      o.onEvent(request);
-      return;
+      var unavailable = this.admissionError();
+      if (unavailable) return this.refuse(id, unavailable);
+      if (o.password) {
+        if (info.passwordPrompt !== true) return this.refuse(id, "Open the latest PlayGloss join page to enter a room password.");
+        var accepted = o.Proto.hostAccept(o.K, hello, true);
+        c.hello = null;
+        c.chan = accepted.chan;
+        c.state = "password";
+        o.send(id, accepted.text);
+        o.send(id, c.chan.send({ t:"password" }));
+        return;
+      }
+      return this.request(c);
+    }
+    if (c.state === "password") {
+      var attempt = c.chan.recv(text);
+      if (!attempt || attempt.t !== "password") return this.strike(c);
+      if (attempt.value !== o.password) {
+        if (++c.strikes >= MAX_STRIKES) return this.refuse(id, "Too many incorrect password attempts.");
+        return o.send(id, c.chan.send({ t:"password", incorrect:true }));
+      }
+      var denied = this.admissionError();
+      if (denied) return this.refuse(id, denied);
+      c.state = "pending";
+      o.send(id, c.chan.send({ t:"waiting" }));
+      return this.request(c);
     }
     if (c.state !== "ok") { this.strike(c); return; } // someone who is not approved may not talk
     var m = c.chan.recv(text);
@@ -239,32 +281,50 @@ var Session = (function () {
     this.dispatch(c, m);
   };
 
+  Host.prototype.request = function (c) {
+    var request = { t:"request", id:c.id, name:c.name };
+    if (c.profile) request.profile = c.profile;
+    this.o.onEvent(request);
+  };
+
   Host.prototype.seatByToken = function (tok) {
     for (var i = 0; i < this.seats.length; i++) if (this.seats[i].token && this.seats[i].token === tok && this.seats[i].open) return i;
     return -1;
   };
 
-  Host.prototype.approve = function (id, seat) {
+  Host.prototype.approve = function (id, seat, resuming) {
     var c = this.conns[id];
     if (!c || c.state !== "pending") return false;
-    var r = this.o.Proto.hostAccept(this.o.K, c.hello);
-    c.hello = null;
-    c.chan = r.chan; c.state = "ok"; this.o.send(id, r.text);
-    if (seat >= 0 && this.seats[seat]) {
-      var s = this.seats[seat], old = s.guest, token = s.token;
-      if (old && old !== id) this.kick(old, "This seat was taken over");
-      s.guest = id; c.seat = seat;
-      if (c.name) s.name = c.name;
-      s.token = token || this.o.Proto.b64e(this.o.rnd());
-      this.tell(id, { t:"seated", seat:seat, token:s.token });
+    var unavailable = !resuming && this.admissionError();
+    if (unavailable) { this.refuse(id, unavailable); return false; }
+    if (c.chan) {
+      this.o.send(id, c.chan.send({ t:"approved" }));
+    } else {
+      var r = this.o.Proto.hostAccept(this.o.K, c.hello);
+      c.chan = r.chan;
+      c.hello = null;
+      this.o.send(id, r.text);
     }
+    c.state = "ok";
+    if (resuming || this.canTake(seat)) this.assign(c, seat, resuming);
     this.lobby();
     return true;
+  };
+  Host.prototype.assign = function (c, seat, resuming) {
+    var s = this.seats[seat], old = s.guest, token = s.token;
+    if (resuming) c.name = s.name;
+    if (old && old !== c.id) this.kick(old, "This seat was taken over");
+    if (c.seat !== seat) this.release(c.id);
+    s.guest = c.id;
+    c.seat = seat;
+    s.name = c.name;
+    s.token = token || this.o.Proto.b64e(this.o.rnd());
+    this.tell(c.id, { t:"seated", seat:seat, token:s.token });
   };
   Host.prototype.refuse = function (id, why) {
     var c = this.conns[id];
     if (!c) return;
-    this.o.send(id, this.o.Proto.hostRefuse(this.o.K, why));
+    this.o.send(id, c.chan ? c.chan.send({ t:"refused", why:why }) : this.o.Proto.hostRefuse(this.o.K, why));
     delete this.conns[id]; this.o.drop(id);
   };
   Host.prototype.kick = function (id, why) {
@@ -291,14 +351,15 @@ var Session = (function () {
     var o = this.o;
     if (m.t === "take") {
       var seat = m.seat, s = this.seats[seat], nm = cleanName(m.name);
-      if (this.phase !== "lobby") return this.tell(c.id, { t:"err", why:"The game has started." });
+      if (this.phase !== "lobby" && (this.o.lateJoin === false || c.seat >= 0)) {
+        return this.tell(c.id, { t:"err", why:"The game has started." });
+      }
       if (typeof seat !== "number" || seat !== Math.floor(seat) || !s || !s.open) return this.strike(c);
       if (s.guest && s.guest !== c.id && this.conns[s.guest]) return this.tell(c.id, { t:"err", why:"That seat is taken." });
       if (nm && o.Filter.bad(nm)) return this.tell(c.id, { t:"err", why:"That name is not allowed. Please choose a different one." });
-      if (c.seat !== seat) this.release(c.id);
-      s.guest = c.id; c.seat = seat; if (nm) s.name = nm;
-      s.token = s.token || o.Proto.b64e(o.rnd());
-      this.tell(c.id, { t:"seated", seat:seat, token:s.token });
+      if (!this.canTake(seat)) return this.tell(c.id, { t:"err", why:"This seat is in a turn. Try again when the turn ends." });
+      if (nm) c.name = nm;
+      this.assign(c, seat);
       return this.lobby();
     }
     if (m.t === "free") {
@@ -320,7 +381,7 @@ var Session = (function () {
   // Ask to join. resume is the token from an earlier visit (or null).
   Guest.prototype.join = function (name, resume, profile, fmt, color) {
     this.hello = this.o.Proto.guestHello(this.o.K, { name:cleanName(name), resume:resume || null, profile:profile || undefined,
-      fmt:cleanFmt(fmt), color:cleanColor(color) });
+      fmt:cleanFmt(fmt), color:cleanColor(color), passwordPrompt:true });
     this.state = "waiting";
     if (this.o.sendConnect) {
       this.o.sendConnect(this.hello.text, this.hello.id);
@@ -334,17 +395,25 @@ var Session = (function () {
       r = o.Proto.guestAnswer(o.K, this.hello.pair, text);
       if (!r) return;
       if (!r.ok) { this.state = "refused"; return o.onEvent({ t:"refused", why:r.why }); }
-      this.chan = r.chan; this.state = "ok";
-      return o.onEvent({ t:"approved" });
+      this.chan = r.chan;
+      this.state = r.auth ? "password" : "ok";
+      if (!r.auth) o.onEvent({ t:"approved" });
+      return;
     }
-    if (this.state !== "ok") return;
+    if (this.state !== "ok" && this.state !== "password") return;
     m = this.chan.recv(text);
     if (!m || typeof m.t !== "string") return;
+    if (this.state === "password") {
+      if (m.t === "approved") this.state = "ok";
+      else if (m.t === "refused") this.state = "refused";
+      else if (m.t !== "password" && m.t !== "waiting") return;
+    }
     if (m.t === "seated" && typeof m.seat === "number") { this.seat = m.seat; this.token = typeof m.token === "string" ? m.token.slice(0, 40) : null; }
     if (m.t === "kick") this.state = "closed";
     o.onEvent(m);
   };
   Guest.prototype.say = function (msg) { if (this.state === "ok") this.o.send(this.chan.send(msg)); };
+  Guest.prototype.password = function (value) { if (this.state === "password") this.o.send(this.chan.send({ t:"password", value:value })); };
   Guest.prototype.take = function (seat, name) { this.say({ t:"take", seat:seat, name:cleanName(name) }); };
   Guest.prototype.act = function (a, extra) { var m = { t:"do", a:a }; if (extra) for (var k in extra) m[k] = extra[k]; this.say(m); };
 

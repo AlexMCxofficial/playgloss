@@ -85,6 +85,7 @@ var View = (function () {
   function runText(r) {
     if (!r) return "";
     var c = r.custom, parts = [r.extreme ? "Extreme" : "Default"];
+    if (r.penalty) parts.push("−" + r.penaltyPoints + " per wrong answer");
     if (r.inf) parts.push("Infinite" + (c ? " (" + c.hearts + (c.hearts === 1 ? " heart" : " hearts") + ")" : ""));
     else if (c) parts.push("target " + c.targetScore + " points");
     if (c && c.time && c.time !== "normal") {
@@ -138,10 +139,10 @@ var View = (function () {
   }
   // 2 vs 2: how much each player adds to the team score.
   function board(g, ti, Game) {
-    var t = g.teams[ti], tot = Game.teamScore(g, ti), box = h("div"), ol = h("ol"), hd = h("h3");
+    var t = g.teams[ti], tot = t.players.reduce(function (sum, i) { return sum + Math.max(0, g.players[i].score); }, 0), box = h("div"), ol = h("ol"), hd = h("h3");
     fill(hd, [nm(t.name, t.fmt), " leaderboard"]); box.appendChild(hd);
     t.players.slice().sort(function (a, b) { return g.players[b].score - g.players[a].score; }).forEach(function (i) {
-      var p = g.players[i], pc = tot ? Math.round(p.score / tot * 100) : 0, li = tint(g, h("li"), ti), bar = h("div", "lbar"), f = h("div"), n = h("span", "ln");
+      var p = g.players[i], pc = tot ? Math.round(Math.max(0, p.score) / tot * 100) : 0, li = tint(g, h("li"), ti), bar = h("div", "lbar"), f = h("div"), n = h("span", "ln");
       n.appendChild(nm(p.name, p.fmt)); if (p.out) n.appendChild(h("span", "", gone(p)));
       li.appendChild(h("span", "lp", fmt(p.score) + " pts (" + pc + "%)")); li.appendChild(n);
       f.style.width = pc + "%"; bar.appendChild(f); li.appendChild(bar); ol.appendChild(li);

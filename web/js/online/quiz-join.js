@@ -7,7 +7,8 @@
   var form = $("quiz-join-form"), input = $("quiz-name"), joinButton = $("quiz-join"), score = $("quiz-score");
   var hash = location.hash.slice(1), key, hello, channel, name, timeout, clockStop, lastState, token;
   var lastPhase, lastRound, profile, artwork = new Map();
-  var flight, joinedCount, players;
+  var flight, joinedCount, players, passwordDialog;
+  var biteTimer, frenzyTimer, distractionTimer, feedPanel, frenzyLabel, recentCatches = [];
   var host = new URLSearchParams(location.search).get("h");
 
   try { key = Proto.b64d(hash); } catch (err) {}
@@ -39,6 +40,13 @@
     PGAudio.stop();
     clearTimeout(timeout);
     clearClock();
+    clearTimeout(biteTimer);
+    clearTimeout(frenzyTimer);
+    clearTimeout(distractionTimer);
+    $("quiz-distraction").hidden = true;
+    if (passwordDialog) { passwordDialog.remove(); passwordDialog = null; }
+    recentCatches = [];
+    feedPanel = frenzyLabel = null;
     clearLobby();
     transport.close();
     channel = null;
@@ -74,15 +82,18 @@
       if (!answer) return;
       if (!answer.ok) return disconnected(answer.why);
       channel = answer.chan;
-      send({ t: "join", name: name, fmt: fmt, token: token || null, profile: profile.shared }).catch(function () {
-        disconnected("Could not send your join request. Try again.");
-      });
+      joinRequest();
       return;
     }
     var msg = channel.recv(text);
     if (!msg) return;
     clearTimeout(timeout);
-    if (msg.t === "waiting") {
+    if (msg.t === "password") {
+      passwordDialog = RoomControls.askPassword(function (value) {
+        passwordDialog = null;
+        joinRequest(value);
+      }, leave, msg.incorrect);
+    } else if (msg.t === "waiting") {
       title.textContent = "Waiting for approval";
       status.textContent = "The host will let you in.";
       body.replaceChildren(QuizView.button("Cancel request", leave));
@@ -105,6 +116,14 @@
         if (!art) artwork.delete(pair[0]);
         else if (artwork.has(pair[0]) || artwork.size < 128) artwork.set(pair[0], art);
       });
+    } else if (msg.t === "pace-score" && lastState && lastState.phase === "paced") {
+      score.textContent = QuizView.scoreText(msg.score, lastState.mode);
+      status.textContent = msg.text;
+    } else if (msg.t === "pace-feed" && lastState && lastState.phase === "paced") {
+      recentCatches = msg.feed;
+      paintFishFeed(msg.frenzyMs);
+    } else if (msg.t === "pace-distraction" && lastState && lastState.phase === "paced") {
+      showDistraction(msg.name);
     } else if (msg.t === "state") {
       lastState = msg;
       render(msg);
@@ -114,13 +133,132 @@
     }
   }
 
+  function joinRequest(password) {
+    clearTimeout(timeout);
+    timeout = setTimeout(function () { disconnected("The host did not answer. Try again."); }, 15000);
+    send({ t: "join", name: name, fmt: fmt, token: token || null, profile: profile.shared, password: password }).catch(function () {
+      disconnected("Could not send your join request. Try again.");
+    });
+  }
+
+  function paintFishFeed(ms) {
+    if (!feedPanel) return;
+    clearTimeout(frenzyTimer);
+    frenzyLabel.hidden = ms <= 0;
+    if (ms > 0) frenzyTimer = setTimeout(function () { frenzyLabel.hidden = true; }, ms);
+    feedPanel.replaceChildren(QuizView.catchFeed(recentCatches));
+  }
+
+  function showDistraction(playerName) {
+    var jelly = $("quiz-distraction");
+    clearTimeout(distractionTimer);
+    jelly.hidden = true;
+    jelly.textContent = "🪼 " + playerName + " sent a drifting jellyfish";
+    void jelly.offsetWidth;
+    jelly.hidden = false;
+    distractionTimer = setTimeout(function () { jelly.hidden = true; }, 2200);
+  }
+
+  function renderPowers(panel, state) {
+    var selectedPower = null;
+    if (state.power && Array.isArray(state.powerOptions)) {
+      var rules = PGPower.clean(state.power), buttons = [];
+      var powers = el("div", "row quiz-powers");
+      powers.setAttribute("role", "group"); powers.setAttribute("aria-label", "Question power-up");
+      if (rules.enabled.includes(state.reward)) {
+        var reward = PGPower.tint(el("span", "quiz-reward", PGPower.label(state.reward, rules)), state.reward, rules);
+        var rewardLine = el("p", "note", "Round reward · ");
+        rewardLine.append(reward); panel.append(rewardLine);
+      }
+      state.powerOptions.slice(0, PGPower.armed.length).forEach(function (option) {
+        if (!option || !PGPower.armed.includes(option.id) || !Number.isInteger(option.count) || option.count < 1) return;
+        var button = QuizView.button(PGPower.label(option.id, rules) + " (" + option.count + ")", function () {
+          selectedPower = selectedPower === option.id ? null : option.id;
+          buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b === button && selectedPower !== null)); });
+        });
+        button.setAttribute("aria-pressed", "false");
+        buttons.push(PGPower.tint(button, option.id, rules)); powers.append(button);
+      });
+      if (buttons.length) panel.append(powers);
+    }
+    return function () { return selectedPower; };
+  }
+
+  function renderPaced(state, panel) {
+    title.textContent = QuizLoot.modes[state.mode];
+    status.textContent = state.feedback || "";
+    var time = el("span", "quiz-timer");
+    var meta = el("p", "quiz-meta", state.lure ? state.lure + " lure" : "Time left");
+    meta.append(time);
+    panel.append(meta);
+    clockStop = QuizView.clock(time, state.leftMs);
+    function action(label, message, primary) {
+      var button = QuizView.button(label, function () {
+        button.disabled = true;
+        send(Object.assign({ round: state.round }, message)).catch(function () {
+          button.disabled = false;
+          status.textContent = "Could not reach the host. Try again.";
+        });
+      }, primary);
+      return button;
+    }
+    var row = el("div", "row");
+    if (state.stage === "question") {
+      var power = renderPowers(panel, state);
+      panel.append(QuizView.question(state.question, null, function (answer) {
+        return send({ t: "answer", round: state.round, answer: answer, power: power() });
+      }, "quiz points"));
+    } else if (state.stage === "chest") {
+      panel.append(el("h2", "", "Choose a chest"));
+      var chests = el("div", "quiz-chests");
+      for (var i = 0; i < 3; i++) {
+        var chest = action("Chest " + (i + 1), { t: "chest", index: i });
+        chest.prepend(el("span", "quiz-chest-icon"));
+        chests.append(chest);
+      }
+      panel.append(chests);
+    } else if (state.stage === "target") {
+      panel.append(el("h2", "", state.loot));
+      state.targets.forEach(function (target) {
+        row.append(action(target.name, { t: "target", id: target.id }));
+      });
+      row.append(action("Skip", { t: "target", id: null }));
+    } else if (state.stage === "bite") {
+      var reel = action(state.biteMs > 0 ? "Waiting for a bite…" : "Hooked! Reel in", { t: "reel" }, true);
+      reel.disabled = state.biteMs > 0;
+      if (reel.disabled) biteTimer = setTimeout(function () {
+        reel.disabled = false;
+        reel.textContent = "Hooked! Reel in";
+      }, state.biteMs);
+      row.append(reel);
+    } else {
+      row.append(action("Cast line", { t: "cast" }, true));
+    }
+    if (row.childElementCount) panel.append(row);
+    if (state.mode === "fish") {
+      var feed = el("aside", "quiz-panel quiz-guest-feed");
+      frenzyLabel = el("p", "quiz-frenzy", "Fishing Frenzy · double catch weight");
+      frenzyLabel.setAttribute("role", "status");
+      feedPanel = el("div");
+      feedPanel.setAttribute("aria-live", "polite");
+      feed.append(el("h2", "", "Recent catches"), frenzyLabel, feedPanel);
+      body.append(feed);
+      paintFishFeed(state.frenzyMs);
+    }
+  }
+
   function render(state) {
     clearClock();
+    clearTimeout(biteTimer);
+    clearTimeout(frenzyTimer);
+    feedPanel = frenzyLabel = null;
     status.textContent = "";
     score.hidden = state.phase === "lobby" || state.phase === "egg";
-    score.textContent = state.score + " pts";
+    score.textContent = QuizView.scoreText(state.score, state.mode);
+    score.classList.toggle("quiz-gold-score", state.mode === "gold");
     var phase = state.phase;
     if (phase !== lastPhase || state.round !== lastRound) {
+      if (phase === "paced" && /^Incorrect/.test(state.feedback || "")) PGAudio.play("answer_incorrect");
       if (phase === "question" && !state.submitted) PGAudio.play("question_open");
       if (phase === "reveal" && state.result) {
         var result = state.result;
@@ -157,12 +295,14 @@
     body.replaceChildren();
     if (phase === "ready" || phase === "spinning") {
       title.textContent = phase === "ready" ? "Get ready" : state.level;
-      status.textContent = phase === "ready" ? "Waiting for the first question." : "The host spun the wheel.";
+      status.textContent = phase === "ready" ? "Waiting for the next question." : "The host spun the wheel.";
       return;
     }
     var panel = el("section", "quiz-panel quiz-stage");
     body.append(panel);
-    if (phase === "egg") {
+    if (phase === "paced") {
+      renderPaced(state, panel);
+    } else if (phase === "egg") {
       title.textContent = "Kahoot-like game";
       panel.append(PGEgg.render(state.eggOdds));
     } else if (phase === "preview" || phase === "question" || phase === "reveal") {
@@ -178,36 +318,16 @@
         status.textContent = "Answer recorded. Waiting for the other players.";
         panel.append(QuizView.question(state.question));
       } else if (phase === "question") {
-        var selectedPower = null;
-        if (state.power && Array.isArray(state.powerOptions)) {
-          var rules = PGPower.clean(state.power), buttons = [];
-          var powers = el("div", "row quiz-powers");
-          powers.setAttribute("role", "group"); powers.setAttribute("aria-label", "Question power-up");
-          if (rules.enabled.includes(state.reward)) {
-            var reward = PGPower.tint(el("span", "quiz-reward", PGPower.label(state.reward, rules)), state.reward, rules);
-            var rewardLine = el("p", "note", "Round reward · ");
-            rewardLine.append(reward); panel.append(rewardLine);
-          }
-          state.powerOptions.slice(0, PGPower.armed.length).forEach(function (option) {
-            if (!option || !PGPower.armed.includes(option.id) || !Number.isInteger(option.count) || option.count < 1) return;
-            var button = QuizView.button(PGPower.label(option.id, rules) + " (" + option.count + ")", function () {
-              selectedPower = selectedPower === option.id ? null : option.id;
-              buttons.forEach(function (b) { b.setAttribute("aria-pressed", String(b === button && selectedPower !== null)); });
-            });
-            button.setAttribute("aria-pressed", "false");
-            buttons.push(PGPower.tint(button, option.id, rules)); powers.append(button);
-          });
-          if (buttons.length) panel.append(powers);
-        }
+        var selectedPower = renderPowers(panel, state);
         panel.append(QuizView.question(state.question, null, function (answer) {
-          return send({ t: "answer", round: state.round, answer: answer, power: selectedPower });
+          return send({ t: "answer", round: state.round, answer: answer, power: selectedPower() });
         }));
       } else {
         panel.append(QuizView.question(state.question, state.result));
         if (state.result) {
           var message = !state.result.answer ? "No answer submitted" : state.result.ok ? "✓ Correct" : state.result.partial ? "◐ Partly correct" : "✗ Incorrect";
           if (state.result.power && PGPower.armed.includes(state.result.power)) message += " · " + PGPower.label(state.result.power);
-          status.textContent = message + " · +" + state.result.points + " pts";
+          status.textContent = message + " · " + (state.result.points < 0 ? "−" : "+") + QuizView.scoreText(Math.abs(state.result.points));
           panel.append(QuizView.distribution(state.question, state.distribution));
         }
       }
@@ -215,10 +335,11 @@
       title.textContent = "Question " + state.round + " / " + state.total;
       panel.append(QuizView.leaderboard(state.rows, state.highest, artwork.get.bind(artwork)));
     } else if (phase === "podium" || phase === "finished") {
+      $("quiz-distraction").hidden = true;
       title.textContent = "Game finished";
-      status.textContent = name + ", you finished with " + state.score + " points.";
-      if (phase === "podium") panel.append(QuizView.podium(state.rows, artwork.get.bind(artwork)));
-      else panel.append(el("h2", "", "All questions complete"));
+      status.textContent = name + ", you finished with " + QuizView.scoreText(state.score, state.mode) + ".";
+      if (phase === "podium") panel.append(QuizView.podium(state.rows, artwork.get.bind(artwork), state.mode));
+      else panel.append(el("h2", "", state.mode === "kahoot" ? "All questions complete" : "Time’s up"));
       panel.append(QuizView.button("Leave room", leave));
     }
   }

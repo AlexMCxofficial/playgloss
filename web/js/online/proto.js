@@ -83,9 +83,9 @@ var Proto = (function () {
     return pk ? { pk:pk, names:o.names } : null;
   }
   // Host: approve. Send text to the guest, and use chan for everything after that.
-  function hostAccept(K, hello) {
+  function hostAccept(K, hello, auth) {
     var kp = nacl.box.keyPair();
-    return { text:seal(K, { t:"ok", pk:b64e(kp.publicKey) }), chan:channel(nacl.box.before(hello.pk, kp.secretKey), "h") };
+    return { text:seal(K, { t:"ok", pk:b64e(kp.publicKey), auth:auth || undefined }), chan:channel(nacl.box.before(hello.pk, kp.secretKey), "h") };
   }
   function hostRefuse(K, why) { return seal(K, { t:"no", why:String(why).slice(0, 60) }); }
   // Guest: read the host's answer. Returns { ok:true, chan }, { ok:false, why } or null if it is not genuine.
@@ -95,7 +95,7 @@ var Proto = (function () {
     if (o.t === "no") return { ok:false, why:String(o.why || "") };
     if (o.t !== "ok" || typeof o.pk !== "string") return null;
     pk = key32(o.pk);
-    return pk ? { ok:true, chan:channel(nacl.box.before(pk, pair.secretKey), "g") } : null;
+    return pk ? { ok:true, auth:o.auth === true, chan:channel(nacl.box.before(pk, pair.secretKey), "g") } : null;
   }
 
   return {
