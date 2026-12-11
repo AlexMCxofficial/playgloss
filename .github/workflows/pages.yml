@@ -3,7 +3,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["web/**", "tests/**", "tools/run-tests.js", ".github/workflows/pages.yml"]
+    paths: ["web/**", "tests/**", "tools/run-tests.js", "online/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

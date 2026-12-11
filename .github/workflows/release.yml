@@ -4,7 +4,7 @@ name: Build desktop apps
 # When it finishes, open the run page and download the zips under "Artifacts":
 #   PlayGloss-windows  (64-bit .exe installer)
 #   PlayGloss-macos    (universal .dmg)
-#   PlayGloss-linux    (.deb, .rpm and .AppImage)
+#   PlayGloss-linux    (.deb, .rpm, .AppImage and browser launcher)
 # Then create the release on GitHub yourself and upload the files from those zips.
 #
 # The app is built from native/ (Tauri project in native/src-tauri). native/build-web.mjs copies web/ into
@@ -54,7 +54,7 @@ jobs:
         if: matrix.os == 'ubuntu-22.04'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libfuse2
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libfuse2 rpm
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -95,7 +95,13 @@ jobs:
             macos-*) test -n "$(find dist -maxdepth 1 -name '*.dmg' -print -quit)" ;;
             ubuntu-*)
               test -n "$(find dist -maxdepth 1 -name '*.deb' -print -quit)"
-              test -n "$(find dist -maxdepth 1 -name '*.rpm' -print -quit)"
+              mapfile -t rpms < <(find dist -maxdepth 1 -name '*.rpm' -type f)
+              test "${#rpms[@]}" -eq 1
+              version=$(node -p "require('./package.json').version")
+              test "$(rpm -qp --queryformat '%{ARCH}' "${rpms[0]}")" = x86_64
+              mv -- "${rpms[0]}" "dist/PlayGloss_${version}_amd64.rpm"
+              tar -czf "dist/PlayGloss_${version}_linux_browser.tar.gz" \
+                linux/install.sh linux/README.md linux/playgloss-web.desktop web/logo.svg LICENSE
               test -n "$(find dist -maxdepth 1 -name '*.AppImage' -print -quit)"
               ;;
           esac
