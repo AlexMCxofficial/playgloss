@@ -18,12 +18,15 @@
 <main class="page quiz-page quiz-guest">
 <header class="quiz-header">
   <div>
-    <p class="quiz-meta">PlayGloss</p>
+    <p id="quiz-identity" class="quiz-meta">PlayGloss</p>
     <h1 id="quiz-title">Join the game</h1>
   </div>
-  <span id="quiz-score" class="quiz-score" hidden></span>
+  <div class="quiz-hud">
+    <span id="quiz-game-time" class="quiz-timer" aria-label="Time left" hidden></span>
+    <span id="quiz-score" class="quiz-score" hidden></span>
+  </div>
 </header>
-<details class="guest-audio">
+<details id="quiz-audio" class="guest-audio">
 <summary>Audio settings</summary>
 <div data-audio-controls></div>
 </details>

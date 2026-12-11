@@ -5,6 +5,7 @@ var QuizPaced = (function () {
   var Room = typeof module !== "undefined" && module.exports ? require("./quiz-room") : QuizRoom;
   var Loot = typeof module !== "undefined" && module.exports ? require("./quiz-loot") : QuizLoot;
   var lures = ["Cork", "Copper", "Glass", "Moon"];
+  var INCORRECT_WAIT_MS = 3000;
 
   function Pace(options) {
     Room.call(this, options);
@@ -63,15 +64,21 @@ var QuizPaced = (function () {
       state.lure = lures[pace.lure];
       if (pace.stage === "bite") state.biteMs = Math.max(0, pace.biteAt - this.now());
     }
-    if (pace.stage === "question") {
+    if (pace.stage === "question" || pace.stage === "incorrect") {
       state.question = PGQuiz.publicQuestion(pace.question, false);
-      if (this.power) {
-        state.power = this.power;
-        state.powerOptions = PGPower.armed.filter(function (id) { return player.inventory[id] > 0; })
-          .map(function (id) { return { id: id, count: player.inventory[id] }; });
-      }
-    } else if (pace.stage === "target") {
-      state.loot = pace.chosen[1];
+    }
+    if (pace.stage === "incorrect") {
+      state.result = { answer: pace.answer, correct: pace.question.correct };
+      state.waitMs = Math.max(0, pace.continueAt - this.now());
+    }
+    if (pace.stage === "chest" || (pace.stage === "cast" && pace.feedback)) {
+      state.correctChoice = pace.question.format === "choice" ? pace.question.options[pace.question.correct[0]] : "";
+    }
+    if (pace.stage === "target" || pace.stage === "gold-result") {
+      state.chests = pace.chests.map(function (loot) { return loot[1]; });
+      state.chosen = pace.chosen;
+    }
+    if (pace.stage === "target") {
       state.targets = Array.from(this.players.values()).filter(function (other) {
         return other.id !== player.id && other.peer;
       }).map(function (other) { return { id: other.id, name: other.name }; });
@@ -90,14 +97,9 @@ var QuizPaced = (function () {
     pace.lastWords = pace.question.wordIds;
     pace.attempt++;
     pace.stage = "question";
+    pace.feedback = "";
     pace.opened = this.now();
     pace.seconds = level ? this.o.seconds(level) : PGQuiz.CUSTOM_SECONDS;
-    if (!this.power || !this.power.enabled.length) return;
-    var items = this.power.enabled, starter = ["x2", "shield"][pace.attempt - 1];
-    var id = items.includes(starter) ? starter : items[Math.floor(this.random() * items.length)];
-    var points = PGPower.freePoints(id, this.power);
-    if (points) player.quizPoints = (player.quizPoints || 0) + points;
-    else player.inventory[id] = (player.inventory[id] || 0) + 1;
   };
 
   Pace.prototype.play = function (player, message) {
@@ -107,6 +109,15 @@ var QuizPaced = (function () {
     var pace = player.pace;
     if (message.t === "answer" && pace.stage === "question") {
       this.answerPaced(player, message);
+    } else if (message.t === "continue" && pace.stage === "incorrect" && this.now() >= pace.continueAt) {
+      pace.answer = null;
+      pace.feedback = "";
+      if (this.mode === "fish") pace.stage = "cast";
+      else this.deal(player);
+    } else if (message.t === "continue" && pace.stage === "gold-result") {
+      pace.chests = null;
+      pace.chosen = null;
+      this.deal(player);
     } else if (this.mode === "fish" && message.t === "cast" && pace.stage === "cast") {
       pace.stage = "bite";
       pace.biteAt = this.now() + 450 + Math.floor(this.random() * 850);
@@ -116,14 +127,12 @@ var QuizPaced = (function () {
     } else if (message.t === "chest" && pace.stage === "chest") {
       var index = message.index;
       if (!Number.isInteger(index) || index < 0 || index >= pace.chests.length) return true;
-      pace.chosen = pace.chests[index];
-      pace.chests = null;
-      if (/^(swap|take)/.test(pace.chosen[0])) pace.stage = "target";
+      pace.chosen = index;
+      if (/^(swap|take)/.test(pace.chests[index][0])) pace.stage = "target";
       else this.gold(player);
     } else if (message.t === "target" && pace.stage === "target") {
       var target = this.players.get(message.id);
-      if (message.id !== null && (!target || target === player)) return true;
-      this.gold(player, target);
+      if (message.id === null || (target && target !== player && target.peer)) this.gold(player, target);
     } else return true;
     this.sendState(player);
     return true;
@@ -134,21 +143,20 @@ var QuizPaced = (function () {
     if (!PGQuiz.validAnswer(q, message.answer)) return;
     var elapsed = this.now() - pace.opened, duration = pace.seconds * 1000;
     var result = PGQuiz.grade(q, message.answer, this.settings.timed, elapsed, duration, false);
-    this.usePower(player, q, result, message.power, elapsed, duration);
     player.quizPoints = (player.quizPoints || 0) + result.points;
     if (!result.correct) {
       var penalty = this.settings.penalty ? this.settings.penaltyPoints : 0;
       player.score -= penalty;
       pace.feedback = (this.mode === "fish" ? "Incorrect. The fish got away." : "Incorrect.") +
         (penalty ? " −" + penalty + (this.mode === "fish" ? " lb" : " gold") : "");
-      if (this.mode === "fish") pace.stage = "cast";
-      else this.deal(player);
+      pace.stage = "incorrect";
+      pace.answer = message.answer;
+      pace.continueAt = this.now() + INCORRECT_WAIT_MS;
       if (penalty) this.changed();
     } else if (this.mode === "gold") {
       var loot = this.settings.loot, random = this.random;
       pace.stage = "chest";
       pace.chests = Array.from({ length: 3 }, function () { return Loot.pick("gold", loot, random); });
-      pace.feedback = "Correct. Choose a chest.";
       this.changed();
     } else {
       this.catchFish(player);
@@ -160,7 +168,7 @@ var QuizPaced = (function () {
   }
 
   Pace.prototype.gold = function (player, target) {
-    var pace = player.pace, loot = pace.chosen, id = loot[0], balance = Math.max(0, player.score);
+    var pace = player.pace, loot = pace.chests[pace.chosen], id = loot[0], balance = Math.max(0, player.score);
     var description = loot[1];
     if (loot[3]) addGold(player, loot[3]);
     else if (id === "double" || id === "triple") addGold(player, balance * (id === "double" ? 1 : 2));
@@ -187,9 +195,8 @@ var QuizPaced = (function () {
       }
       this.tell(target.peer, { t: "pace-score", score: target.score, text: player.name + " opened " + loot[1] + "." });
     } else if (id !== "nothing") description += " skipped";
-    pace.chosen = null;
     pace.feedback = description;
-    this.deal(player);
+    pace.stage = "gold-result";
     this.changed();
   };
 

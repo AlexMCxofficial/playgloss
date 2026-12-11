@@ -326,19 +326,21 @@
     reset.dataset.role = "reset";
     col.appendChild(h("div", "row")).appendChild(reset);
 
-    col.appendChild(h("h3", "", "Power-up colors"));
-    var power = quiz ? quizSettings.power : cfg.custom.power;
-    var colorReset = PGConfig.button("Reset power-up colors", function () {
-      if (!window.confirm("Restore the default power-up colors?")) return;
-      power.colors = {}; save(); if (quiz) saveQuiz(); drawSetup();
-    });
-    colorReset.disabled = !Object.keys(power.colors).length;
-    (quiz ? power : powerForCustom()).enabled.forEach(function (id) {
-      appendWheelColor(col, PGPower.label(id), power.colors[id] || "#5b6170", function (hex) {
-        power.colors[id] = hex; colorReset.disabled = false; save(); if (quiz) saveQuiz();
+    if (!quiz || quizSettings.mode === "kahoot") {
+      col.appendChild(h("h3", "", "Power-up colors"));
+      var power = quiz ? quizSettings.power : cfg.custom.power;
+      var colorReset = PGConfig.button("Reset power-up colors", function () {
+        if (!window.confirm("Restore the default power-up colors?")) return;
+        power.colors = {}; save(); if (quiz) saveQuiz(); drawSetup();
       });
-    });
-    col.appendChild(colorReset);
+      colorReset.disabled = !Object.keys(power.colors).length;
+      (quiz ? power : powerForCustom()).enabled.forEach(function (id) {
+        appendWheelColor(col, PGPower.label(id), power.colors[id] || "#5b6170", function (hex) {
+          power.colors[id] = hex; colorReset.disabled = false; save(); if (quiz) saveQuiz();
+        });
+      });
+      col.appendChild(colorReset);
+    }
 
     // The configuration export and import: in the Advanced tab when Advanced Mode is on, at the end of General when it is off
     if (advMode) drawAdvancedTab(vs.advanced, online, quiz);
@@ -529,7 +531,6 @@
     } else {
       if (!quizSettings.nameFilterOptions) quizSettings.nameFilterOptions = Filter.options();
       if (!quizSettings.nameFilters) quizSettings.nameFilters = [];
-      if (!quizSettings.power) quizSettings.power = PGPower.clean();
     }
   }
 

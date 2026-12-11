@@ -5,10 +5,11 @@
   var $ = function (id) { return document.getElementById(id); };
   var el = QuizView.el, status = $("quiz-status"), body = $("quiz-body"), title = $("quiz-title");
   var form = $("quiz-join-form"), input = $("quiz-name"), joinButton = $("quiz-join"), score = $("quiz-score");
+  var page = body.closest("main"), time = $("quiz-game-time"), identity = $("quiz-identity"), audio = $("quiz-audio");
   var hash = location.hash.slice(1), key, hello, channel, name, timeout, clockStop, lastState, token;
-  var lastPhase, lastRound, profile, artwork = new Map();
+  var lastPhase, lastRound, lastStage, profile, artwork = new Map();
   var flight, joinedCount, players, passwordDialog;
-  var biteTimer, frenzyTimer, distractionTimer, feedPanel, frenzyLabel, recentCatches = [];
+  var stageTimer, holdStop, frenzyTimer, distractionTimer, feedPanel, frenzyLabel, recentCatches = [];
   var host = new URLSearchParams(location.search).get("h");
 
   try { key = Proto.b64d(hash); } catch (err) {}
@@ -29,6 +30,17 @@
 
   function clearClock() {
     if (clockStop) { clockStop(); clockStop = null; }
+    if (holdStop) { holdStop(); holdStop = null; }
+    clearTimeout(stageTimer);
+  }
+
+  function pacedLayout(active) {
+    if (active === page.classList.contains("quiz-paced")) return;
+    page.classList.toggle("quiz-paced", active);
+    time.hidden = !active;
+    identity.textContent = active ? name : "PlayGloss";
+    if (active) score.parentNode.append(audio);
+    else status.before(audio);
   }
 
   function clearLobby() {
@@ -40,7 +52,6 @@
     PGAudio.stop();
     clearTimeout(timeout);
     clearClock();
-    clearTimeout(biteTimer);
     clearTimeout(frenzyTimer);
     clearTimeout(distractionTimer);
     $("quiz-distraction").hidden = true;
@@ -53,7 +64,8 @@
     hello = null;
     lastState = null;
     artwork.clear();
-    lastPhase = lastRound = null;
+    lastPhase = lastRound = lastStage = null;
+    pacedLayout(false);
     body.replaceChildren();
     status.textContent = message;
     title.textContent = "Join the game";
@@ -186,53 +198,95 @@
 
   function renderPaced(state, panel) {
     title.textContent = QuizLoot.modes[state.mode];
-    status.textContent = state.feedback || "";
-    var time = el("span", "quiz-timer");
-    var meta = el("p", "quiz-meta", state.lure ? state.lure + " lure" : "Time left");
-    meta.append(time);
-    panel.append(meta);
     clockStop = QuizView.clock(time, state.leftMs);
+    panel.dataset.stage = state.stage;
     function action(label, message, primary) {
       var button = QuizView.button(label, function () {
-        button.disabled = true;
+        var group = Array.from(panel.querySelectorAll("button:not(:disabled)"));
+        group.forEach(function (item) { item.disabled = true; });
         send(Object.assign({ round: state.round }, message)).catch(function () {
-          button.disabled = false;
+          group.forEach(function (item) { item.disabled = false; });
           status.textContent = "Could not reach the host. Try again.";
         });
       }, primary);
       return button;
     }
+    function chestCard(card, index, reward) {
+      var art = el("img", "quiz-chest-icon");
+      art.src = reward ? "img/quiz-chest-open.webp" : "img/quiz-chest.webp";
+      art.alt = "";
+      card.classList.add("quiz-chest-card");
+      card.append(art, el("span", "", "Chest " + (index + 1)));
+      if (reward) card.append(el("strong", "", reward));
+      if (index === state.chosen) {
+        card.classList.add("quiz-chest-selected");
+        card.append(el("span", "quiz-chest-pick", "✓ Your pick"));
+      }
+      return card;
+    }
     var row = el("div", "row");
+    if (state.correctChoice !== undefined) {
+      panel.append(el("p", "quiz-paced-result quiz-correct", "✓ Correct" + (state.correctChoice ? " · " + state.correctChoice : "")));
+    }
     if (state.stage === "question") {
-      var power = renderPowers(panel, state);
       panel.append(QuizView.question(state.question, null, function (answer) {
-        return send({ t: "answer", round: state.round, answer: answer, power: power() });
-      }, "quiz points"));
+        return send({ t: "answer", round: state.round, answer: answer });
+      }, "quiz points", true));
+    } else if (state.stage === "incorrect") {
+      var feedback = el("p", "quiz-paced-result quiz-wrong", "✗ " + state.feedback);
+      feedback.setAttribute("role", "status");
+      panel.append(feedback, QuizView.question(state.question, state.result, null, "quiz points", true));
+      var next = action("Continue", { t: "continue" }, true);
+      if (state.waitMs > 0) {
+        var seconds = el("span", "quiz-wait-count");
+        next.disabled = true;
+        next.append(" · ", seconds);
+        holdStop = QuizView.clock(seconds, state.waitMs);
+        stageTimer = setTimeout(function () {
+          next.textContent = "Continue";
+          next.disabled = false;
+        }, state.waitMs);
+      }
+      row.append(next);
     } else if (state.stage === "chest") {
       panel.append(el("h2", "", "Choose a chest"));
       var chests = el("div", "quiz-chests");
       for (var i = 0; i < 3; i++) {
-        var chest = action("Chest " + (i + 1), { t: "chest", index: i });
-        chest.prepend(el("span", "quiz-chest-icon"));
-        chests.append(chest);
+        chests.append(chestCard(action("", { t: "chest", index: i }), i));
       }
       panel.append(chests);
-    } else if (state.stage === "target") {
-      panel.append(el("h2", "", state.loot));
-      state.targets.forEach(function (target) {
-        row.append(action(target.name, { t: "target", id: target.id }));
+    } else if (state.stage === "target" || state.stage === "gold-result") {
+      var targeting = state.stage === "target";
+      panel.append(el("h2", "", targeting ? "Choose a player" : state.feedback));
+      var revealed = el("ul", "quiz-chests");
+      state.chests.forEach(function (loot, index) {
+        revealed.append(chestCard(el("li"), index, loot));
       });
-      row.append(action("Skip", { t: "target", id: null }));
-    } else if (state.stage === "bite") {
-      var reel = action(state.biteMs > 0 ? "Waiting for a bite…" : "Hooked! Reel in", { t: "reel" }, true);
-      reel.disabled = state.biteMs > 0;
-      if (reel.disabled) biteTimer = setTimeout(function () {
-        reel.disabled = false;
-        reel.textContent = "Hooked! Reel in";
-      }, state.biteMs);
-      row.append(reel);
+      panel.append(revealed);
+      if (targeting) {
+        state.targets.forEach(function (target) { row.append(action(target.name, { t: "target", id: target.id })); });
+        row.append(action("Skip", { t: "target", id: null }));
+      } else row.append(action("Continue", { t: "continue" }, true));
     } else {
-      row.append(action("Cast line", { t: "cast" }, true));
+      var waiting = state.stage === "bite" && state.biteMs > 0;
+      var water = el("div", "quiz-fishing-water");
+      water.dataset.fishing = state.stage === "cast" ? (state.feedback ? "catch" : "cast") : (waiting ? "waiting" : "hooked");
+      water.setAttribute("aria-hidden", "true");
+      water.append(el("span", "quiz-bobber"), QuizView.fishArt());
+      var heading = el("h2", "", state.feedback || (state.stage === "cast" ? "Ready to cast" : waiting ? "Waiting for a bite…" : "Hooked!"));
+      heading.setAttribute("aria-live", "polite");
+      panel.append(water, heading, el("p", "quiz-meta", state.lure + " lure"));
+      if (state.stage === "cast") row.append(action("Cast line", { t: "cast" }, true));
+      else {
+        var reel = action("Reel in", { t: "reel" }, true);
+        reel.disabled = waiting;
+        if (waiting) stageTimer = setTimeout(function () {
+          water.dataset.fishing = "hooked";
+          heading.textContent = "Hooked!";
+          reel.disabled = false;
+        }, state.biteMs);
+        row.append(reel);
+      }
     }
     if (row.childElementCount) panel.append(row);
     if (state.mode === "fish") {
@@ -249,7 +303,6 @@
 
   function render(state) {
     clearClock();
-    clearTimeout(biteTimer);
     clearTimeout(frenzyTimer);
     feedPanel = frenzyLabel = null;
     status.textContent = "";
@@ -257,8 +310,10 @@
     score.textContent = QuizView.scoreText(state.score, state.mode);
     score.classList.toggle("quiz-gold-score", state.mode === "gold");
     var phase = state.phase;
-    if (phase !== lastPhase || state.round !== lastRound) {
-      if (phase === "paced" && /^Incorrect/.test(state.feedback || "")) PGAudio.play("answer_incorrect");
+    pacedLayout(phase === "paced");
+    var changed = phase !== lastPhase || state.round !== lastRound || state.stage !== lastStage;
+    if (changed) {
+      if (phase === "paced" && state.stage === "incorrect") PGAudio.play("answer_incorrect");
       if (phase === "question" && !state.submitted) PGAudio.play("question_open");
       if (phase === "reveal" && state.result) {
         var result = state.result;
@@ -267,6 +322,7 @@
       if (phase === "podium" || phase === "finished") PGAudio.play("game_end");
       lastPhase = phase;
       lastRound = state.round;
+      lastStage = state.stage;
     }
     if (phase === "lobby") {
       title.textContent = "Waiting lobby";
@@ -302,6 +358,10 @@
     body.append(panel);
     if (phase === "paced") {
       renderPaced(state, panel);
+      if (changed) {
+        panel.tabIndex = -1;
+        panel.focus({ preventScroll: true });
+      }
     } else if (phase === "egg") {
       title.textContent = "Kahoot-like game";
       panel.append(PGEgg.render(state.eggOdds));

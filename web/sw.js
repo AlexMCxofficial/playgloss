@@ -1,7 +1,7 @@
 // PlayGloss service worker. MIT License (see LICENSE).
 // Keeps a copy of the game on the device so it works offline.
 // When you change any file in web/, change the number in CACHE so devices fetch the new version.
-var CACHE = "playgloss-v36";
+var CACHE = "playgloss-v37";
 var FILES = [
   "./", "startup.html", "marketplace.html", "index.html", "play.html", "join.html", "quiz-host.html", "quiz-join.html", "docs.html", "settings.html", "manifest.json", "logo.svg",
   "css/style.css",
@@ -17,7 +17,8 @@ var FILES = [
   "audio/question_open.wav", "audio/answer_correct.wav", "audio/answer_incorrect.wav", "audio/reward.wav", "audio/game_end.wav",
   "fonts/fira-code-latin-wght-normal.woff2", "fonts/jetbrains-mono-latin-wght-normal.woff2",
   "fonts/lato-latin-400-normal.woff2", "fonts/lato-latin-700-normal.woff2", "fonts/lato-latin-900-normal.woff2",
-  "img/heart.png", "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"
+  "img/heart.png", "img/quiz-chest.webp", "img/quiz-chest-open.webp", "img/quiz-fish.webp",
+  "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"
 ];
 
 self.addEventListener("install", function (e) {

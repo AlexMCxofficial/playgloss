@@ -32,10 +32,11 @@ var QuizView = (function () {
     return correct ? "✓ " : selected ? "✗ " : "";
   }
 
-  function question(q, result, submit, unit) {
+  function question(q, result, submit, unit, paced) {
     var block = el("section", "quiz-question");
-    block.append(el("p", "quiz-meta", PGQuiz.FORMATS[q.format] + " · " + q.points + " " + (unit || "points")),
-      el("h2", "", q.prompt));
+    var tiles = paced && q.format === "choice";
+    if (!tiles) block.append(el("p", "quiz-meta", PGQuiz.FORMATS[q.format] + " · " + q.points + " " + (unit || "points")));
+    block.append(el("h2", "", q.prompt));
     if (!q.options) {
       if (q.left) {
         var preview = el("ul", "quiz-match-pool");
@@ -45,14 +46,14 @@ var QuizView = (function () {
       return block;
     }
     var matching = q.format === "pairs", controls = [], canAnswer = typeof submit === "function";
-    var form = el("form", "quiz-options");
-    if (canAnswer) {
+    var form = el("form", tiles ? "quiz-options quiz-choice-grid" : "quiz-options");
+    if (canAnswer && !tiles) {
       var instructions = matching ? "Choose a match for each item." : q.format === "tick" ? "Select all correct answers." : "Select one answer.";
       form.append(el("p", "note", instructions));
     }
     var options = matching ? q.left : q.options;
     options.forEach(function (label, i) {
-      var row = el(canAnswer ? "label" : "div", "quiz-option");
+      var row = el(canAnswer ? (tiles ? "button" : "label") : "div", "quiz-option");
       if (!canAnswer) {
         var chosen = result && result.answer, selected = !!chosen && (matching ? chosen[i] != null : chosen.includes(i));
         var correct = result && (matching ? chosen && chosen[i] === result.correct[i] : result.correct.includes(i));
@@ -64,6 +65,11 @@ var QuizView = (function () {
         }
         if (result && (correct || selected || matching)) row.classList.add(correct || !selected ? "quiz-correct" : "quiz-wrong");
         if (result) row.classList.add("quiz-revealed");
+      } else if (tiles) {
+        row.type = "button";
+        row.textContent = label;
+        row.onclick = function () { sendAnswer([i]); };
+        controls.push(row);
       } else if (matching) {
         var select = el("select"), blank = el("option", "", "Choose a match");
         blank.value = "";
@@ -91,11 +97,21 @@ var QuizView = (function () {
       q.options.forEach(function (item) { pool.append(el("li", "", item)); });
       block.append(el("p", "quiz-meta", "Available matches"), pool);
     }
-    if (canAnswer) {
-      var action = el("button", "spin", "Submit answer"), status = el("p", "note");
+    var status = el("p", "note"), action;
+    function sendAnswer(selected) {
+      if (action) action.disabled = true;
+      controls.forEach(function (c) { c.disabled = true; });
+      status.textContent = "Sending answer…";
+      submit(selected).catch(function () {
+        if (action) action.disabled = false;
+        controls.forEach(function (c) { c.disabled = false; });
+        status.textContent = "The answer could not be sent. Try again.";
+      });
+    }
+    if (canAnswer && !tiles) {
+      action = el("button", "spin", "Submit answer");
       action.type = "submit";
-      status.setAttribute("role", "status");
-      form.append(action, status);
+      form.append(action);
       form.onsubmit = function (e) {
         e.preventDefault();
         var selected = matching ? controls.map(function (c) { return Number(c.value); })
@@ -105,15 +121,12 @@ var QuizView = (function () {
           status.textContent = matching ? "Use each match once." : "Select an answer before submitting.";
           return;
         }
-        action.disabled = true;
-        controls.forEach(function (c) { c.disabled = true; });
-        status.textContent = "Sending answer…";
-        submit(selected).catch(function () {
-          action.disabled = false;
-          controls.forEach(function (c) { c.disabled = false; });
-          status.textContent = "The answer could not be sent. Try again.";
-        });
+        sendAnswer(selected);
       };
+    }
+    if (canAnswer) {
+      status.setAttribute("role", "status");
+      form.append(status);
     }
     block.append(form);
     return block;
@@ -191,10 +204,20 @@ var QuizView = (function () {
     return section;
   }
 
+  function fishArt() {
+    var fish = el("img", "quiz-fish-icon");
+    fish.src = "img/quiz-fish.webp";
+    fish.alt = "";
+    return fish;
+  }
+
   function catchFeed(items) {
     var list = el("ul", "quiz-catch-feed");
     items.forEach(function (item) {
-      list.append(el("li", "", item.name + " caught " + item.fish + (item.frenzy ? " · Frenzy started!" : " · " + item.weight + " lb")));
+      var row = el("li");
+      row.append(fishArt(), el("span", "", item.name + " caught " + item.fish +
+        (item.frenzy ? " · Frenzy started!" : " · " + item.weight + " lb")));
+      list.append(row);
     });
     return list;
   }
@@ -221,5 +244,5 @@ var QuizView = (function () {
   }
 
   return { el: el, button: button, clock: clock, question: question, distribution: distribution, roundSummary: roundSummary,
-    leaderboard: leaderboard, scoreText: scoreText, catchFeed: catchFeed, podium: podium };
+    leaderboard: leaderboard, scoreText: scoreText, fishArt: fishArt, catchFeed: catchFeed, podium: podium };
 })();

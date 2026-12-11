@@ -289,7 +289,10 @@ var PGQuizSetup = (function () {
     var panels = [
       ["Approve Guests", function () { toggle("Require host approval", "approve"); note("When off, anyone on your network with the invite link can use an available spot."); }],
       ["Room Access", function () { toggle("Allow late joining", "lateJoin"); }],
-      ["Wrong Answers", function () { RoomControls.penalty(body, s, commit); }],
+      ["Wrong Answers", function () {
+        if (paced) note("Players wait 3 seconds after every incorrect answer before they can continue.");
+        RoomControls.penalty(body, s, commit);
+      }],
       ["Max Players", function () { range("Max players", "maxPlayers", paced ? 1 : 2, capacity); note("The estimated limit on this desktop is " + capacity + " players."); }],
       ["Difficulty Tiers", function () {
         toggle("Use difficulty tiers", "tiers", true);
@@ -312,7 +315,7 @@ var PGQuizSetup = (function () {
         toggle("Award partial points for some correct answers", "partial");
         note("For tick boxes, incorrect selections offset correct ones. For matching pairs, each correct match earns a share. Full answers earn the full score and build streaks.");
       }],
-      ["Power-Ups", function () { toggle("Enable power-ups", "powerUps"); note(paced ? "Power-ups affect quiz points, which break ties in the final standings." : "Everyone receives the same rewards. Choose one power-up before submitting an answer."); }],
+      ["Power-Ups", function () { toggle("Enable power-ups", "powerUps"); note("Everyone receives the same rewards. Choose one power-up before submitting an answer."); }],
       ["Timed Scores", function () { toggle("Score correct answers by response time", "timed"); note(paced ? "Faster answers earn more quiz points. Quiz points break ties on the leaderboard." : "Correct answers earn 50–100% of the available points based on how quickly they reach the host."); }],
       ["Leaderboard", function () {
         toggle("Show the top five after each question", "leaderboard", true);
@@ -330,7 +333,7 @@ var PGQuizSetup = (function () {
       }]
     ];
     if (paced) {
-      panels = panels.filter(function (panel) { return panel[0] !== "Leaderboard" && panel[0] !== "Preview Question"; });
+      panels = panels.filter(function (panel) { return !["Power-Ups", "Leaderboard", "Preview Question"].includes(panel[0]); });
       panels.splice(0, 0, ["Duration", function () { range("Duration (seconds)", "duration", 15, 1800); }]);
       panels.splice(panels.length - 1, 0, [mode === "gold" ? "Chest Loot" : "Fishing Loot", function () {
         editLoot(body, s, commit);

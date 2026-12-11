@@ -10,13 +10,13 @@ var PGQuiz = (function () {
 
   function defaults(capacity, mode) {
     var result = { mode: mode || "kahoot", lateJoin: true, penalty: false, penaltyPoints: 2, approve: true, maxPlayers: Math.min(24, capacity), tiers: true, rounds: 10,
-      format: "choice", choices: 4, partial: true, powerUps: true, timed: false, leaderboard: true, streaks: true,
+      format: "choice", choices: 4, partial: true, timed: false, leaderboard: true, streaks: true,
       preview: false, previewSeconds: 10, podium: true, questions: [] };
     if (Loot.tables[mode]) {
       result.duration = 180;
       result.loot = Loot.defaults(mode);
       result.rules = { extreme: false, time: "normal", levelColors: {}, weights: tierWeights() };
-    }
+    } else result.powerUps = true;
     if (mode === "fish") result.distractions = false;
     return result;
   }
@@ -100,7 +100,8 @@ var PGQuiz = (function () {
       }
     }
     toggles.forEach(function (key) {
-      // Configurations saved before partial scoring was added use its default.
+      // Older Gold Hunt and Fish Catching exports may still contain power-ups.
+      if (key === "powerUps" && mode !== "kahoot") return;
       if ((key === "partial" || key === "powerUps") && data[key] === undefined) return;
       if (typeof data[key] !== "boolean") throw new Error("Invalid on/off setting for " + key + ".");
       result[key] = data[key];
@@ -113,7 +114,7 @@ var PGQuiz = (function () {
     result.format = data.format;
     result.questions = questions(data.questions, 0);
     if (data.rules !== undefined) result.rules = wheelRules(data.rules);
-    if (data.power !== undefined) result.power = PGPower.clean(data.power);
+    if (mode === "kahoot" && data.power !== undefined) result.power = PGPower.clean(data.power);
     if (data.nameFilterOptions !== undefined) result.nameFilterOptions = Filter.options(data.nameFilterOptions);
     if (data.nameFilters !== undefined) result.nameFilters = Filter.custom(data.nameFilters, result.nameFilterOptions);
     return result;

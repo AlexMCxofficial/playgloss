@@ -6,7 +6,8 @@ var QuizRoom = (function () {
   function Room(o) {
     this.o = o;
     this.settings = o.settings;
-    this.power = o.power && this.settings.powerUps ? PGPower.clean(o.power) : null;
+    this.power = o.power && this.settings.powerUps && (this.settings.mode == null || this.settings.mode === "kahoot")
+      ? PGPower.clean(o.power) : null;
     this.nameFilter = Filter.forTerms(this.settings.nameFilters, this.settings.nameFilterOptions);
     this.key = Proto.newKey();
     this.peers = new Map();
