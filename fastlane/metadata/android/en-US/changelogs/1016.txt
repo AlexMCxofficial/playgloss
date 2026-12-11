@@ -1,1 +1,3 @@
-Join Gold Hunt and Fish Catching games hosted from desktop. Online rooms support passwords, locks, and late joins. Local games and hosts can enable a wrong-answer penalty. Fixed player names wrapping letter by letter beside profile artwork.
+Join Gold Hunt and Fish Catching from desktop hosts. Both use tap-to-answer tiles and a 3-second wait after wrong answers, with power-ups disabled. Gold Hunt reveals all three chest rewards and highlights your pick. Fish Catching has illustrated casting, bites, and catches.
+
+Online rooms support passwords, locks, and late joins. Local games and hosts can enable a wrong-answer point penalty. Player names have more room beside profile artwork.
