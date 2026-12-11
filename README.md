@@ -105,10 +105,11 @@ Use the Windows, macOS or Linux app with **Advanced Mode** and **Play Online** e
 
 ### Gold Hunt and Fish Catching
 
-Choose **Blooket-like** in the desktop host’s **Advanced → Layout** settings, then choose **Gold Hunt** or **Fish Catching**. Each game has a separate configuration. Set the duration, customize the loot probabilities to total 100%, and watch the live leaderboard. Both modes support custom questions, Gloss Flight in the lobby, and an optional podium. Quiz points from answers and power-ups break ties in gold or catch weight.
+Choose **Blooket-like** in the desktop host’s **Advanced → Layout** settings, then choose **Gold Hunt** or **Fish Catching**. Each game has a separate configuration. Set the duration, customize the loot probabilities to total 100%, and watch the live leaderboard. Both modes use answer points to break ties and support custom questions, Gloss Flight in the lobby, and an optional podium.
 
-- **Gold Hunt.** Answer correctly to choose one of three chests. Chests can award gold, multiply it, take or swap gold with a chosen player, or feed the Dragon’s Treasure. The treasure chest pays out the accumulated gold lost to the dragon.
-- **Fish Catching.** Cast, reel in when the fish bites, and answer to land it. Unlock better lures by making catches. A Fishing Frenzy doubles catch weight for 12 seconds. The host can enable drifting jellyfish distractions.
+- **Gold Hunt.** Answer correctly to choose one of three chests. The result reveals all three rewards and highlights your pick. Resolve any take or swap, then tap or click **Continue**. Chests can award or multiply gold, take or swap gold with another player, or feed the Dragon’s Treasure. The treasure pays out the accumulated gold lost to the dragon.
+- **Fish Catching.** Cast into the illustrated water, reel in when you see **Hooked!**, and answer correctly to land the fish. Unlock better lures by making catches. A Fishing Frenzy doubles catch weight for 12 seconds. The host can enable drifting jellyfish distractions.
+- **Answering.** Tap a multiple-choice tile to submit it. Answer feedback uses green for correct answers and red for incorrect selections. A wrong answer starts a three-second review before **Continue** becomes available. Gold Hunt and Fish Catching play without power-ups.
 
 ### Room access and wrong answers
 

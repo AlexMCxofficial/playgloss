@@ -41,24 +41,31 @@ for (const mode of ["gold", "fish"]) {
   const settings = PGQuiz.defaults(24, mode);
   settings.duration = mode === "gold" ? 150 : 180;
   assert.equal(settings.lateJoin, true);
+  assert.equal(settings.powerUps, undefined);
   assert.equal(Loot.total(settings.loot, mode), 10000);
-  assert.equal(PGQuiz.readFile(PGQuiz.file("quiz-config", settings), "quiz-config", 24).duration, settings.duration);
+  const legacy = { ...settings, powerUps: true, power: PGPower.clean() };
+  const imported = PGQuiz.readFile(PGQuiz.file("quiz-config", legacy), "quiz-config", 24);
+  assert.equal(imported.duration, settings.duration);
+  assert.equal(imported.powerUps, undefined);
+  assert.equal(imported.power, undefined);
   const first = Loot.tables[mode][0][0];
   assert.throws(() => PGQuiz.config({ ...settings, loot: { ...settings.loot, [first]: 0.001 } }, 24), /two decimals/);
-  PGQuiz.save(settings);
+  PGQuiz.save(legacy);
 }
 assert.equal(PGQuiz.load(24, "gold").duration, 150);
 assert.equal(PGQuiz.load(24, "fish").duration, 180);
 assert.equal(PGQuiz.load(24, "gold").loot.treasure, 0.01);
 assert.equal(PGQuiz.load(24, "fish").distractions, false);
 assert.equal(PGQuiz.load(24).mode, "kahoot");
+assert.equal(PGQuiz.load(24).powerUps, true);
+assert.equal(PGQuiz.load(24, "gold").powerUps, undefined);
 
 function roomHarness(mode, overrides = {}, password = "") {
   const settings = { ...PGQuiz.defaults(24, mode), tiers: false, questions: [question], approve: false, ...overrides };
   const Box = mode === "kahoot" ? QuizRoom : QuizPaced;
   const messages = new Map();
   let time = 1000;
-  const room = new Box({ settings, password, rules: {}, eggRules: { egg: false }, now: () => time, random: () => 0, change() {}, drop() {},
+  const room = new Box({ settings, power: PGPower.clean(), password, rules: {}, eggRules: { egg: false }, now: () => time, random: () => 0, change() {}, drop() {},
     send(id, text) {
       if (!messages.has(id)) messages.set(id, []);
       messages.get(id).push(text);
@@ -108,13 +115,27 @@ function roomHarness(mode, overrides = {}, password = "") {
 }
 
 {
-  const h = roomHarness("gold", { penalty: true, penaltyPoints: 2, duration: 30 });
+  const h = roomHarness("gold", { penalty: true, penaltyPoints: 2, duration: 30, powerUps: true });
   const a = h.guest("Ari"); a.join();
   h.room.start();
   const b = h.guest("Bo"); b.join();
-  assert.equal(b.state().stage, "question");
-  a.send({ t: "answer", round: 1, answer: [1] });
-  assert.equal(a.state().score, -2);
+  const lateQuestion = b.state();
+  assert.equal(lateQuestion.stage, "question");
+  assert.equal(lateQuestion.power, undefined);
+  assert.equal(h.room.power, null);
+  a.send({ t: "answer", round: 1, answer: [1], power: "shield" });
+  const wrong = a.state();
+  assert.equal(wrong.score, -2);
+  assert.equal(wrong.stage, "incorrect");
+  assert.equal(wrong.waitMs, 3000);
+  assert.deepEqual(wrong.result, { answer: [1], correct: [0] });
+  h.advance(2999);
+  a.send({ t: "continue", round: 1 });
+  a.send({ t: "answer", round: 2, answer: [0] });
+  assert.equal(a.state(), undefined);
+  h.advance(1);
+  a.send({ t: "continue", round: 1 });
+  assert.equal(a.state().stage, "question");
   a.send({ t: "answer", round: 2, answer: [0] });
   const chest = a.state();
   assert.equal(chest.stage, "chest");
@@ -127,7 +148,21 @@ function roomHarness(mode, overrides = {}, password = "") {
     a.send({ t: "chest", round: player.pace.attempt, index: 0 });
     return a.state();
   }
-  assert.equal(open("gold50").score, 48);
+  const rewardState = open("gold50");
+  assert.equal(rewardState.score, 48);
+  assert.equal(rewardState.stage, "gold-result");
+  assert.deepEqual(rewardState.chests, ["50 Gold", "Nothing", "Nothing"]);
+  assert.equal(rewardState.chosen, 0);
+  assert.equal(rewardState.question, undefined);
+  a.send({ t: "chest", round: 2, index: 1 });
+  assert.equal(a.state(), undefined);
+  assert.equal(player.score, 48);
+  a.send({ t: "continue", round: 2 });
+  const next = a.state();
+  assert.equal(next.stage, "question");
+  assert.equal(next.round, 3);
+  assert.equal(next.feedback, "");
+  assert.equal(next.chests, undefined);
   assert.equal(open("double").score, 96);
   assert.equal(open("triple").score, 288);
   assert.equal(open("lose25").score, 216);
@@ -135,7 +170,10 @@ function roomHarness(mode, overrides = {}, password = "") {
   assert.equal(open("treasure").score, 288);
   assert.equal(h.room.dragonsGold, 0);
   other.score = 100;
-  assert.equal(open("take25").stage, "target");
+  const take = open("take25");
+  assert.equal(take.stage, "target");
+  assert.deepEqual(take.chests, ["Take 25%", "Nothing", "Nothing"]);
+  assert.equal(take.chosen, 0);
   a.send({ t: "target", round: player.pace.attempt, id: a.id });
   assert.equal(player.pace.stage, "target");
   a.send({ t: "target", round: player.pace.attempt, id: b.id });
@@ -173,6 +211,18 @@ function roomHarness(mode, overrides = {}, password = "") {
   assert.equal(catchOne(1).score, 60);
   catchOne(2);
   assert.equal(catchOne(3).lure, "Copper");
+  a.send({ t: "cast", round: 4 });
+  h.advance(1000);
+  a.send({ t: "reel", round: 4 });
+  a.send({ t: "answer", round: 5, answer: [1] });
+  const missed = a.state();
+  assert.equal(missed.stage, "incorrect");
+  assert.match(missed.feedback, /fish got away/);
+  a.send({ t: "cast", round: 5 });
+  assert.equal(a.state(), undefined);
+  h.advance(3000);
+  a.send({ t: "continue", round: 5 });
+  assert.equal(a.state().stage, "cast");
   h.room.stop();
 }
 
