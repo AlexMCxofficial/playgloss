@@ -1,15 +1,4 @@
-// Builds native/dist: the copy of the game that is packed into the desktop and Android apps. MIT License.
-//
-// The website (web/) and the apps share every game file. The apps do not need the parts that only make the website
-// installable and usable offline, because the app already contains every file:
-//   - sw.js (the offline service worker) and manifest.json (the "install this website" file)
-//   - js/pwa.js, which registers the service worker, and the <script>/<link>/<meta> tags that load those files
-//   - the Apple home-screen icon used only by Safari
-// Leaving them out keeps the web view from fetching and parsing them on every page and keeps the app smaller.
-// Nothing else changes: the pages, scripts, sounds and fonts are byte-for-byte the files in web/.
-//
-// Run: node build-web.mjs   (Tauri runs it before every `tauri dev` and `tauri build`)
-
+// Bundle the shared game while omitting website-only installation and caching assets.
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,7 +41,6 @@ for (const name of readdirSync(target)) {
   writeFileSync(file, kept.join("\n"));
 }
 
-// A page that still points at a skipped file would show an error in the app, so stop the build instead.
 for (const name of readdirSync(target)) {
   if (!name.endsWith(".html")) continue;
   const text = readFileSync(join(target, name), "utf8");

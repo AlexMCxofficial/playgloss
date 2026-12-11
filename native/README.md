@@ -16,13 +16,31 @@ itself is the shared `../web` folder, which is also the website.
 
 ## Build
 
-    cd native
-    npm install
-    npx tauri dev
-    npx tauri build
+From the repository root on Debian or Ubuntu:
 
-You need Rust and the [Tauri prerequisites](https://tauri.app/start/prerequisites/) for your system. GitHub Actions
-builds every installer from this folder (see `../.github/workflows`).
+```sh
+sudo apt update
+sudo apt install build-essential curl wget file libwebkit2gtk-4.1-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf rpm
+cd native
+npm ci
+npx tauri dev
+npx tauri build --bundles deb,rpm,appimage
+```
+
+On macOS, install the command-line developer tools and both Rust targets for the universal DMG:
+
+```sh
+xcode-select --install
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+cd native
+npm ci
+npx tauri dev
+npx tauri build --bundles dmg --target universal-apple-darwin
+```
+
+Install Rust, Node.js and your system’s [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) first. GitHub Actions builds the release packages and renames the x86_64 RPM to the release’s `PlayGloss_0.x.x_amd64.rpm` format. See [installation commands](../README.md#install-on-linux) and the [Linux browser launcher](../linux/README.md).
+
+To host internet rooms, turn on Advanced Mode and enter your signaling service URL in the app. LAN rooms use the native relay. [Internet signaling setup](../online/README.md)
 
 ## Why a separate folder
 
