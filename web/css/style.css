@@ -345,7 +345,7 @@ dialog.warn .small{background:#fff;color:#8b1a1a;border-color:#fff}
 .box .row{justify-content:flex-start;margin-top:.6rem}
 .box .note{margin:.5rem 0 0}
 .box .field input{background:var(--bg)}
-.wifi-qr{display:block;margin:.75rem 0 0;border-radius:8px}
+.wifi-qr{display:block;width:min(100%,200px);height:auto;margin:.75rem 0 0}
 .warnline{margin:.5rem 0 0;padding:.5rem .7rem;border-radius:8px;border:2px solid var(--fg);font-size:.95rem}
 .modeset{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.4rem .75rem;margin:.75rem 0 0}
 
@@ -744,10 +744,11 @@ html[data-live-wallpaper] body::before{content:none}
 @media(prefers-reduced-motion:reduce){.profile-sprite{animation:none}}
 
 /* Room sharing and timed games */
-.host-invite{position:sticky;top:.5rem;z-index:5;width:100%;max-width:67rem;margin:0 auto .75rem}
-.room-invite{display:grid;grid-template-columns:5.75rem minmax(0,1fr);align-items:center;gap:.8rem;padding:.6rem .85rem}
-.room-invite:has(canvas[hidden]){grid-template-columns:minmax(0,1fr)}
-.room-invite-qr{width:100%;height:auto;image-rendering:pixelated;border-radius:.35rem}
+.host-invite{width:100%;max-width:67rem;margin:0 auto .75rem}
+.room-invite{display:grid;grid-template-columns:minmax(0,min(256px,42%)) minmax(0,1fr);align-items:center;gap:.8rem;padding:.6rem .85rem}
+.room-invite:has(.room-invite-qr[hidden]){grid-template-columns:minmax(0,1fr)}
+.room-invite-qr{width:100%;height:auto;aspect-ratio:1}
+.room-invite-qr,.wifi-qr{image-rendering:pixelated}
 .room-invite-fields{display:grid;min-width:0;gap:.35rem}
 .room-invite-fields input{min-width:0;width:100%;padding:.36rem .55rem;border:1px solid var(--border);border-radius:.4rem;background:var(--bg);color:var(--fg);font:inherit;font-size:.85rem;text-overflow:ellipsis}
 .room-invite-fields .row{margin:0;justify-content:flex-start}
@@ -815,8 +816,8 @@ html[data-live-wallpaper] body::before{content:none}
   animation:quiz-jelly-drift 2.2s ease-in-out both}
 @keyframes quiz-jelly-drift{from{transform:translateX(-110%);opacity:0}25%,75%{opacity:.95}to{transform:translateX(75vw);opacity:0}}
 @media(max-width:34rem){
-  .host-invite{top:0}
-  .room-invite{grid-template-columns:4.25rem minmax(0,1fr);padding:.45rem .55rem;gap:.5rem}
+  .room-invite{grid-template-columns:minmax(0,1fr);padding:.65rem;gap:.65rem}
+  .room-invite-qr{width:min(100%,224px);justify-self:center}
   .room-invite-fields .small{font-size:.78rem}
   .room-invite-password{grid-template-columns:1fr auto}
   .room-invite-password input{grid-column:1/-1}

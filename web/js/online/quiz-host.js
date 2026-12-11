@@ -24,24 +24,6 @@
     confirm.showModal();
   }
 
-  function drawQR(url, canvas) {
-    if (!qrModule) { canvas.hidden = true; return; }
-    var code = qrModule.generate(url, { minCorrectionLevel: qrModule.correction.M });
-    var quiet = 4, scale = 6;
-    canvas.width = canvas.height = (code.size + quiet * 2) * scale;
-    canvas.setAttribute("role", "img");
-    canvas.setAttribute("aria-label", "QR code for the invite link");
-    var context = canvas.getContext("2d");
-    context.fillStyle = "#fff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = "#000";
-    for (var y = 0; y < code.size; y++) {
-      for (var x = 0; x < code.size; x++) {
-        if (code.get(x, y)) context.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
-      }
-    }
-  }
-
   function buildLobby() {
     lobby = el("section", "quiz-panel");
     lobbyList = el("div", "quiz-roster");
@@ -355,7 +337,7 @@
       if (stopping) return;
       if (!relay.invite) throw new Error("No local network address is available.");
       var invite = get("quiz-invite");
-      invite.replaceChildren(RoomControls.invite(relay.invite, password, drawQR, function () { return room.locked; },
+      invite.replaceChildren(RoomControls.invite(relay.invite, password, qrModule, function () { return room.locked; },
         function () { room.setLocked(!room.locked); }));
       invite.hidden = false;
       approvals = el("section", "quiz-panel");
@@ -366,7 +348,7 @@
           if (!stopping) room.expire(peers);
         }).catch(function () {});
       }, 5000);
-      status.textContent = qrModule ? "" : "The QR code is unavailable. Share the invite link.";
+      status.textContent = "";
       back.textContent = "Close room";
       render();
     } catch (err) {

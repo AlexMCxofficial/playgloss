@@ -18,7 +18,7 @@ See the [PlayGloss 0.3.0 release notes](RELEASE_NOTES_0.3.0.md).
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
-The Windows, macOS, and Linux apps open in a window by default. Choose a startup mode under **Settings → General → Window mode**. Press **F11** to switch for the current session.
+The Windows, macOS, and Linux apps open in a resizable window by default. The starting size is 1120 × 630 where space allows, with room for the system dock or taskbar on smaller displays. Choose a startup mode under **Settings → General → Window mode**. Press **F11** to switch for the current session.
 
 In the Windows installer, select **Acknowledge** after reviewing the MIT License. **Launch PlayGloss** is checked by default, and you can opt in to a desktop shortcut on the final screen.
 
@@ -173,7 +173,7 @@ Choose **Blooket-like** in the host’s **Advanced → Layout** settings, then c
 
 ### Room access and wrong answers
 
-The invite link and QR code stay at the top of the host screen. Late joining starts on, and hosts can turn it off or lock and reopen the room. Set an optional password before hosting. The host can reveal or copy it on the invite panel. Traditional late guests can take an available seat or wait for the host to open one under **Manage room seats**. In Kahoot-like games, late guests can answer from the next round.
+The invite panel at the top of the host screen has a large square QR code and a copyable link. It scrolls with the page so you can reach the lobby and guest controls below. Late joining starts on, and hosts can turn it off or lock and reopen the room. Set an optional password before hosting. The host can reveal or copy it on the invite panel. Traditional late guests can take an available seat or wait for the host to open one under **Manage room seats**. In Kahoot-like games, late guests can answer from the next round.
 
 Enable the wrong-answer penalty during any local or online setup and choose a deduction from 1 to 50. The default is 2 when enabled. The deduction uses the mode’s scoring unit and is applied to submitted wrong answers.
 

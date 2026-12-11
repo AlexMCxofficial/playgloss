@@ -1334,34 +1334,6 @@
     });
   }
 
-  // Draws the QR code with whole-pixel modules, dark on white and a 4-module quiet zone, whatever the theme.
-  // (lean-qr's own toCanvas draws 1 pixel per module on a transparent background, which scanners cannot read
-  // on a dark page.)
-  function drawQR(link, canvas, size) {
-    size = size || 256;
-    var ctx = canvas.getContext("2d");
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    if (!qrModule) { ctx.clearRect(0, 0, canvas.width, canvas.height); canvas.hidden = true; return; }
-    try {
-      var qr = qrModule.generate(link, { minCorrectionLevel: qrModule.correction.M });
-      var quiet = 4, mods = qr.size + quiet * 2, scale = Math.max(4, Math.floor(512 / mods)), px = mods * scale;
-      canvas.width = px; canvas.height = px;
-      canvas.style.width = size + "px"; canvas.style.height = size + "px";
-      canvas.style.maxWidth = "100%"; canvas.style.imageRendering = "pixelated";
-      ctx.imageSmoothingEnabled = false;
-      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, px, px);
-      ctx.fillStyle = "#000000";
-      for (var y = 0; y < qr.size; y++) for (var x = 0; x < qr.size; x++) {
-        if (qr.get(x, y)) ctx.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
-      }
-      canvas.hidden = false;
-    } catch (e) {
-      console.warn("QR generation failed", e);
-      canvas.hidden = true;
-    }
-  }
-
-
   /* ---------- Connection: which kind of Wi-Fi everybody is on ---------- */
   // Shown in the lobby once hosting has started. It helps guests get onto the same network as the host. Nothing here
   // is sent to guests or saved: the Wi-Fi name and password only live in this box and in the QR code on this screen.
@@ -1446,8 +1418,9 @@
     function paintWifi() {
       var text = wifiText(conn.type, conn.ssid.trim(), conn.pass);
       if (!text) { qr.hidden = true; hint.textContent = conn.type === "password" ? "Type the Wi-Fi name and password to show a QR code that guests can scan to join the Wi-Fi." : "Type the Wi-Fi name to show a QR code that guests can scan to join the Wi-Fi."; return; }
-      hint.textContent = "Guests can scan this with their phone camera to join the Wi-Fi. Then they scan the join QR code below.";
-      drawQR(text, qr, 200);
+      RoomControls.drawQR(text, qr, qrModule);
+      hint.textContent = qr.hidden ? "Wi-Fi QR code unavailable. Guests can connect in their Wi-Fi settings." :
+        "Guests can scan this with their phone camera to join the Wi-Fi, then scan the room invite above.";
     }
     paintWifi();
   }
@@ -1461,7 +1434,7 @@
     renderLobby(host.session.seats, "lobby");
     var bar = $("host-invite"), session = host.session;
     if (info.invite) {
-      bar.replaceChildren(RoomControls.invite(info.invite, hostCfg.password, drawQR, function () {
+      bar.replaceChildren(RoomControls.invite(info.invite, hostCfg.password, qrModule, function () {
         return session.locked;
       }, function () { session.setLocked(!session.locked); }, stopHosting));
       bar.hidden = false;

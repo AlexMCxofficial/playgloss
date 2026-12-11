@@ -16,10 +16,15 @@
         "title": "PlayGloss",
         "url": "startup.html",
         "fullscreen": false,
+        "center": true,
         "width": 1120,
-        "height": 720,
+        "height": 630,
         "minWidth": 360,
-        "minHeight": 640,
+        "minHeight": 360,
+        "preventOverflow": {
+          "width": 32,
+          "height": 80
+        },
         "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,BackForwardCache,SpareRendererForSitePerProcess,Translate,MediaRouter,OptimizationHints,AutofillServerCommunication,InterestFeedContentSuggestions,CertificateTransparencyComponentUpdater --renderer-process-limit=1 --disable-background-networking --disable-component-update --disable-domain-reliability --disable-sync --disable-extensions --disable-default-apps --no-pings --js-flags=--optimize-for-size"
       }
     ],

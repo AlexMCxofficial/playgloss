@@ -86,17 +86,41 @@ var RoomControls = (function () {
     return dialog;
   }
 
-  function invite(url, secret, paintQr, isLocked, toggleLock, close) {
+  // Render whole-pixel modules with a four-module white border, regardless of the active theme.
+  function drawQR(text, canvas, qrModule) {
+    canvas.hidden = true;
+    if (!qrModule) return;
+    try {
+      var qr = qrModule.generate(text, { minCorrectionLevel: qrModule.correction.M });
+      var quiet = 4, modules = qr.size + quiet * 2, scale = Math.max(4, Math.floor(512 / modules));
+      canvas.width = canvas.height = modules * scale;
+      var context = canvas.getContext("2d");
+      context.fillStyle = "#fff";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = "#000";
+      for (var y = 0; y < qr.size; y++) {
+        for (var x = 0; x < qr.size; x++) {
+          if (qr.get(x, y)) context.fillRect((x + quiet) * scale, (y + quiet) * scale, scale, scale);
+        }
+      }
+      canvas.hidden = false;
+    } catch (err) {
+      console.warn("QR generation failed", err);
+    }
+  }
+
+  function invite(url, secret, qrModule, isLocked, toggleLock, close) {
     var panel = element("section", "quiz-panel room-invite"), fields = element("div", "room-invite-fields");
     var canvas = element("canvas", "room-invite-qr"), link = element("input"), actions = element("div", "row");
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", "QR code for the invite link");
-    paintQr(url, canvas);
+    drawQR(url, canvas, qrModule);
     link.value = url;
     link.readOnly = true;
     link.setAttribute("aria-label", "Secure invite link");
     var feedback = element("span", "note");
     feedback.setAttribute("role", "status");
+    if (canvas.hidden) fields.append(element("p", "note", "QR code unavailable. Share the invite link."));
     function copyString(value) {
       function fallback() {
         var helper = element("textarea", "sr");
@@ -154,5 +178,5 @@ var RoomControls = (function () {
     } else status.append("Use a browser with WebRTC support.");
   }
 
-  return { checkbox: checkbox, penalty: penalty, password: password, askPassword: askPassword, invite: invite, browserFallback: browserFallback };
+  return { checkbox: checkbox, penalty: penalty, password: password, askPassword: askPassword, drawQR: drawQR, invite: invite, browserFallback: browserFallback };
 })();

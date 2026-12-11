@@ -43,6 +43,13 @@ async function run() {
   const settle = () => new Promise(resolve => setImmediate(resolve));
   assert.equal(nativeConfig.fullscreen, false);
   assert(nativeConfig.width > 819, "desktop window starts above the game layout breakpoint");
+  assert.equal(nativeConfig.width / nativeConfig.height, 16 / 9, "desktop window starts at 16:9 where it fits");
+  assert.equal(nativeConfig.center, true);
+  assert(nativeConfig.preventOverflow.height > 0, "startup leaves room for desktop decorations");
+  const laptopWorkAreaHeight = 724;
+  assert(nativeConfig.height + nativeConfig.preventOverflow.height <= laptopWorkAreaHeight,
+    "the default window and margin fit a 768px display with a 44px panel");
+  assert(nativeConfig.minHeight < nativeConfig.height, "the window can be resized down on smaller work areas");
   const first = launch();
   await settle();
   assert.equal(first.fullscreen(), false);
