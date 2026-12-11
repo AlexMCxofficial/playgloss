@@ -1,0 +1,1 @@
+PlayGloss 0.3.0 adds WebRTC internet rooms with a configured signaling service. Guests can switch light, dark or Extreme colors in all layouts. Wheel spins use one renderer and land on the selected slice. Gold Hunt and Fish Catching share the Traditional probability editor. Same-network rooms still work offline.

@@ -3,18 +3,18 @@
 An English guess-the-meaning game for one to four players sharing one screen. Spin the wheel, get a word, pick the right meaning, and be first to 100 points.
 
 - Free and open source (MIT)
-- No ads, no trackers, no accounts, no data collection
+- No ads, trackers, accounts, or analytics
 - Works fully offline, on phone and desktop, in dark or light mode
-- Play online on the same network with the **Online** option on the Play page: host from the app (opt-in, off by default), join from the app or the website by pasting the link or scanning the QR code
+- Host or join WebRTC rooms across networks from the website or a supported app. The native app also supports offline LAN rooms.
 - Play in the browser: https://alexmcxofficial.github.io/playgloss/
+
+**Hosting across networks?** Follow the [free internet hosting setup](#free-internet-hosting-setup). It includes the Cloudflare commands and the PlayGloss settings.
 
 ## Download
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
 
-See the [PlayGloss 0.2.9 release notes](RELEASE_NOTES_0.2.9.md).
-
-Since 0.2.8 the apps are built from their own `native/` folder and use noticeably less memory (see [Memory use](#memory-use)).
+See the [PlayGloss 0.3.0 release notes](RELEASE_NOTES_0.3.0.md).
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
@@ -27,13 +27,47 @@ In the Windows installer, select **Acknowledge** after reviewing the MIT License
 | Windows 10 and 11                 | 64-bit                  | `.exe` installer                     | Tested                                    |
 | Windows 10                        | 32-bit                  | `.exe` installer                     | Built, not tested on a real 32-bit PC     |
 | macOS                             | Intel and Apple Silicon | `.dmg`                               | Built, not tested on a real Mac, unsigned |
-| Linux | 64-bit | `.deb`, `.AppImage` or `.rpm` | RPM for Fedora and compatible distributions with WebKitGTK 4.1 |
+| Linux | 64-bit | `.deb`, `.rpm`, `.AppImage`, browser launcher | Tested |
 | Android 7.0+                      | 64-bit and 32-bit ARM   | `.apk`                               | Tested                                    |
 | iPhone and iPad                   | any                     | web app (Safari, Add to Home Screen) | Works from the website                    |
 
 Not supported: Windows 7 and 8, 32-bit Linux, Linux on ARM, Android on Intel (emulators).
 
-Winget and F-Droid listings are not available yet. The Windows and Mac apps are not signed, so your system may warn you the first time. The [documentation](web/docs.html) explains how to open them.
+Winget and F-Droid listings are not available yet. The Windows installer is unsigned and the Mac app is ad-hoc signed without notarization. Your system may ask for approval the first time.
+
+### Install on Linux
+
+Run the matching command from your downloads directory. The `.deb` is for Debian and Ubuntu, and the RPM is for distributions with compatible WebKitGTK 4.1 packages.
+
+```sh
+sudo apt install ./PlayGloss_0.3.0_amd64.deb
+sudo dnf install ./PlayGloss_0.3.0_amd64.rpm
+```
+
+For the AppImage, replace the filename if your download uses a different architecture suffix.
+
+```sh
+chmod +x ./PlayGloss_0.3.0_amd64.AppImage
+./PlayGloss_0.3.0_amd64.AppImage
+```
+
+If FUSE is unavailable, use `./PlayGloss_0.3.0_amd64.AppImage --appimage-extract-and-run`. The [browser launcher](linux/README.md) is available as `PlayGloss_0.3.0_linux_browser.tar.gz`.
+
+### Install on macOS
+
+Mount the downloaded DMG and drag PlayGloss to Applications. You can launch it with:
+
+```sh
+open /Applications/PlayGloss.app
+```
+
+If macOS flags the unidentified developer, use **System Settings → Privacy & Security → Open Anyway**. If a fresh copy from the official release still shows **“PlayGloss is damaged”**, verify the app before clearing its download quarantine. If verification fails, re-download it or report the damaged bundle. [Apple’s Gatekeeper guide](https://support.apple.com/en-us/102445)
+
+```sh
+codesign --verify --deep --strict /Applications/PlayGloss.app &&
+  xattr -dr com.apple.quarantine /Applications/PlayGloss.app &&
+  open /Applications/PlayGloss.app
+```
 
 ## How to play
 
@@ -92,20 +126,46 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 
 The full rules, the exact odds and install steps for every platform are in [`web/docs.html`](web/docs.html).
 
+## Play Online
+
+In the native app, use **Settings → Play Online → Allow LAN hosting** for same-network rooms. To host across networks from the app or website, turn on **Settings → Advanced Mode** and save your own signaling URL. Then choose **Play → Online → Host a game** and select the connection type in the native app. Follow the steps below to get a free signaling URL.
+
+Share the invite link or QR code. Guests can open the link in a browser or paste it into **Play → Online → Join a game**. LAN guests need the host’s network. Internet guests can join from a different network. All guest pages have light, dark, and **E** controls. Press **E** on a keyboard to toggle the Extreme color scheme.
+
+### Free internet hosting setup
+
+Use Cloudflare Workers Free to give your signaling service a reusable HTTPS address. You need a free Cloudflare account, Node.js 24 with npm, and the PlayGloss source. [Cloudflare Workers Free](https://www.cloudflare.com/plans/developer-platform/)
+
+1. Get the PlayGloss source. On the [GitHub repository](https://github.com/AlexMCxofficial/playgloss), choose **Code → Download ZIP** and extract it, or use the checkout you already have. Open a terminal inside the folder containing `online/wrangler.jsonc`.
+2. Install [Node.js 24](https://nodejs.org/en/download) if needed, and create a [free Cloudflare account](https://dash.cloudflare.com/sign-up). Run:
+
+   ```sh
+   npx --yes wrangler@4 login
+   npx --yes wrangler@4 deploy --config online/wrangler.jsonc
+   ```
+
+   Approve the browser sign-in. If Cloudflare prompts you to choose a `workers.dev` subdomain, choose one and rerun the deploy command.
+
+3. Copy the complete HTTPS URL printed by Wrangler, such as `https://playgloss-signaling.your-name.workers.dev`. Open it in a browser. A working service displays `{"service":"PlayGloss signaling","status":"ok"}`.
+4. In PlayGloss, go to **Settings → Advanced Mode** and turn it on. Under **Internet hosting**, paste that URL into **Internet signaling service** and click **Save**.
+5. Open **Play → Online → Host a game**. In the native app, choose **Internet**. Copy the room invite or share its QR code. Guests can open the invite directly.
+
+[Local Node hosting and TURN configuration](online/README.md)
+
 ### Kahoot-like hosting
 
-Use the Windows, macOS or Linux app with **Advanced Mode** and **Play Online** enabled. On the Play page, open **Online → Host a game → Custom rules → Advanced → Layout**, choose **Kahoot-like**, then host. Share the LAN invite link or QR code with at least two players. Guests can join on Android or in a browser. The desktop host controls the room and spectates.
+Enable **Advanced Mode** and set up your chosen connection before hosting. On the Play page, open **Online → Host a game → Custom rules → Advanced → Layout**, choose **Kahoot-like**, then host. Share the invite link or QR code with at least two players. The host controls the room and spectates.
 
 - Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to fly through green pipes. The default character is a yellow circle and the default sky is solid light blue. Your profile picture replaces the character and your banner replaces the sky when you have those images set. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
 - Power-ups start on. The host can switch them off under **Power-Ups**. Everyone receives the same round reward. The first two rounds grant 2x and Shield when those rewards are present. Other rewards are drawn from the host’s configured list. Choose one before submitting an answer.
 - With difficulty tiers on, one wheel spin sets each round's tier. Players get different questions at that tier. Set the number of rounds in Difficulty Tiers.
 - Turn tiers off to write or import an ordered set of up to 1,000 questions with per-question points, multipliers and answer formats. Multiple choice, tick box and matching pairs are supported.
-- Customize admission, the RAM-based room size, previews, and timed scoring. In **Leaderboard**, choose whether to show the top five after each question and whether to display streaks. Use **Podium** to show up to three finishers at the end. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.
-- Partial scoring for tick boxes and matching pairs is on by default. Correct tick-box selections earn a share, with incorrect selections offsetting them. Each correct match earns a share. Turn partial scoring off in Answer Format to award points only for a fully correct answer. Only fully correct answers build streaks. The room limit is an estimate capped at 128 players. Export/Import saves the spectator settings, wheel settings and custom questions together.
+- Customize admission, room size, previews, and timed scoring. In **Leaderboard**, choose whether to show the top five after each question and whether to display streaks. Use **Podium** to show up to three finishers at the end. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.
+- Partial scoring for tick boxes and matching pairs is on by default. Correct tick-box selections earn a share, with incorrect selections offsetting them. Each correct match earns a share. Turn partial scoring off in Answer Format to award points only for a fully correct answer. Only fully correct answers build streaks. Internet rooms support up to 24 players. The native LAN room limit is estimated from system memory and capped at 128. Export/Import saves the spectator settings, wheel settings and custom questions together.
 
 ### Gold Hunt and Fish Catching
 
-Choose **Blooket-like** in the desktop host’s **Advanced → Layout** settings, then choose **Gold Hunt** or **Fish Catching**. Each game has a separate configuration. Set the duration, customize the loot probabilities to total 100%, and watch the live leaderboard. Both modes use answer points to break ties and support custom questions, Gloss Flight in the lobby, and an optional podium.
+Choose **Blooket-like** in the host’s **Advanced → Layout** settings, then choose **Gold Hunt** or **Fish Catching**. Each game has a separate configuration. Set the duration, customize loot with the same percentage editor as the Traditional wheel, and watch the live leaderboard. Both modes use answer points to break ties and support custom questions, Gloss Flight in the lobby, and an optional podium.
 
 - **Gold Hunt.** Answer correctly to choose one of three chests. The result reveals all three rewards and highlights your pick. Resolve any take or swap, then tap or click **Continue**. Chests can award or multiply gold, take or swap gold with another player, or feed the Dragon’s Treasure. The treasure pays out the accumulated gold lost to the dragon.
 - **Fish Catching.** Cast into the illustrated water, reel in when you see **Hooked!**, and answer correctly to land the fish. Unlock better lures by making catches. A Fishing Frenzy doubles catch weight for 12 seconds. The host can enable drifting jellyfish distractions.
@@ -123,8 +183,8 @@ Enable the wrong-answer penalty during any local or online setup and choose a de
 - Wrong answers are chosen automatically from other words' meanings, so a few may be accidentally right or oddly worded. Report any you find.
 - The word list uses each word's most common meaning only.
 - Memory use differs a lot between systems because the apps use each system's own web engine. I have not measured it properly yet.
-- Online play only works on a local network (Wi-Fi or LAN), not over the internet. Hosting is off by default and only starts when you choose Online, then press "Host a game", after turning it on in Settings. Joining only connects to a private network address that you paste or scan. The website can join a game but cannot host one, and the in-app QR scanner needs a system or browser with a built-in QR reader (for example Chrome on Android).
-- Android hosts Traditional rooms. Keep PlayGloss open on the host phone and have guests connect to the same Wi-Fi or the phone's hotspot. A network that isolates clients can prevent guests from reaching the host.
+- In-app QR scanning requires a browser or web view with a built-in QR reader. You can open or paste the full invite on any supported runtime.
+- Android hosts Traditional rooms over LAN. For internet rooms, WebRTC support depends on the installed web view. A current browser can host the website's internet rooms.
 
 ## Run it locally
 
@@ -150,9 +210,9 @@ Run the game's tests and the release-version check from the project folder:
     npm test
     npm run check-version
 
-You need Rust and your system's Tauri prerequisites first. GitHub Actions builds the installers for every platform (manual runs only):
+Install Rust and the prerequisites for your system before building. See the [desktop build commands](native/README.md). GitHub Actions builds the installers for every platform (manual runs only):
 
-- **Build desktop apps:** Windows 64-bit `.exe`, macOS `.dmg`, Linux `.deb`, `.rpm` and `.AppImage`
+- **Build desktop apps:** Windows 64-bit `.exe`, macOS `.dmg`, Linux `.deb`, `.rpm`, `.AppImage` and the browser launcher archive
 - **Build Windows 32-bit app:** the 32-bit `.exe`
 - **Build Android APK:** the signed `.apk` (needs signing secrets in the repository settings)
 - **Deploy website:** publishes `web/` to GitHub Pages whenever it changes
@@ -170,7 +230,7 @@ The release configuration compiles against and targets SDK 36. This keeps LAN ac
 The app window is the system web view (WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS, Android System WebView). Most of the memory an app like this uses belongs to that browser engine, not to the game. Since 0.2.8 the apps keep it small:
 
 - **Windows:** WebView2 starts with the browser features PlayGloss never uses turned off (`additionalBrowserArgs` in `native/src-tauri/tauri.conf.json`): no back/forward page cache, no spare pre-started renderer, a single renderer process, no translation, background networking, component updates, sync, extensions or media casting, and V8 tuned for size. While the window is minimized, WebView2 is asked to keep as little memory as it can; restoring the window brings it back to normal (`native/src-tauri/src/memory.rs`). Online play keeps working while minimized.
-- **Linux:** WebKitGTK uses its document-viewer cache model (no page cache and small memory caches).
+- **Linux:** The native app uses WebKitGTK’s document-viewer cache model. The browser launcher reuses your default browser and avoids starting a separate WebKitGTK instance. Its incremental memory use depends on the browser and open tabs.
 - **All platforms:** the app no longer loads the website's service worker or manifest, background videos and animated profile media pause while the window is hidden, and the sound engine releases the audio device while the window is hidden.
 
 ## Project layout
@@ -180,8 +240,8 @@ The app window is the system web view (WebView2 on Windows, WebKitGTK on Linux, 
       docs.html          rules and install help
       settings.html      theme and color scheme
       sw.js, manifest.json   offline web app support
-      js/core/           wheel odds, game rules and the name filter (no visuals)
-      js/ui.js           screen, wheel drawing, timer, saving the game
+      js/core/           wheel odds and rendering, game rules and name filtering
+      js/ui.js           game screen, timer, and saves
       js/color.js        color picker (presets, hex, RGB, wheel)
       js/theme.js, js/settings.js   theme, color scheme, fonts and background
       js/profile.js       local seat artwork, online profiles and LAN previews
@@ -194,6 +254,8 @@ The app window is the system web view (WebView2 on Windows, WebKitGTK on Linux, 
       package.json       Tauri command-line tools and build scripts for the apps
       build-web.mjs      copies web/ into native/dist/ without the website-only files
       src-tauri/         Tauri app configuration and native code (LAN server, guest client, memory settings)
+    online/              internet room signaling service
+    linux/               user-level browser launcher
     tools/build_words.py builds the word list (1,400 words per level) from WordNet
     tools/run-tests.js   runs every test in tests/ (npm test)
     tools/check-release-version.js   checks that every version number and the Android store changelog match
@@ -225,14 +287,14 @@ For Mac/Linux use `python3 -m venv .venv`, `source .venv/bin/activate`, and repl
 PlayGloss is maintained by PlayGloss Contributors, the team that decides which features to build. The project uses AI assistance, including Claude by Anthropic and Codex by OpenAI.
 
 - **PlayGloss Contributors** maintain the rules, odds, game modes, and design, and handle testing, builds, and releases.
-- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement versions 0.2.6 and 0.2.7.
+- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement versions 0.2.6, 0.2.7 and 0.3.0.
 - The word meanings come from Princeton WordNet. The project supplied the app icon and Easter egg screen design.
 
 Everything is open source under the MIT License, so you can read all of it. If you contribute, please say so in your pull request if you used an AI tool.
 
 ## Privacy
 
-See `PRIVACY.md`. In short: PlayGloss collects nothing.
+PlayGloss has no analytics, accounts or advertising. The privacy policy explains what online services and room participants can see. [Privacy policy](PRIVACY.md)
 
 ## License and credits
 

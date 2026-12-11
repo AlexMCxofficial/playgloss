@@ -182,15 +182,16 @@ var PGQuiz = (function () {
     return stored;
   }
 
-  function deviceCapacity() {
+  function deviceCapacity(internet) {
+    if (internet) return Promise.resolve(PGAdvanced.enabled() && PGInternet.supported() && PGInternet.endpoint() ? 24 : 0);
     if (typeof window === "undefined" || !window.__TAURI__ || !window.__TAURI__.core) return Promise.resolve(0);
     return window.__TAURI__.core.invoke("quiz_capacity").then(function (n) {
       return Number.isInteger(n) && n >= 2 && n <= 128 ? n : 0;
     }).catch(function () { return 0; });
   }
 
-  function enabled() {
-    try { return PGAdvanced.enabled() && localStorage.getItem("online") === "1"; }
+  function enabled(internet) {
+    try { return PGAdvanced.enabled() && (internet || localStorage.getItem("online") === "1"); }
     catch (err) { return false; }
   }
 

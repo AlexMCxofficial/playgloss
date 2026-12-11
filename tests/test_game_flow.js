@@ -35,7 +35,7 @@ function makePage(html) {
       contains(c) { return e.className.split(" ").includes(c); }
     };
     e.appendChild = (c) => { c.parent = e; e.children.push(c); return c; };
-    e.append = (...children) => { children.forEach(e.appendChild); };
+    e.append = (...children) => { children.forEach(c => e.appendChild(typeof c === "string" ? createTextNode(c) : c)); };
     e.replaceChildren = (...children) => { e.children = []; e.append(...children); };
     e.removeChild = (c) => { e.children = e.children.filter((x) => x !== c); return c; };
     e.setAttribute = (k, v) => { e.attrs[k] = String(v); };
@@ -45,7 +45,7 @@ function makePage(html) {
     e.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
     e.focus = () => {}; e.showModal = () => { e.open = true; }; e.close = () => { e.open = false; };
     Object.defineProperty(e, "parentNode", { get() { return e.parent; } });
-    Object.defineProperty(e, "textContent", { get() { return e.children.length ? e.children.map((c) => c.textContent).join("") : e._text; }, set(v) { e.children = []; e._text = String(v); } });
+    Object.defineProperty(e, "textContent", { get() { return e._text + e.children.map((c) => c.textContent).join(""); }, set(v) { e.children = []; e._text = String(v); } });
     Object.defineProperty(e, "innerHTML", { get() { return ""; }, set() { e.children = []; } });
     return e;
   }
@@ -89,7 +89,7 @@ function newRelay() {
 function sandbox(htmlFile, extra) {
   const page = makePage(read(htmlFile)), store = {};
   const ctx = Object.assign({
-    document: page.doc, console, btoa, atob, URLSearchParams, AbortController, setTimeout: setT, clearTimeout: clearT, setInterval: (f, ms) => setT(f, ms, true), clearInterval: clearT,
+    document: page.doc, console, btoa, atob, URL, URLSearchParams, AbortController, setTimeout: setT, clearTimeout: clearT, setInterval: (f, ms) => setT(f, ms, true), clearInterval: clearT,
     sessionStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
     matchMedia: () => ({ matches: true }), navigator: { mediaDevices: null }, crypto: require("crypto").webcrypto, __enc: (s) => Array.from(Buffer.from(s, "utf8")), __dec: (a) => Buffer.from(a).toString("utf8"),
     location: { hash: "", search: "", origin: "http://host" }, alert: (t) => { throw new Error("alert: " + t); }
@@ -99,7 +99,7 @@ function sandbox(htmlFile, extra) {
   vm.runInContext("class TextEncoder{encode(s){return new Uint8Array(__enc(s));}} class TextDecoder{decode(u){return __dec(Array.from(u));}}", ctx);
   vm.runInContext("Date.now = function () { return __now(); };", Object.assign(ctx, { __now: () => clock.now }));
   const load = (files) => files.forEach((f) => vm.runInContext(read(f), ctx, { filename: f }));
-  load(["js/egg.js"]);
+  load(["js/egg.js", "js/probabilities.js", "js/online/rtc.js", "js/online/host-transport.js"]);
   return { ctx, page, load };
 }
 
@@ -131,6 +131,36 @@ function sandbox(htmlFile, extra) {
   const hp = H.page, $h = (id) => hp.byId[id];
   const pick = (id) => { H.ctx.Wheel.pick = (_extreme, _advanced, power) => H.ctx.Wheel.active(power).find((s) => s.id === id); };
   let G, gp; const $g = (id) => gp.byId[id];
+
+  await test("internet hosting requires Advanced Mode and a local URL while joining stays open", async () => {
+    const storage = new Map();
+    function PeerConnection() {}
+    PeerConnection.prototype.createDataChannel = function () {};
+    const B = sandbox("play.html", {
+      RTCPeerConnection: PeerConnection,
+      localStorage: {
+        getItem: key => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+        removeItem: key => storage.delete(key)
+      }
+    });
+    B.load(SHARED.concat(["js/color.js", "js/view.js", "js/overlays.js", "js/online/link.js", "js/advanced.js", "js/online/quiz-loot.js",
+      "js/online/quiz.js", "js/online/quiz-setup.js", "js/online/room-controls.js", "js/ui.js"]));
+    const setup = B.page.byId["setup-body"];
+    click(B.page, btn(setup, "Online"));
+    assert(btn(setup, "Join"), "joining is available with Advanced Mode off");
+    click(B.page, btn(setup, "Host a game"));
+    assert.match(setup.textContent, /enable Advanced Mode/);
+    storage.set("advanced-mode", "1");
+    click(B.page, btn(setup, "Host a game"));
+    assert.match(setup.textContent, /Set a signaling service URL/);
+    assert(buttons(setup).filter(b => b.textContent === "Host a game").at(-1).disabled);
+    storage.set("playgloss-signaling", "https://example.workers.dev");
+    click(B.page, btn(setup, "Host a game"));
+    assert(!buttons(setup).filter(b => b.textContent === "Host a game").at(-1).disabled);
+    assert(B.ctx.PGQuiz.enabled(true));
+    assert(!B.ctx.PGQuiz.enabled(false));
+  });
 
   await test("traditional hosts send the Easter egg screen only to the player who landed on it", async () => {
     const messages = new Map();
@@ -343,7 +373,7 @@ function sandbox(htmlFile, extra) {
     click(hp, buttons($h("lobby-seats")).filter((b) => b.textContent === "Open for guest")[1]); await settle(); // seat 2 is for the iPad
     const key = find($h("host-invite"), node => node.attrs["aria-label"] === "Secure invite link").value.split("#")[1]; assert(key, "the lobby shows the join link");
     G = sandbox("join.html", {
-      location: { hash: "#" + key, search: "", origin: "http://host" },
+      location: { hash: "#" + key, search: "", origin: "http://192.168.0.2:4000", protocol: "http:", host: "192.168.0.2:4000" },
       fetch: (url, o) => {
         const p = /\/(m|p)\/([0-9a-f]+)(?:\?a=(\d+))?/.exec(url);
         if (p[1] === "m") { relay.toHost(p[2], o.body); return Promise.resolve({ ok: true, status: 204 }); }

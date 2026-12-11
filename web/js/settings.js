@@ -113,27 +113,22 @@
     });
   }
 
-  // Play Online (opt-in). Off unless the person turns it on, and only the apps can host, so the
-  // website keeps it off. The choice stays on this device, and the Play page reads the same key.
   var APP = !!window.__TAURI__;
   function paintSplash() {
     var on = PGSplash.enabled();
     Array.prototype.forEach.call(document.querySelectorAll("[data-splash-set]"), function (b) {
       b.setAttribute("aria-pressed", (b.dataset.splashSet === "on") === on);
-      b.disabled = !APP;
     });
     $("splash-web").hidden = APP;
   }
 
-  function onlineOn() { try { return APP && localStorage.getItem("online") === "1"; } catch (e) { return false; } }
+  function onlineOn() { try { return localStorage.getItem("online") === "1"; } catch (e) { return false; } }
   function paintOnline() {
+    $("online-section").hidden = !APP;
     var on = onlineOn();
     Array.prototype.forEach.call(document.querySelectorAll("[data-online-set]"), function (b) {
       b.setAttribute("aria-pressed", (b.dataset.onlineSet === "on") === on);
-      b.disabled = !APP;
     });
-    $("online-web").hidden = APP;
-    $("online-on").hidden = !on;
   }
 
   // Documentation navigation side (kept by docsprefs.js). Phones always use the left, so the choice is greyed out there.
@@ -270,6 +265,20 @@
       } else shrink(file, function (url) { install({ poster: url }); }, function () { input.disabled = false; input.value = ""; });
     }
   });
+
+  var signalingInput = $("online-signaling"), signalingStatus = $("online-signaling-status");
+  signalingInput.value = PGInternet.endpoint();
+  $("online-signaling-save").onclick = function () {
+    if (!PGAdvanced.enabled()) return;
+    var value = signalingInput.value.trim(), endpoint = Link.signaling(value);
+    if (value && !endpoint) { signalingStatus.textContent = "Enter a valid HTTPS signaling URL."; return; }
+    try {
+      if (endpoint) localStorage.setItem(PGInternet.storage, endpoint);
+      else localStorage.removeItem(PGInternet.storage);
+      signalingInput.value = PGInternet.endpoint();
+      signalingStatus.textContent = endpoint ? "Signaling service saved." : "Signaling service cleared.";
+    } catch (err) { signalingStatus.textContent = "The setting could not be saved."; }
+  };
 
   PGTheme.subscribe(paint);
   PGWallpaper.ready.then(paint);

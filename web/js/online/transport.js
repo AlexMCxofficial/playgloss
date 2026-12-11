@@ -3,7 +3,7 @@ var QuizTransport = (function () {
   "use strict";
 
   function create(host, receive, onLost) {
-    var invoke = host && window.__TAURI__.core.invoke;
+    var invoke = host && window.__TAURI__ && window.__TAURI__.core.invoke;
     var active = null;
 
     function request(peer, post, data) {

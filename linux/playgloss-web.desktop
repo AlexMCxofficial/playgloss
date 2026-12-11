@@ -1,0 +1,9 @@
+#!/usr/bin/env xdg-open
+[Desktop Entry]
+Type=Application
+Name=PlayGloss (Browser)
+Comment=Play the PlayGloss word game in your browser
+Exec=xdg-open https://alexmcxofficial.github.io/playgloss/
+Icon=playgloss-web
+Terminal=false
+Categories=Game;

@@ -11,21 +11,17 @@
   try { K = Proto.b64d(hash); } catch (e) { $("join-status").textContent = "Invalid game code."; $("join").hidden = false; return; }
   if (!K || K.length !== 32) { $("join-status").textContent = "Invalid game code."; $("join").hidden = false; return; }
 
-  // Opened inside the PlayGloss app (join.html?h=<address>#<code>): the app's own small client talks to the host
-  // (native/src-tauri/src/guest.rs). Opened from the host's link in any browser: the page talks to its own address.
-  var H = null;
-  try {
-    var q = new URLSearchParams(location.search).get("h");
-    if (q !== null) {
-      if (!window.__TAURI__ || !window.__TAURI__.core || !Link.hostOk(q)) { $("join-status").textContent = "Invalid link."; $("join").hidden = false; return; }
-      H = q;
-    }
-  } catch (e) {}
+  var link = Link.locationInfo(location, !!window.__TAURI__);
+  if (!link) { $("join-status").textContent = "Open the full invite link from your host."; $("join").hidden = false; return; }
+  if (link.room && !PGInternet.supported()) {
+    $("join").hidden = false;
+    RoomControls.browserFallback($("join-status"));
+    return;
+  }
 
-  // Use one polling stream per connection, including when a guest retries a password or reconnects.
-  var transport = QuizTransport.create(H, function (text) { guest.receive(text); }, function (message) {
-    handleEvent({ t: "lost", why: message });
-  });
+  function receive(text) { guest.receive(text); }
+  function lost(message) { handleEvent({ t: "lost", why: message }); }
+  var transport = link.room ? PGInternet.guest(link, K, receive, lost) : QuizTransport.create(link.host, receive, lost);
 
   // Resume token from sessionStorage
   var resumeToken = null;
@@ -51,8 +47,8 @@
 
   var artwork = [], passwordDialog;
   var mySeat = -1, myToken = null, myName = "", phase = "lobby", g = null, sd = false, tab = "game";
-  var busy = false, qNow = -1, qDone = false, qResultPlayed = false, qTimer = null, spinN = 0, rot = 0, dlgKind = null;
-  var away = false, rules = Session.cleanRules(null), wheelKey = null; // rules: the mode the host chose, from the lobby message
+  var busy = false, qNow = -1, qDone = false, qResultPlayed = false, qTimer = null, spinN = 0, dlgKind = null;
+  var away = false, rules = Session.cleanRules(null);
 
   function show(id) {
     ["join", "lobby", "game"].forEach(function (x) { $(x).hidden = x !== id; });
@@ -79,9 +75,9 @@
     if (e.t === "sent") {
       $("join-status").textContent = "Waiting for the host to let you in...";
     } else if (e.t === "connfail") {
-      backToJoin("Could not reach the host (" + e.why + "). Check that you are on the same Wi-Fi and try again. If that Wi-Fi shows a login page (school, hotel, cafe), sign in there first.");
+      backToJoin("Could not reach the host. " + (link.room ? e.why : "Check that you are on the same network as the host."));
     } else if (e.t === "lost") {
-      mySeat = -1; myToken = null; clearGame(); applyGuestColor(false);
+      mySeat = -1; myToken = null; spinN = 0; clearGame(); applyGuestColor(false);
       backToJoin(e.why + " You can try to join again.");
     } else if (e.t === "password") {
       passwordDialog = RoomControls.askPassword(function (value) {
@@ -126,19 +122,18 @@
       if (ng) {
         if (g && !g.over && ng.over) PGAudio.play("game_end");
         g = ng; sd = !!e.sd; show(mySeat >= 0 ? "game" : "lobby");
-        buildWheel(g.custom.levelColors, g.power); // only redrawn when the colors are different
+        Wheel.draw($("wheel"), Wheel.getSlices(g.custom.levelColors, g.power));
         renderGame(Session.cleanExtras(e)); }
     } else if (e.t === "kick") {
       transport.close(); clearGame(); applyGuestColor(false);
       backToJoin("Removed: " + (e.why || "No reason given"));
-      mySeat = -1; myToken = null; resumeToken = null; away = false;
+      mySeat = -1; myToken = null; spinN = 0; resumeToken = null; away = false;
       try { sessionStorage.removeItem("pg-resume-" + hash); } catch (x) {}
     } else if (e.t === "err") {
       $("lobby-status").textContent = e.why;
     }
   }
 
-  // Join with name
   var nameStyle = PGNameStyle.controls($("join-name-row"), $("join-name"));
   var customColor = $("guest-custom-color"), colorBox = $("guest-color-picker"), colorPicker;
   customColor.onchange = function () {
@@ -159,7 +154,6 @@
     PGProfile.load().then(function (p) { guest.join(name, resumeToken, p.shared, style, color); });
   };
 
-  // Lobby rendering
   function renderLobby(seats, you) {
     var box = $("lobby-seats"), ml = $("lobby-mode");
     box.textContent = "";
@@ -208,7 +202,7 @@
     busy = x.busy;
     paint();
     $("msg").textContent = x.msg;
-    if (x.spin && x.spin.n > spinN) { spinN = x.spin.n; animateWheel(x.spin.index); }
+    if (x.spin && x.spin.n > spinN) { spinN = x.spin.n; Wheel.spin($("wheel"), x.spin.index, Wheel.active(g.power).length); }
     var mine = mySeat >= 0 && g.turn === mySeat && !g.over;
     if (x.pu && mine) showPowerUp(x.pu); else $("pu").hidden = true;
     if (x.q && mine) showQuestion(x.q); else hideQuestion();
@@ -223,36 +217,6 @@
   function clearGame() {
     if (g) PGAudio.stop();
     $("pu").hidden = true; hideEgg(); hideQuestion(); closeDlg(); busy = false; g = null;
-  }
-
-  // Draw the wheel (same drawing as the host page, with the level colors the host chose for a Custom game).
-  function buildWheel(levelColors, power) {
-    var key = JSON.stringify([levelColors, power]);
-    if (key === wheelKey) return;
-    wheelKey = key;
-    var slices = Wheel.getSlices(levelColors, power);
-    var n = slices.length, a = 360 / n, R = 96;
-    var pt = function (d, r) { var t = (d - 90) * Math.PI / 180; return [100 + r * Math.cos(t), 100 + r * Math.sin(t)].map(function (v) { return v.toFixed(2); }); };
-    var s = '<svg viewBox="0 0 200 200" aria-hidden="true">';
-    slices.forEach(function (c, i) {
-      var p1 = pt(i * a, R), p2 = pt((i + 1) * a, R), m = (i + .5) * a, t = pt(m, 58);
-      s += '<path d="M100 100L' + p1[0] + " " + p1[1] + "A" + R + " " + R + " 0 0 1 " + p2[0] + " " + p2[1] + 'Z" fill="' + c.color + '" stroke="var(--fg)" stroke-width=".6"/>' +
-        '<text x="' + t[0] + '" y="' + t[1] + '" transform="rotate(' + (m > 180 ? m + 90 : m - 90) + " " + t[0] + " " + t[1] + ')" text-anchor="middle" dominant-baseline="central" font-size="6.5" fill="' + c.ink + '">' + c.label + "</text>";
-    });
-    $("wheel").innerHTML = s + "</svg>";
-  }
-  // Initial build with default colors
-  buildWheel();
-
-  // Same turning as the host's wheel: it keeps turning forward from where it stopped.
-  function animateWheel(index) {
-    var count = Wheel.active(g && g.power).length, a = 360 / count, want = ((-(index + .5) * a) % 360 + 360) % 360, cur = ((rot % 360) + 360) % 360, w = $("wheel");
-    var rm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    var from = rot;
-    rot += ((want - cur + 360) % 360) + 1800;
-    w.style.transition = rm ? "transform .2s" : "transform 4s cubic-bezier(.15,.7,.1,1)";
-    w.style.transform = "rotate(" + rot + "deg)";
-    PGAudio.spin(from, rot, count, rm ? 0.2 : 4, rm ? null : [0.15, 0.7, 0.1, 1]);
   }
 
   // One dialog (#dlg) is shared by the draw offer and the resign question. dlgKind says which one is open.

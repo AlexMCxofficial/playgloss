@@ -246,6 +246,11 @@ var PGTheme = (function () {
     if (shortcut) {
       shortcut.setAttribute("aria-pressed", appliedScheme === "extreme");
       shortcut.addEventListener("click", toggleExtreme);
+      if (document.querySelector && document.querySelector("[data-guest-theme]")) document.addEventListener("keydown", function (event) {
+        if (event.key.toLowerCase() !== "e" || event.repeat || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+            event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || document.querySelector("dialog[open]")) return;
+        toggleExtreme();
+      });
     }
   });
   return { get: get, set: set, force: force, apply: apply, setWallpaperPoster: setWallpaperPoster,

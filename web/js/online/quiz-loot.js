@@ -2,6 +2,7 @@
 var QuizLoot = (function () {
   "use strict";
 
+  var probabilities = typeof module !== "undefined" && module.exports ? require("../probabilities") : PGProbabilities;
   var modes = { kahoot: "Kahoot-like", gold: "Gold Hunt", fish: "Fish Catching" };
   var tables = {
     gold: [
@@ -26,9 +27,7 @@ var QuizLoot = (function () {
 
   function total(weights, mode) {
     return tables[mode].reduce(function (sum, item) {
-      var value = weights && weights[item[0]], units = Math.round(value * 100);
-      if (typeof value !== "number" || value < 0 || value > 100 || !(Math.abs(value * 100 - units) < 1e-6)) return NaN;
-      return sum + units;
+      return sum + probabilities.units(weights && weights[item[0]]);
     }, 0);
   }
 

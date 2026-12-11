@@ -10,13 +10,15 @@
   var lastPhase, lastRound, lastStage, profile, artwork = new Map();
   var flight, joinedCount, players, passwordDialog;
   var stageTimer, holdStop, frenzyTimer, distractionTimer, feedPanel, frenzyLabel, recentCatches = [];
-  var host = new URLSearchParams(location.search).get("h");
+  var link = Link.locationInfo(location, !!window.__TAURI__);
 
   try { key = Proto.b64d(hash); } catch (err) {}
-  if (!key || key.length !== 32 || (host !== null
-      ? !window.__TAURI__ || !window.__TAURI__.core || !Link.hostOk(host)
-      : location.protocol !== "http:" || !Link.hostOk(location.host))) {
+  if (!key || key.length !== 32 || !link) {
     status.textContent = "Open the full invite link or scan the QR code provided by your host.";
+    return;
+  }
+  if (link.room && !PGInternet.supported()) {
+    RoomControls.browserFallback(status);
     return;
   }
 
@@ -25,7 +27,7 @@
     var saved = JSON.parse(sessionStorage.getItem(storage));
     if (saved) { token = saved.token; input.value = saved.name || ""; }
   } catch (err) {}
-  var transport = QuizTransport.create(host, receive, disconnected);
+  var transport = link.room ? PGInternet.guest(link, key, receive, disconnected) : QuizTransport.create(link.host, receive, disconnected);
   var nameStyle = PGNameStyle.controls($("quiz-name-row"), input), fmt;
 
   function clearClock() {
@@ -424,10 +426,10 @@
     body.replaceChildren(QuizView.button("Cancel", leave));
     timeout = setTimeout(function () {
       disconnected("The host did not answer. Check the invite and try again.");
-    }, 15000);
+    }, link.room ? 45000 : 15000);
     var attempt = hello;
     transport.connect(attempt.id, attempt.text).catch(function (err) {
-      if (hello === attempt) disconnected(/HTTP 503$/.test(err.message) ? "The room is busy. Try again shortly." : "Could not reach the host. Check the invite and your network.");
+      if (hello === attempt) disconnected(link.room ? err.message : /HTTP 503$/.test(err.message) ? "The room is busy. Try again shortly." : "Could not reach the host. Check the invite and your network.");
     });
   };
 

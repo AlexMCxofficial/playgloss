@@ -5,14 +5,13 @@
   var SL = Wheel.slices, CP = ColorPicker, KEY = "playgloss-session-v3";
   var MODES = [["solo","Solo"],["1v1","1 vs 1"],["2v2","2 vs 2"]]; // Custom is a rules switch (cfg.customOn) on top of these
   var STYLES = [["b","Bold"],["i","Italic"],["u","Underline"]];
-  var cfg = defaults(), g = null, sd = null, used = Overlays.used, busy = false, rot = 0, tm = null, tab = "game", pickers = [];
+  var cfg = defaults(), g = null, sd = null, used = Overlays.used, busy = false, tm = null, tab = "game", pickers = [];
   var onlineArt = null, seatArt = [], roomPassword = "";
   var quizSelected = false, quizCapacity = 0, quizSettings = null, arcadeMode = "gold";
-  var customTab = "general", wheelKey = null; // customTab: the open tab of the Custom setup. wheelKey: which colors the wheel is drawn with
+  var customTab = "general";
   var gameWasOver = false;
 
-  // Online play state
-  var online = false, oTab = "join", stopScan = null; // the fourth option, "Online": which view is open
+  var online = false, oTab = "join", stopScan = null, internetRoom = !window.__TAURI__;
   var host = null, hosting = false, stopping = false, hostCfg = null, qrModule = null, conn = null; // conn: the Connection box (Wi-Fi type, name and password), memory only
   // What the host is waiting for right now (a guest's answer, a power-up choice, an Easter egg click or a draw reply),
   // and what guests are shown. Both are cleared by resetFlow() whenever a game starts or ends.
@@ -131,14 +130,14 @@
 
   /* ---------- online: check if hosting is available ---------- */
   function onlineEnabled() {
-    try { return !!window.__TAURI__ && localStorage.getItem("online") === "1"; } catch (e) { return false; }
+    try { return localStorage.getItem("online") === "1"; } catch (e) { return false; }
   }
 
   /* ---------- who plays a player ---------- */
   // Seat number = player number. A player is "remote" while a guest on another device holds that seat: only that
   // guest may spin, answer, use power-ups, offer or answer a draw and resign for them, never the host's screen.
   // A seat nobody holds (this device, or its guest was removed) is played from the host's screen.
-  function quizOn() { return quizSelected && quizCapacity >= 2 && cfg.customOn && PGQuiz.enabled(); }
+  function quizOn() { return quizSelected && quizCapacity >= 2 && cfg.customOn && PGQuiz.enabled(internetRoom); }
 
   function remote(pi) { return !!(host && host.session && host.session.phase === "game" && host.session.guestOf(pi)); }
   function idle() { return !busy && !offering; }
@@ -503,12 +502,10 @@
   }
 
   /* ---------- the Advanced tab (Advanced Mode on in Settings, and Custom rules on) ---------- */
-  // The probability boxes as typed, in hundredths of a percent (so there is never a rounding error): { id: number }.
-  // It is null until the Advanced tab is drawn. Start game and Host a game check it, so odds that do not add up to 100% never play.
   var advDraft = null;
-  var cents = function (v) { return Math.round(v * 100); };
-  var pct = function (c) { return (c / 100).toFixed(2); };
-  function draftTotal() { return Object.keys(advDraft).reduce(function (s, id) { return s + advDraft[id]; }, 0); }
+  function draftTotal() {
+    return Object.values(advDraft).reduce(function (sum, weight) { return sum + PGProbabilities.units(weight); }, 0);
+  }
 
   // Label and two or more buttons in one group (no redraw: only the pressed state changes).
   function pair(parent, label, items, current, pick) {
@@ -563,7 +560,7 @@
       row.appendChild(b);
     });
     parent.appendChild(row);
-    if (!available) parent.appendChild(h("p", "note", "Spectator hosting requires the Windows, macOS or Linux app with Play Online and Advanced Mode on."));
+    if (!available) parent.appendChild(h("p", "note", "Enable Advanced Mode and set up hosting for spectator games. Same-network spectator hosting requires the desktop app."));
   }
 
   function openHiddenRate() {
@@ -641,7 +638,7 @@
     var probabilities = h("div"), header = h("div", "advanced-tools");
     var help = h("button", "small advanced-help", "?"); help.type = "button"; help.onclick = openHiddenRate;
     header.appendChild(help); parent.appendChild(header);
-    if (online) drawLayout(parent, quizCapacity >= 2 && PGQuiz.enabled(), quiz ? quizSelected : false);
+    if (online) drawLayout(parent, quizCapacity >= 2 && PGQuiz.enabled(internetRoom), quiz ? quizSelected : false);
     if (quiz && quizSelected === "arcade") {
       pair(parent, "Game", [["gold", "Gold Hunt"], ["fish", "Fish Catching"]], arcadeMode, function (mode) {
         arcadeMode = mode;
@@ -671,63 +668,32 @@
     var quizAdvanced = parent;
     parent = probabilities;
     var adv = PGAdvanced.get(), power = cfg.custom.power, ids = quiz ? PGAdvanced.LEVEL_IDS : PGAdvanced.LEVEL_IDS.concat(power.enabled);
-    var weights = quiz ? quizSettings.rules.weights : PGAdvanced.gameWeights(power), inputs = {}, maxCells = {}, names = {};
+    var weights = quiz ? quizSettings.rules.weights : PGAdvanced.gameWeights(power);
+    var names = {};
     PGAdvanced.LEVEL_IDS.forEach(function (id) { names[id] = PGAdvanced.LEVEL_NAMES[id]; });
     PGPower.ids.forEach(function (id) { names[id] = PGPower.label(id, power); });
-    advDraft = {}; ids.forEach(function (id) { advDraft[id] = cents(weights[id]); });
-
-    /* Probabilities */
+    advDraft = Object.fromEntries(ids.map(function (id) { return [id, weights[id]]; }));
     parent.appendChild(h("h3", "", "Probabilities"));
     parent.appendChild(h("p", "note", quiz
-      ? "Set the odds for the eight difficulty tiers. Use up to two decimals per tier and a total of 100%. Extreme mode reverses the tier odds."
-      : "Choose how often each level and each power-up comes up when the wheel stops. Every box is a percentage with up to two decimals, and together they must add up to exactly 100%. The numbers below tell you how much is left to give out. Extreme mode still flips the eight level chances (what you give Very Easy goes to Impossible, and so on); the power-ups stay as you set them."));
-    var remain = h("p", "advremain"); remain.setAttribute("role", "status"); remain.setAttribute("aria-live", "polite");
-    parent.appendChild(remain);
-    var wrap = h("div", "tablewrap"), table = h("table", "advtable"), head = h("tr");
-    [quiz ? "Difficulty tier" : "Level or power-up", "Chance (%)", "Most it can have"].forEach(function (x) { head.appendChild(h("th", "", x)); });
-    table.appendChild(h("thead")).appendChild(head);
-    var body = h("tbody");
-    function refresh() {
-      var total = draftTotal(), rem = 10000 - total;
-      remain.textContent = rem === 0 ? "Everything is given out: 100.00%. These odds are saved."
-        : rem > 0 ? "Left to give out: " + pct(rem) + "% (the total must be 100.00%). Not saved yet."
-        : "Over by " + pct(-rem) + "%: take that much away. Not saved yet.";
-      remain.className = "advremain " + (rem === 0 ? "ok" : rem > 0 ? "low" : "high");
-      ids.forEach(function (id) { maxCells[id].textContent = pct(Math.max(0, 10000 - (total - advDraft[id]))) + "%"; });
-    }
-    function toWeights() {
-      var w = {};
-      if (!quiz) PGPower.defaults.forEach(function (id) { w[id] = 0; });
-      ids.forEach(function (id) { w[id] = advDraft[id] / 100; }); return w; }
-    ids.forEach(function (id) {
-      var tr = h("tr"), lab = h("label", "", names[id]), inp = h("input", "advin"), th = h("th"), mx = h("td", "advmax");
-      inp.id = "adv-p-" + id; lab.setAttribute("for", inp.id); th.scope = "row"; th.appendChild(lab);
-      inp.type = "number"; inp.min = "0"; inp.max = "100"; inp.step = "0.01"; inp.inputMode = "decimal"; inp.value = pct(advDraft[id]);
-      inp.oninput = function () {
-        var v = parseFloat(inp.value);
-        advDraft[id] = isFinite(v) ? Math.max(0, Math.min(10000, cents(v))) : 0;
-        refresh();
-        if (draftTotal() === 10000) {
-          if (quiz) { quizSettings.rules.weights = toWeights(); saveQuiz(); }
-          else PGAdvanced.set({ weights: toWeights() });
+      ? "Set the odds for the eight difficulty tiers. Extreme mode reverses the tier odds."
+      : "Choose how often each level and power-up comes up. Extreme reverses the level odds and keeps the power-up odds."));
+    PGProbabilities.draw(parent, {
+      prefix: "adv-p-", heading: quiz ? "Difficulty tier" : "Level or power-up", draft: advDraft,
+      items: ids.map(function (id) { return [id, names[id]]; }),
+      defaults: function () {
+        if (quiz) return PGQuiz.tierWeights();
+        PGAdvanced.resetWeights();
+        var standard = PGAdvanced.gameWeights(power);
+        return Object.fromEntries(ids.map(function (id) { return [id, standard[id]]; }));
+      },
+      save: function (value) {
+        if (quiz) { quizSettings.rules.weights = value; saveQuiz(); }
+        else {
+          PGPower.defaults.forEach(function (id) { if (!Object.hasOwn(value, id)) value[id] = 0; });
+          PGAdvanced.set({ weights: value });
         }
-      };
-      inp.onchange = function () { inp.value = pct(advDraft[id]); };
-      var cell = h("td"); cell.appendChild(inp);
-      tr.appendChild(th); tr.appendChild(cell); tr.appendChild(mx); body.appendChild(tr);
-      inputs[id] = inp; maxCells[id] = mx;
+      }
     });
-    table.appendChild(body); wrap.appendChild(table); parent.appendChild(wrap);
-    refresh();
-    var reset = h("button", "small", "Back to the standard odds"); reset.type = "button";
-    reset.onclick = function () {
-      var w;
-      if (quiz) { w = PGQuiz.tierWeights(); quizSettings.rules.weights = w; saveQuiz(); }
-      else { PGAdvanced.resetWeights(); w = PGAdvanced.gameWeights(power); }
-      ids.forEach(function (id) { advDraft[id] = cents(w[id]); inputs[id].value = pct(advDraft[id]); });
-      refresh();
-    };
-    parent.appendChild(h("div", "row")).appendChild(reset);
 
     if (!quiz || quizSettings.mode === "kahoot") {
       drawPowerEditor(quiz ? quizAdvanced : parent, quiz);
@@ -967,7 +933,7 @@
   // Something in the Advanced tab stops the game from starting: returns the reason, or "".
   function advProblem() {
     if (!cfg.customOn || !PGAdvanced.enabled()) return "";
-    if (advDraft && draftTotal() !== 10000) return "The probabilities in the Advanced tab add up to " + pct(draftTotal()) + "%. They must add up to exactly 100%.";
+    if (advDraft && draftTotal() !== 10000) return "The probabilities in the Advanced tab must add up to exactly 100%.";
     var a = PGAdvanced.get();
     if (a.questionsMode === "custom" && !a.customQuestions.length) return "Questions is set to Custom, but there are no questions yet. Add some in the Advanced tab, or set Questions back to Default.";
     return "";
@@ -977,7 +943,7 @@
 
   /* ---------- the "Online" option: host a game, or join one ---------- */
   function drawOnline(box) {
-    var tabs = h("div", "row"), app = !!window.__TAURI__;
+    var tabs = h("div", "row");
     tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Online");
     [["join", "Join a game"], ["host", "Host a game"]].forEach(function (t) {
       var b = h("button", "small", t[1]); b.type = "button";
@@ -987,16 +953,48 @@
     });
     box.appendChild(tabs);
     if (oTab === "join") return drawJoin(box);
-    // host
-    if (!app) {
-      box.appendChild(h("p", "note", "Hosting needs the PlayGloss app for Windows, macOS, Linux or Android. In the browser you can join a game that someone else hosts."));
-      drawLayout(box, false, false, true);
+    var advanced = PGAdvanced.enabled(), app = !!window.__TAURI__;
+    if (app && !advanced) internetRoom = false;
+    if (!app && !advanced) {
+      var unlock = h("p", "note", "To host internet rooms, enable "), advancedSettings = h("a", "", "Advanced Mode");
+      advancedSettings.href = "settings.html#advanced-section";
+      unlock.append(advancedSettings, " and set up a signaling service.");
+      box.append(unlock);
       return;
     }
-    if (!onlineEnabled()) {
-      var p = h("p", "note", "Play Online is off. Turn it on in "), a = h("a", "", "Settings");
-      a.href = "settings.html"; p.appendChild(a); p.appendChild(document.createTextNode(" to host a game on your own network."));
-      box.appendChild(p); return;
+    if (app && advanced) {
+      pair(box, "Connection", [[false, "Same network"], [true, "Internet"]], internetRoom, function (value) {
+        if (internetRoom === value) return;
+        internetRoom = value;
+        quizCapacity = 0;
+        drawSetup();
+        refreshQuizSetup();
+      });
+    }
+    if (!internetRoom && !onlineEnabled()) {
+      var p = h("p", "note", "Enable LAN hosting in "), a = h("a", "", "Settings");
+      a.href = "settings.html#online"; p.append(a, ".");
+      box.append(p);
+      return;
+    }
+    var canHost = true;
+    if (internetRoom && !PGInternet.supported()) {
+      var runtime = h("p", "note", "This runtime does not support WebRTC. ");
+      if (window.__TAURI__) {
+        var browser = h("a", "", "Host from the PlayGloss website");
+        browser.href = PGInternet.website + "play.html";
+        runtime.append(browser);
+      }
+      box.appendChild(runtime);
+      canHost = false;
+    } else if (internetRoom && !PGInternet.endpoint()) {
+      var service = h("p", "note", "Set a signaling service URL in "), settings = h("a", "", "Settings");
+      var guide = h("a", "", "Free internet hosting setup");
+      settings.href = "settings.html#advanced-section";
+      guide.href = "docs.html#online-play/signaling";
+      service.append(settings, ". ", guide);
+      box.appendChild(service);
+      canHost = false;
     }
     var sides = h("div", "row"), panels = h("div", "panels");
     sides.setAttribute("role", "group"); sides.setAttribute("aria-label", "Game mode");
@@ -1021,6 +1019,7 @@
     }));
     RoomControls.password(box, roomPassword, function (value) { roomPassword = value; });
     var hostBtn = h("button", "spin", "Host a game"); hostBtn.type = "button";
+    hostBtn.disabled = !canHost;
     hostBtn.onclick = function () {
       if (quizOn()) return launchQuiz();
       var problem = advProblem();
@@ -1028,12 +1027,14 @@
       if (cfg.customOn && !PGAdvanced.get().dontShowExportPrompt) showExportPrompt(startHosting); else startHosting();
     };
     box.appendChild(h("div", "row")).appendChild(hostBtn);
-    box.appendChild(h("p", "note", quizOn() ? "Spectate and control the game while guests play on their devices. Share the invite link or QR code over the same network."
-      : "Players on the same Wi-Fi join with your link or QR code. You approve every guest. Nothing goes over the internet."));
+    box.appendChild(h("p", "note", internetRoom
+      ? "Share the invite link or QR code with players on any network."
+      : "Share the invite link or QR code with players on the same network."));
   }
 
   function launchQuiz() {
     if (stopping || host) return notice("Close the current room before hosting again.");
+    if (!PGQuiz.enabled(internetRoom) || (internetRoom && !PGInternet.endpoint())) return drawSetup();
     if (!quizSettings.tiers && !quizSettings.questions.length) {
       return notice("Add at least one question under Advanced → Difficulty Tiers before hosting.");
     }
@@ -1044,7 +1045,7 @@
       setQuizFilters();
       quizSettings = PGQuizSetup.validate(quizSettings, quizCapacity);
       PGQuiz.save(quizSettings);
-      sessionStorage.setItem(PGQuiz.LAUNCH, JSON.stringify({ mode: quizSettings.mode, password: roomPassword }));
+      sessionStorage.setItem(PGQuiz.LAUNCH, JSON.stringify({ mode: quizSettings.mode, password: roomPassword, server: internetRoom ? PGInternet.endpoint() : "" }));
       save();
       location.href = "quiz-host.html";
     } catch (err) { notice(err.message || "Could not start the room."); }
@@ -1095,17 +1096,17 @@
     var app = !!window.__TAURI__, wrap = h("div", "field"), lab = h("span", "flabel", "Join link"), row = h("div", "frow"), input = h("input");
     var status = h("p", "note"), buttons = h("div", "row");
     status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
-    input.type = "text"; input.maxLength = 120; input.autocomplete = "off"; input.spellcheck = false;
+    input.type = "text"; input.maxLength = 768; input.autocomplete = "off"; input.spellcheck = false;
     input.setAttribute("inputmode", "url"); input.setAttribute("aria-label", "Join link"); input.placeholder = "http://192.168.1.23:49152/join.html#...";
     row.appendChild(input); wrap.appendChild(lab); wrap.appendChild(row);
-    box.appendChild(h("p", "note", "Ask the host for the join link or QR code. Both only work on the same Wi-Fi or network as the host."));
+    box.appendChild(h("p", "note", "Ask the host for the join link or QR code. Internet invites work across networks. LAN invites require the host’s network."));
     box.appendChild(wrap);
 
     function join(text) {
       var l = Link.parse(text);
       if (!l) { status.textContent = "That is not a PlayGloss join link. Ask the host to share it again."; return; }
       status.textContent = "Connecting...";
-      location.href = app ? Link.appUrl(l) : l.url; // the host still has to let you in
+      location.href = app || l.room ? Link.appUrl(l) : l.url; // the host still has to let you in
     }
     var go = h("button", "spin", "Join"); go.type = "button";
     go.onclick = function () { join(input.value); };
@@ -1114,7 +1115,7 @@
     if (navigator.clipboard && navigator.clipboard.readText) {
       var paste = h("button", "small act", "Paste link"); paste.type = "button";
       paste.onclick = function () {
-        navigator.clipboard.readText().then(function (t) { input.value = String(t).trim().slice(0, 120); status.textContent = ""; input.focus(); },
+        navigator.clipboard.readText().then(function (t) { input.value = String(t).trim().slice(0, 768); status.textContent = ""; input.focus(); },
           function () { status.textContent = "Could not read the clipboard. Paste the link into the box instead."; });
       };
       buttons.appendChild(paste);
@@ -1130,7 +1131,7 @@
     box.appendChild(status);
     box.appendChild(h("p", "note", app
       ? "The app connects to the host for you. The scan happens on this device: the camera picture is never saved or sent anywhere."
-      : "The link opens the host's own join page. Joining from the website needs a browser that allows http links on your local network."));
+      : "LAN invites open the host’s join page. Your browser must allow local HTTP links."));
   }
 
   // Camera preview with live QR reading. Only a valid PlayGloss link is accepted; everything else is ignored.
@@ -1272,15 +1273,15 @@
     if (cfg.customOn && !PGAdvanced.get().dontShowExportPrompt) showExportPrompt(begin); else begin();
   }
 
-  /* ---------- HOSTING: start the LAN server ---------- */
+  /* Room hosting */
   async function startHosting() {
-    if (stopping) { alert("Still stopping, please wait..."); return; }
-    if (host) return;
+    if (stopping || host) return;
     var profile = await PGProfile.load();
     if (host || stopping || !online || oTab !== "host") return;
+    var server = internetRoom && PGAdvanced.enabled() && PGInternet.endpoint();
+    if (internetRoom ? !server : !onlineEnabled()) return drawSetup();
     if (blockedSetupNames()) return warn();
     onlineArt = profile.local;
-    // Build seat config from current setup
     // Solo and 1v1 seats are named after the side (one player per side); 2v2 and Custom use the individual player names.
     var seats = [], fallback = defaults().teams;
     var teams = cfg.teams.map(function (t, i) {
@@ -1292,20 +1293,18 @@
     });
     var run = cfg.customOn ? customRun() : runOf();
     hostCfg = { seats: seats, mode: cfg.mode, teams: teams, run: Object.assign(JSON.parse(JSON.stringify(run)), cfg.hostPenalty),
-      profile: profile.shared, nameFilter: nameFilter(), lateJoin: cfg.lateJoin, password: roomPassword };
-    conn = { type:"password", ssid:"", pass:"", show:false, username:"", loginpass:"" };
+      profile: profile.shared, nameFilter: nameFilter(), lateJoin: cfg.lateJoin, password: roomPassword, server: server || "" };
+    conn = internetRoom ? null : { type:"password", ssid:"", pass:"", show:false, username:"", loginpass:"" };
 
     // Load the QR module dynamically; the lobby waits for it so the code is drawn on the first try.
     var qrReady = qrModule ? Promise.resolve() : import("./online/lean-qr.js")
       .then(function (mod) { qrModule = mod; })
       .catch(function (e) { console.warn("QR module failed to load", e); qrModule = null; });
 
-    // Create and start host
     host = new Host({
       ui: {
         onLobbyUpdate: onLobbyUpdate,
         onGuestRequest: onGuestRequest,
-        onGuestLeft: onGuestLeft,
         onGameStart: onGameStart,
         onAction: onGuestAction,
         canTake: function (seat) { return !g || (!g.over && (seat !== g.turn || idle() && !sd)); },
@@ -1322,12 +1321,16 @@
 
     var starting = host;
     Promise.all([starting.start(), qrReady]).then(function (r) {
-      if (host !== starting) return; // stopped while starting
+      if (host !== starting) { starting.stop(); return; }
       hosting = true;
       showLobby(r[0]);
     }).catch(function (err) {
-      alert("Failed to start hosting: " + err);
-      if (host === starting) host = null;
+      if (host !== starting) return;
+      host = null;
+      hosting = false;
+      starting.stop();
+      showSetup();
+      notice("Could not start the room. " + err.message);
     });
   }
 
@@ -1452,13 +1455,18 @@
   function showLobby(info) {
     $("setup").hidden = true; $("game").hidden = true; $("lobby").hidden = false; $("mtabs").hidden = true;
     $("online-indicator").hidden = false;
+    $("online-indicator").textContent = conn ? "Hosting on your network" : "Hosting an internet room";
+    $("lobby-conn").hidden = !conn;
     drawConn();
     renderLobby(host.session.seats, "lobby");
     var bar = $("host-invite"), session = host.session;
-    if (info.ips.length) {
-      bar.replaceChildren(RoomControls.invite(host.linkFor(info.ips[0]), hostCfg.password, drawQR, function () {
+    if (info.invite) {
+      bar.replaceChildren(RoomControls.invite(info.invite, hostCfg.password, drawQR, function () {
         return session.locked;
       }, function () { session.setLocked(!session.locked); }, stopHosting));
+      bar.hidden = false;
+    } else {
+      bar.replaceChildren(h("p", "note", "No local network address is available. Connect to a network to share an invite."));
       bar.hidden = false;
     }
     $("stop-host").onclick = function () { try { stopHosting(); } catch (e) { console.error("stopHosting error:", e); } };
@@ -1526,8 +1534,6 @@
     $("lobby-start").hidden = !allControlled || phase !== "lobby";
     $("lobby-start").onclick = function () { try { startHostedGame(); } catch (e) { console.error("startHostedGame error:", e); } };
 
-    // Re-attach Stop Hosting handler (renderLobby recreates seat panels but not this button)
-    $("stop-host").onclick = function () { try { stopHosting(); } catch (e) { console.error("stopHosting error:", e); } };
   }
 
   function hostArt(seat) {
@@ -1609,10 +1615,6 @@
         host.refuse(id, "Declined by host");
       }
     });
-  }
-
-  function onGuestLeft(id) {
-    // Handled by lobby update
   }
 
   function startHostedGame() {
@@ -1722,29 +1724,10 @@
     showSetup();
   }
 
-  /* ---------- wheel ---------- */
-  // Draws the wheel with the level colors of the game on screen (a Custom game can have its own). The drawing is only
-  // redone when the colors change, so a spin is never interrupted. Where the wheel is turning is kept on #wheel itself.
-  function build() {
-    var colors = g && g.custom ? g.custom.levelColors : null, key = JSON.stringify([colors, g && g.power]);
-    if (key === wheelKey) return;
-    wheelKey = key;
-    var slices = Wheel.getSlices(colors, g && g.power);
-    var n = slices.length, a = 360 / n, R = 96;
-    var pt = function (d, r) { var t = (d - 90) * Math.PI / 180; return [100 + r * Math.cos(t), 100 + r * Math.sin(t)].map(function (v) { return v.toFixed(2); }); };
-    var s = '<svg viewBox="0 0 200 200" aria-hidden="true">';
-    slices.forEach(function (c, i) {
-      var p1 = pt(i * a, R), p2 = pt((i + 1) * a, R), m = (i + .5) * a, t = pt(m, 58);
-      s += '<path d="M100 100L' + p1[0] + " " + p1[1] + "A" + R + " " + R + " 0 0 1 " + p2[0] + " " + p2[1] + 'Z" fill="' + c.color + '" stroke="var(--fg)" stroke-width=".6"/>' +
-        '<text x="' + t[0] + '" y="' + t[1] + '" transform="rotate(' + (m > 180 ? m + 90 : m - 90) + " " + t[0] + " " + t[1] + ')" text-anchor="middle" dominant-baseline="central" font-size="6.5" fill="' + c.ink + '">' + c.label + "</text>";
-    });
-    $("wheel").innerHTML = s + "</svg>";
-  }
-
   /* ---------- drawing the game (uses View.paint) ---------- */
   function render() {
     $("mtabs").hidden = false; // render() only runs while the game is on screen
-    build();
+    Wheel.draw($("wheel"), Wheel.getSlices(g.custom && g.custom.levelColors, g.power));
     var acts = function (pi) { return idle() && !g.over && !sd && g.turn === pi && !g.players[pi].out && !remote(pi); };
     var sess = host && host.session;
     var shownTab = View.paint(g, Game, { tab: tab, sd: !!sd, acts: acts,
@@ -1767,16 +1750,9 @@
     if (!idle() || g.over) return;
     busy = true; say(""); render();
     var slices = Wheel.active(g.power), res = Wheel.pick(g.extreme, g.custom && g.custom.adv, g.power);
-    var i = slices.indexOf(res), a = 360 / slices.length; // the wheel is drawn with equal slices; the odds only decide where it stops
-    var want = ((-(i + .5) * a) % 360 + 360) % 360, cur = ((rot % 360) + 360) % 360;
-    var from = rot;
-    rot += ((want - cur + 360) % 360) + 1800;
-    var rm = matchMedia("(prefers-reduced-motion: reduce)").matches, w = $("wheel");
-    w.style.transition = rm ? "transform .2s" : "transform 4s cubic-bezier(.15,.7,.1,1)";
-    w.style.transform = "rotate(" + rot + "deg)";
-    PGAudio.spin(from, rot, slices.length, rm ? 0.2 : 4, rm ? null : [0.15, 0.7, 0.1, 1]);
+    var i = slices.indexOf(res), duration = Wheel.spin($("wheel"), i, slices.length);
     broadcastSnap({ spin: { n: ++spinN, index: i } });
-    later(function () { landed(res); }, rm ? 250 : 4100);
+    later(function () { landed(res); }, duration ? duration + 100 : 250);
   }
 
   // The level as it is played in this game: the same, with the seconds of the Custom "Time to answer" (if any).
@@ -1957,19 +1933,23 @@
     if (b) { tab = b.dataset.tab; render(); }
   });
   $("new").onclick = newGame;
-  window.addEventListener("pagehide", save);
+  window.addEventListener("pagehide", function () {
+    save();
+    if (host && host.transport) host.transport.stop();
+  });
   window.addEventListener("pageshow", function (e) {
-    if (e.persisted && !$("setup").hidden) location.reload();
+    if (e.persisted) location.reload();
   });
   window.addEventListener("storage", function (e) {
-    if ($("setup").hidden || (e.key !== PGAdvanced.HIDDEN_RATE && e.key !== PGAdvanced.HIDDEN_UNLOCKED && e.key !== "advanced-mode")) return;
+    if ($("setup").hidden || ![PGAdvanced.HIDDEN_RATE, PGAdvanced.HIDDEN_UNLOCKED, PGInternet.storage, "advanced-mode", "online"].includes(e.key)) return;
+    if (window.__TAURI__ && !PGAdvanced.enabled()) internetRoom = false;
+    if (e.key === "advanced-mode" || e.key === PGInternet.storage) refreshQuizSetup();
     if ($("hidden-rate-dialog").open && (!PGAdvanced.enabled() || e.key === PGAdvanced.HIDDEN_UNLOCKED)) $("hidden-rate-dialog").close();
     drawSetup();
   });
   document.addEventListener("visibilitychange", function () { if (document.hidden) save(); });
 
   /* ---------- init ---------- */
-  build();
   var savedRules = PGConfig.savedCustom();
   var skipped = restore();
   if (savedRules) cfg.custom = customOf(savedRules);
@@ -1981,7 +1961,9 @@
     } catch (err) {}
   }
   gameWasOver = !!(g && g.over);
-  var source = new URLSearchParams(location.search).get("setup"), returnFromQuiz = source === "quiz" || source === "gold" || source === "fish";
+  var playParams = new URLSearchParams(location.search);
+  if (PGAdvanced.enabled() && playParams.get("connection") === "internet") internetRoom = true;
+  var source = playParams.get("setup"), returnFromQuiz = source === "quiz" || source === "gold" || source === "fish";
   if (source === "market") {
     var pendingConfig = sessionStorage.getItem("playgloss-market-custom");
     if (pendingConfig) {
@@ -2006,9 +1988,23 @@
     render();
   }
   else showSetup();
-  PGQuiz.deviceCapacity().then(function (value) {
-    if (!value) return;
-    quizCapacity = value;
+  function updateQuizCapacity() {
+    var internet = internetRoom;
+    return PGQuiz.deviceCapacity(internet).then(function (value) {
+      if (internet !== internetRoom) return false;
+      quizCapacity = value;
+      return !!value;
+    });
+  }
+  function refreshQuizSetup() {
+    updateQuizCapacity().then(function (loaded) {
+      if (loaded) selectQuiz(quizSelected === "arcade" ? arcadeMode : "kahoot");
+      if (online && oTab === "host" && !$("setup").hidden) drawSetup();
+    });
+  }
+
+  updateQuizCapacity().then(function (loaded) {
+    if (!loaded) return;
     if (source === "gold" || source === "fish") {
       arcadeMode = source;
       quizSelected = "arcade";

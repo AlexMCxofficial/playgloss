@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Play - PlayGloss</title>
-<meta name="description" content="An English guess-the-meaning game for two players. Free, open source, no tracking.">
+<meta name="description" content="An English guess-the-meaning game for two players. Free, open source, no analytics.">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#000000">
@@ -56,7 +56,7 @@
 <!-- lobby: hosting UI -->
 <section id="lobby" class="setup" aria-label="Lobby" hidden>
 <h2 class="sethead">Lobby</h2>
-<p class="note" id="online-indicator" hidden>🟢 Online — hosting on your network</p>
+<p class="note" id="online-indicator" hidden></p>
 <p class="note" id="lobby-mode"></p>
 <div id="lobby-seats" class="panels"></div>
 <div class="row"><button id="lobby-start" class="spin" type="button" hidden>Start game</button></div>
@@ -181,8 +181,11 @@
 <script src="js/transfer.js"></script>
 <script src="js/online/proto.js"></script>
 <script src="js/online/session.js"></script>
+<script src="js/online/host-transport.js"></script>
 <script src="js/online/host.js"></script>
 <script src="js/online/link.js"></script>
+<script src="js/online/rtc.js"></script>
+<script src="js/probabilities.js"></script>
 <script src="js/online/quiz-loot.js"></script>
 <script src="js/online/quiz.js"></script>
 <script src="js/online/quiz-setup.js"></script>

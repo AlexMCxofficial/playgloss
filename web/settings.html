@@ -218,26 +218,23 @@
 <p class="note">When you host an online game, you pick its mode in the Host a game tab instead.</p>
 </section>
 
-<section aria-labelledby="online">
+<section aria-labelledby="online" id="online-section">
 <h2 id="online">Play Online (opt-in)</h2>
-<p class="note">Play with other people on the same Wi-Fi or network. One person hosts from the PlayGloss app, and everyone else joins from the Online option on the Play page (in the app or on the website), by scanning the QR code with any camera app, or by opening the link in any browser. Nothing goes through the internet and nothing is collected.</p>
+<p class="note">Allow this app to host on the same network from Play → Online.</p>
 
 <div class="setrow">
-<span class="setlabel" id="online-label">Same network</span>
+<span class="setlabel" id="online-label">Allow LAN hosting</span>
 <div class="row" role="group" aria-labelledby="online-label">
 <button class="small" type="button" data-online-set="off">Off</button>
 <button class="small" type="button" data-online-set="on">On</button>
 </div>
 </div>
 
-<p id="online-web" class="note" hidden>Hosting needs the PlayGloss app for Windows, macOS, Linux or Android, so this switch stays off in the browser. Joining does not need this switch: use Online, then Join a game, on the Play page.</p>
-<p id="online-on" class="note" hidden>Turning this on does not open anything by itself. A game can only be joined after you choose Online, then Host a game, on the Play page, guest approval is required by default, and the room closes when you stop hosting, leave the page or close the app.</p>
-<p class="note">It is off by default. Only use it on a network you trust, such as your home Wi-Fi, and not on public Wi-Fi. Windows and macOS may ask you to allow network access the first time you host.</p>
 </section>
 
 <section aria-labelledby="advanced" id="advanced-section">
 <h2 id="advanced">Advanced Mode</h2>
-<p class="note">Advanced Mode unlocks deep customization for Custom games. It is off by default and changes nothing until you turn it on <em>and</em> switch on Custom rules on the Play page.</p>
+<p class="note">Advanced Mode unlocks internet hosting and more settings for Custom games. It is off by default.</p>
 
 <div class="setrow">
 <span class="setlabel" id="advanced-mode-label">Advanced Mode</span>
@@ -256,6 +253,16 @@
 </div>
 
 <div id="advanced-note" hidden>
+<h3 id="internet-hosting">Internet hosting</h3>
+<div class="setrow">
+<label class="setlabel" for="online-signaling">Internet signaling service</label>
+<div class="row">
+<input id="online-signaling" type="url" maxlength="240" placeholder="https://signal.example.org" spellcheck="false">
+<button id="online-signaling-save" class="small" type="button">Save</button>
+</div>
+</div>
+<p id="online-signaling-status" class="note" role="status"></p>
+<p class="note">Save the HTTPS address of a signaling service you set up. Guests get its address from the room invite. <a href="docs.html#online-play/signaling">Free signaling setup guide</a></p>
 <p class="note">Advanced Mode is on. With Custom rules switched on, an <strong>Advanced</strong> tab appears before <strong>Teams</strong>. In it you can:</p>
 <ul class="note">
 <li>change the chance of every level and of 2x, 3x, Shield and Free 5 (in percent, up to two decimals, and together exactly 100%; you always see how much is left to give out),</li>
@@ -263,13 +270,13 @@
 <li>play the built-in words (Default) or your own multiple-choice questions with 2, 3 or 4 choices (Custom), and import or export them as a word list,</li>
 <li>export or import all of it as <em>Advanced Custom Mode Configurations</em>.</li>
 </ul>
-<p class="note">Everything stays on this device. Turning Advanced Mode off hides the tab and the games go back to the standard odds and words (your choices are kept for next time).</p>
+<p class="note">Custom rules are saved on this device. Turning Advanced Mode off brings back the standard odds and words and keeps your choices for next time.</p>
 </div>
 </section>
 
 <section aria-labelledby="about">
 <h2 id="about" class="settings-about-title">About <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></h2>
-<p class="note" id="about-version">PlayGloss Version 0.2.9</p>
+<p class="note" id="about-version">PlayGloss Version 0.3.0</p>
 <p class="note">Copyright ©︎ 2026 PlayGloss Contributors</p>
 </section>
 </main>
@@ -290,6 +297,8 @@
 <script src="js/profile.js"></script>
 <script src="js/config.js"></script>
 <script src="js/transfer.js"></script>
+<script src="js/online/link.js"></script>
+<script src="js/online/rtc.js"></script>
 <script src="js/settings.js"></script>
 </body>
 </html>

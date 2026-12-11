@@ -1,18 +1,4 @@
-// Levels, special slices and the weighted odds.
-// The wheel is DRAWN with equal slices, but the result is picked by weight.
-//
-// Weights (total 1467.51):
-//   levels  : 500 / 300 / 200 / 150 / 100 / 75 / 50 / 25
-//   specials: 2x 15, 3x 10, Shield 37.5, Free 5, Easter egg 0.01
-// Fixed order 2x > 3x > Free is intentional.
-//
-// Extreme mode (0.1.4) FLIPS the eight level weights: the hardest level gets the weight of the easiest one and so on
-// (Impossible 500, Insanely Hard 300, ... Very Easy 25). Points, seconds and the specials (2x, 3x, Shield, Free 5,
-// Easter egg) do not change, so the total and the Easter egg odds stay exactly the same.
-//
-// 0.1.5: Custom mode supports custom level colors via levelColors map.
-// 0.1.6: Advanced Mode can set the chance of the 8 levels, 2x, 3x, Shield and Free 5 (percentages that add up to 100) and turn
-// the Easter egg off. An optional multiplier scales the egg's probability. Extreme mode still flips the eight level chances.
+// Wheel odds, drawing, and animation. MIT License (see LICENSE).
 var Wheel = (function () {
   // id, name, colour, text colour, points, seconds, weight
   var L = [
@@ -70,13 +56,17 @@ var Wheel = (function () {
     return typeof w === "number" && isFinite(w) && w > 0 ? w : 0;
   }
   function pick(extreme, adv, power) {
-    var slices = active(power);
-    var sum = slices.reduce(function (t, s) { return t + weight(s, extreme, adv, power); }, 0);
-    if (!(sum > 0)) return slices[0];
-    var r = Math.random() * sum;
-    for (var i = 0; i < slices.length; i++) { r -= weight(slices[i], extreme, adv, power); if (r < 0) return slices[i]; }
-    for (var j = slices.length - 1; j >= 0; j--) if (weight(slices[j], extreme, adv, power) > 0) return slices[j]; // rounding at the very end
-    return slices[0];
+    var choices = active(power);
+    var weights = choices.map(function (slice) { return weight(slice, extreme, adv, power); });
+    var sum = weights.reduce(function (total, value) { return total + value; }, 0);
+    if (!(sum > 0)) return choices[0];
+    var draw = Math.random() * sum, last = choices[0];
+    for (var i = 0; i < choices.length; i++) {
+      if (weights[i] > 0) last = choices[i];
+      draw -= weights[i];
+      if (draw < 0) return choices[i];
+    }
+    return last;
   }
   function percent(s, extreme, adv, power) {
     var sum = active(power).reduce(function (t, x) { return t + weight(x, extreme, adv, power); }, 0);
@@ -107,6 +97,66 @@ var Wheel = (function () {
     return lum > .179 ? "#000" : "#fff";
   }
 
+  var graphics = new WeakMap();
+  var standardMs = 4000, quizMs = 2000;
+
+  function draw(element, slices, shortLabels) {
+    var state = graphics.get(element) || { angle: 0 };
+    var key = JSON.stringify(slices.map(function (slice) { return [slice.id, slice.color, slice.ink, slice.label]; }));
+    if (key === state.key) return;
+    state.key = key;
+    graphics.set(element, state);
+
+    var step = 360 / slices.length, radius = 96;
+    function point(angle, r) {
+      var t = (angle - 90) * Math.PI / 180;
+      return (100 + r * Math.cos(t)).toFixed(2) + " " + (100 + r * Math.sin(t)).toFixed(2);
+    }
+    var shapes = slices.map(function (slice, index) {
+      var angle = (index + 0.5) * step, label = shortLabels ? shortLabels[index] : slice.label;
+      var pivot = point(angle, 58), rotation = shortLabels ? 0 : angle > 180 ? angle + 90 : angle - 90;
+      return '<path d="M100 100L' + point(index * step, radius) + "A96 96 0 0 1 " +
+        point((index + 1) * step, radius) + 'Z" fill="' + slice.color + '" stroke="var(--fg)" stroke-width=".6"/>' +
+        '<text transform="translate(' + pivot + ") rotate(" + rotation + ')" text-anchor="middle" ' +
+        'dy=".35em" font-size="' + (shortLabels ? 11 : 6.5) + '" fill="' + slice.ink + '">' + label + "</text>";
+    });
+    element.innerHTML = '<svg viewBox="0 0 200 200" aria-hidden="true">' + shapes.join("") + "</svg>";
+  }
+
+  function spin(element, index, count, quiz) {
+    var state = graphics.get(element) || { angle: 0 };
+    graphics.set(element, state);
+    if (!Number.isInteger(index) || index < 0 || index >= count) return 0;
+    var reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var duration = reduced ? 0 : quiz ? quizMs : standardMs;
+    var curve = quiz ? [0.12, 0.55, 0.13, 1] : [0.15, 0.7, 0.1, 1];
+    var from = state.angle, target = (360 - (index + 0.5) * 360 / count) % 360;
+    var end = from + (quiz ? 1080 : 1800) + (target - from + 360) % 360;
+    var rotate = function (angle) { return "rotate(" + angle + "deg)"; };
+    if (state.animation) state.animation.cancel();
+    clearTimeout(state.timer);
+    element.style.transition = "none";
+    element.style.transform = rotate(target);
+    state.angle = target;
+    if (!duration) return 0;
+    var easing = "cubic-bezier(" + curve.join(",") + ")";
+    if (typeof element.animate === "function") {
+      state.animation = element.animate([{ transform: rotate(from) }, { transform: rotate(end) }], { duration: duration, easing: easing });
+      state.animation.onfinish = function () { state.animation = null; };
+    } else {
+      element.style.transform = rotate(from);
+      element.getBoundingClientRect();
+      element.style.transition = "transform " + duration + "ms " + easing;
+      element.style.transform = rotate(end);
+      state.timer = setTimeout(function () {
+        element.style.transition = "none";
+        element.style.transform = rotate(target);
+      }, duration);
+    }
+    PGAudio.spin(from, end, count, duration / 1000, curve);
+    return duration;
+  }
+
   return { slices: slices, total: total, pick: pick, percent: percent, weight: weight, getSlices: getSlices,
-    active: active, eggChance: eggChance, eggOdds: eggOdds, EGG_WEIGHT: 100 * eggChance(null) / (1 - eggChance(null)) };
+    active: active, draw: draw, spin: spin, quizMs: quizMs, eggChance: eggChance, eggOdds: eggOdds, EGG_WEIGHT: 100 * eggChance(null) / (1 - eggChance(null)) };
 })();

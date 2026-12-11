@@ -144,5 +144,15 @@ var RoomControls = (function () {
     return panel;
   }
 
-  return { checkbox: checkbox, penalty: penalty, password: password, askPassword: askPassword, invite: invite };
+  function browserFallback(status) {
+    status.textContent = "This runtime cannot connect to WebRTC rooms. ";
+    if (window.__TAURI__) {
+      var link = document.createElement("a");
+      link.href = PGInternet.publicPage();
+      link.textContent = "Open this invite in your browser";
+      status.append(link);
+    } else status.append("Use a browser with WebRTC support.");
+  }
+
+  return { checkbox: checkbox, penalty: penalty, password: password, askPassword: askPassword, invite: invite, browserFallback: browserFallback };
 })();

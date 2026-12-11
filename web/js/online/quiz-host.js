@@ -1,35 +1,19 @@
-// Desktop spectator host page and native relay lifecycle. MIT License (see LICENSE).
+// Spectator host page and room lifecycle. MIT License (see LICENSE).
 (function () {
   "use strict";
 
   var get = function (id) { return document.getElementById(id); };
   var el = QuizView.el, button = QuizView.button, status = get("quiz-status"), body = get("quiz-body");
   var back = get("quiz-back"), confirm = get("quiz-confirm"), title = get("quiz-title");
-  var room, listener, refreshTimer, clockStop, relay, opening = false, stopping = false;
-  var queues = new Map(), closing = new Set(), qrModule, joinUrl;
-  var wheel, wheelBox, rotation = 0;
+  var room, refreshTimer, clockStop, relay, stopping = false;
+  var qrModule;
+  var wheel, wheelBox;
   var lobby, lobbyList, lobbyButton, lobbyStatus, game, gameStatus, questionTarget, actions, artList;
   var lastPhase, lastRound, approvals, approvalKey, gameManage, paceFeed, frenzyStatus, frenzyTimer, lastFrenzy;
   var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function invoke(cmd, args) { return window.__TAURI__.core.invoke(cmd, args); }
-
-  function send(id, data) {
-    var next = (queues.get(id) || Promise.resolve())
-      .then(function () { return invoke("lan_send", { id: id, data: data }); })
-      .catch(function () {});
-    queues.set(id, next);
-    next.then(function () { if (queues.get(id) === next) queues.delete(id); });
-  }
-
-  function drop(id) {
-    if (closing.has(id)) return;
-    closing.add(id);
-    setTimeout(function () {
-      closing.delete(id);
-      if (!stopping) invoke("lan_close", { id: id }).catch(function () {});
-    }, 2500);
-  }
+  function send(id, data) { if (relay) relay.send(id, data); }
+  function drop(id) { if (relay) relay.drop(id); }
 
   function ask(text, action, run) {
     if (confirm.open) return;
@@ -153,30 +137,16 @@
     wheelBox = el("section", "quiz-wheelbox");
     var wheelPointer = el("div", "quiz-wheel-pointer");
     wheelPointer.setAttribute("aria-hidden", "true");
-    wheel = el("div", "quiz-wheel");
+    wheel = el("div", "quiz-wheel wheel-face");
     wheel.setAttribute("aria-hidden", "true");
-    var size = 360 / levels.length;
-    wheel.style.background = "conic-gradient(" + levels.map(function (lv, i) {
-      return lv.color + " " + i * size + "deg " + (i + 1) * size + "deg";
-    }).join(", ") + ")";
-    levels.forEach(function (lv, i) {
-      var label = el("span", "", ["VE", "E", "N", "H", "VH", "EH", "IH", "I", "?"][i]);
-      label.style.setProperty("--segment", ((i + 0.5) * size) + "deg");
-      label.style.color = lv.ink;
-      wheel.append(label);
-    });
+    Wheel.draw(wheel, levels, ["VE", "E", "N", "H", "VH", "EH", "IH", "I", "?"]);
     wheelBox.append(wheelPointer, wheel);
   }
 
   function paintWheel() {
     var count = room.o.levels.length + (room.eggSlice ? 1 : 0);
     var index = room.hitEgg ? count - 1 : room.o.levels.indexOf(room.level);
-    var target = (360 - (index + 0.5) * 360 / count) % 360;
-    var turn = (target - rotation % 360 + 360) % 360;
-    var from = rotation;
-    rotation += reduce ? turn : 1080 + turn;
-    wheel.style.transform = "rotate(" + rotation + "deg)";
-    PGAudio.spin(from, rotation, count, 2, reduce ? null : [0.12, 0.55, 0.13, 1]);
+    Wheel.spin(wheel, index, count, true);
   }
 
   function buildGame() {
@@ -318,12 +288,10 @@
     clearInterval(refreshTimer);
     clearTimeout(frenzyTimer);
     if (clockStop) clockStop();
-    if (listener) { listener(); listener = null; }
     if (room) room.stop();
     if (relay) {
-      await Promise.all(Array.from(queues.values()));
       await new Promise(function (resolve) { setTimeout(resolve, 300); });
-      await invoke("lan_stop").catch(function () {});
+      await relay.stop();
       relay = null;
     }
     location.href = back.href;
@@ -336,19 +304,20 @@
   };
   window.addEventListener("pagehide", function () {
     clearInterval(refreshTimer);
-    if (listener) { listener(); listener = null; }
     if (room) room.stop();
-    if ((relay || opening) && !stopping) invoke("lan_stop").catch(function () {});
+    if (relay && !stopping) relay.stop();
+    stopping = true;
   });
 
   async function start() {
-    var capacity = await PGQuiz.deviceCapacity();
     try {
       var launch = sessionStorage.getItem(PGQuiz.LAUNCH);
       sessionStorage.removeItem(PGQuiz.LAUNCH);
       var requested = JSON.parse(launch);
-      if (!capacity || !requested || !Object.hasOwn(QuizLoot.modes, requested.mode) || !PGQuiz.enabled()) {
-        status.textContent = "Open this room from the desktop app's Online → Host a game → Custom rules → Advanced setup.";
+      var server = requested && Link.signaling(requested.server);
+      var capacity = await PGQuiz.deviceCapacity(!!server);
+      if (!capacity || !requested || !Object.hasOwn(QuizLoot.modes, requested.mode) || !PGQuiz.enabled(!!server)) {
+        status.textContent = "Open this room from Online → Host a game → Custom rules → Advanced setup.";
         return;
       }
       var settings = PGQuiz.load(capacity, requested.mode), rules = settings.rules;
@@ -358,45 +327,52 @@
       var Room = settings.mode === "kahoot" ? QuizRoom : QuizPaced;
       var password = typeof requested.password === "string" ? requested.password.slice(0, 64) : "";
       title.textContent = QuizLoot.modes[settings.mode];
-      if (settings.mode !== "kahoot") back.href = "play.html?setup=" + settings.mode;
+      back.href = "play.html?setup=" + (settings.mode === "kahoot" ? "quiz" : settings.mode) + (server ? "&connection=internet" : "");
       room = new Room({ password: password, settings: settings, rules: rules, power: settings.power || PGPower.clean(), profiles: PGProfile, levels: levels, words: Words, eggRules: PGAdvanced.forEgg(),
         seconds: function (level) { return Game.seconds({ custom: { time: rules.time } }, level); },
-        spinMs: reduce ? 350 : 2100, change: render, send: send, drop: drop });
+        spinMs: reduce ? 350 : Wheel.quizMs + 100, change: render, send: send, drop: drop });
       var qr = import("./lean-qr.js").then(function (module) { qrModule = module; }).catch(function () {});
-      listener = await window.__TAURI__.event.listen("lan-msg", function (event) {
-        var payload = event.payload;
-        if (typeof payload === "string") { try { payload = JSON.parse(payload); } catch (err) { return; } }
-        if (payload && !closing.has(payload.id)) room.receive(payload.id, payload.data);
+      relay = await PGHostTransport.start({
+        key: room.key, page: "quiz-join.html", server: server, maxPlayers: settings.maxPlayers,
+        limit: settings.maxPlayers * 2 + 8,
+        receive: function (id, text) { if (room && relay && !stopping) room.receive(id, text); },
+        onClosed: function (message) {
+          if (stopping) return;
+          clearInterval(refreshTimer);
+          clearTimeout(frenzyTimer);
+          if (clockStop) clockStop();
+          relay = null;
+          room.stop();
+          if (approvals) approvals.remove();
+          body.replaceChildren();
+          get("quiz-invite").hidden = true;
+          back.textContent = "Back to setup";
+          status.textContent = message;
+        }
       });
-      opening = true;
-      var info = await invoke("lan_start_quiz", { maxPlayers: settings.maxPlayers });
-      opening = false;
-      relay = typeof info === "string" ? JSON.parse(info) : info;
-      joinUrl = "http://" + relay.ips[0] + ":" + relay.port + "/quiz-join.html#" + Proto.b64e(room.key);
+      if (stopping) { await relay.stop(); return; }
       await qr;
+      if (stopping) return;
+      if (!relay.invite) throw new Error("No local network address is available.");
       var invite = get("quiz-invite");
-      invite.replaceChildren(RoomControls.invite(joinUrl, password, drawQR, function () { return room.locked; },
+      invite.replaceChildren(RoomControls.invite(relay.invite, password, drawQR, function () { return room.locked; },
         function () { room.setLocked(!room.locked); }));
       invite.hidden = false;
       approvals = el("section", "quiz-panel");
       approvals.hidden = true;
       body.before(approvals);
       refreshTimer = setInterval(function () {
-        invoke("lan_status").then(function (res) {
-          if (stopping) return;
-          var value = typeof res === "string" ? JSON.parse(res) : res;
-          if (value.running && value.port === relay.port) room.expire(value.peers);
+        Promise.resolve(relay.status()).then(function (peers) {
+          if (!stopping) room.expire(peers);
         }).catch(function () {});
       }, 5000);
       status.textContent = qrModule ? "" : "The QR code is unavailable. Share the invite link.";
       back.textContent = "Close room";
       render();
     } catch (err) {
-      opening = false;
       clearInterval(refreshTimer); refreshTimer = null;
       if (room) { room.stop(); room = null; }
-      if (listener) { listener(); listener = null; }
-      if (relay) { await invoke("lan_stop").catch(function () {}); relay = null; }
+      if (relay) { await relay.stop(); relay = null; }
       status.textContent = "Could not start the room. " + (err.message || String(err));
     }
   }

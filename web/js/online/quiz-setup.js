@@ -223,34 +223,15 @@ var PGQuizSetup = (function () {
   function editLoot(parent, settings, commit) {
     var mode = settings.mode, draft = lootDrafts.get(settings) || Object.assign({}, settings.loot);
     lootDrafts.set(settings, draft);
-    var total = el("p", "note"), fields = el("div", "quiz-loot-fields");
-    total.setAttribute("role", "status");
-    function paint() {
-      var sum = QuizLoot.total(draft, mode);
-      total.textContent = Number.isFinite(sum) ? (sum / 100).toFixed(2) + "% of 100.00%" : "Enter a percentage with up to two decimals for each item.";
-      if (sum !== 10000) return;
-      settings.loot = Object.assign({}, draft);
-      commit();
-    }
-    QuizLoot.tables[mode].forEach(function (item) {
-      var input = number(Number.isFinite(draft[item[0]]) ? draft[item[0]].toFixed(2) : "", 0, 100);
-      input.step = "0.01";
-      input.inputMode = "decimal";
-      var label = item[1] + (mode === "fish" && item[3] ? " (" + item[3] + " lb)" : "") + " (%)";
-      input.oninput = function () {
-        draft[item[0]] = input.validity.valid ? Number(input.value) : NaN;
-        paint();
-      };
-      fields.append(field(label, input));
+    PGProbabilities.draw(parent, {
+      prefix: mode + "-loot-", heading: mode === "gold" ? "Chest reward" : "Catch", draft: draft,
+      items: QuizLoot.tables[mode].map(function (item) {
+        var label = item[1] + (mode === "fish" && item[3] ? " (" + item[3] + " lb)" : "");
+        return [item[0], label];
+      }),
+      defaults: function () { return QuizLoot.defaults(mode); },
+      save: function (value) { settings.loot = value; commit(); }
     });
-    parent.append(total, fields, button("Restore default odds", function () {
-      settings.loot = QuizLoot.defaults(mode);
-      lootDrafts.delete(settings);
-      commit();
-      parent.replaceChildren();
-      editLoot(parent, settings, commit);
-    }));
-    paint();
   }
 
   function validate(settings, capacity) {

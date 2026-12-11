@@ -1,11 +1,6 @@
-// Reads a join link that a person pastes, types or scans. MIT License (see LICENSE).
-// A link looks like  http://192.168.1.23:49152/join.html#<43 secret characters>
-// Only addresses on a private network (home or office) are accepted, so a link can never point the game at
-// a server on the internet. Nothing here uses the network.
 var Link = (function () {
   "use strict";
 
-  // "192.168.1.23:49152": a private IPv4 address and a port of 1024 or higher.
   function hostOk(h) {
     var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{4,5})$/.exec(String(h || ""));
     if (!m) return false;
@@ -15,19 +10,54 @@ var Link = (function () {
     return o[0] === 10 || (o[0] === 172 && o[1] >= 16 && o[1] <= 31) || (o[0] === 192 && o[1] === 168) || (o[0] === 169 && o[1] === 254);
   }
 
-  // Returns { host, key, url } for a good link, or null. The "http://" at the start may be left out.
-  function parse(text) {
-    var m = /^(?:http:\/\/)?([0-9.]+:[0-9]+)\/(join\.html|quiz-join\.html)#([A-Za-z0-9_-]{43})$/i.exec(String(text || "").trim());
-    if (!m || !hostOk(m[1])) return null;
-    var page = m[2].toLowerCase();
-    var link = { host: m[1], key: m[3], url: "http://" + m[1] + "/" + page + "#" + m[3] };
-    if (page === "quiz-join.html") link.page = page;
-    return link;
+  function signaling(text) {
+    if (typeof text !== "string" || !text.trim() || text.length > 240) return "";
+    try {
+      var url = new URL(text.trim());
+      var local = url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      if (!(url.protocol === "https:" || local) || url.username || url.password || url.search || url.hash) return "";
+      return url.href.replace(/\/+$/, "");
+    } catch (err) { return ""; }
   }
 
-  // The same game, joined from inside the app (the app talks to the host for you).
-  function appUrl(l) { return (l.page === "quiz-join.html" ? l.page : "join.html") + "?h=" + encodeURIComponent(l.host) + "#" + l.key; }
+  function internet(params) {
+    var room = params.get("room"), server = signaling(params.get("server"));
+    return /^[a-f0-9]{32}$/.test(room || "") && server && !params.has("h") ? { room: room, server: server } : null;
+  }
 
-  return { hostOk: hostOk, parse: parse, appUrl: appUrl };
+  function parse(text) {
+    text = String(text || "").trim();
+    var m = /^(?:http:\/\/)?([0-9.]+:[0-9]+)\/(join\.html|quiz-join\.html)#([A-Za-z0-9_-]{43})$/i.exec(text);
+    if (m && hostOk(m[1])) {
+      var page = m[2].toLowerCase(), link = { host: m[1], key: m[3], url: "http://" + m[1] + "/" + page + "#" + m[3] };
+      if (page === "quiz-join.html") link.page = page;
+      return link;
+    }
+    try {
+      var url = new URL(text), room = internet(url.searchParams);
+      var page = url.pathname.split("/").pop(), hash = url.hash.slice(1);
+      var secure = url.protocol === "https:" || url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+      if (secure && !url.username && !url.password && room && ["join.html", "quiz-join.html"].includes(page) && /^[A-Za-z0-9_-]{43}$/.test(hash)) {
+        return Object.assign(room, { page: page, key: hash, url: url.href });
+      }
+    } catch (err) {}
+    return null;
+  }
+
+  function appUrl(link) {
+    var page = link.page || "join.html";
+    var query = new URLSearchParams(link.room ? { room: link.room, server: link.server } : { h: link.host });
+    return page + "?" + query + "#" + link.key;
+  }
+
+  function locationInfo(location, native) {
+    var params = new URLSearchParams(location.search);
+    if (params.has("room") || params.has("server")) return internet(params);
+    var host = params.get("h");
+    if (host !== null) return native && hostOk(host) ? { host: host } : null;
+    return location.protocol === "http:" && hostOk(location.host) ? { host: null } : null;
+  }
+
+  return { hostOk: hostOk, parse: parse, appUrl: appUrl, signaling: signaling, locationInfo: locationInfo };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Link;

@@ -73,6 +73,7 @@
 <div class="docs-header">
 <h1>Documentation</h1>
 <p id="docs-breadcrumb" class="docs-breadcrumb"></p>
+<p><a href="#online-play/signaling">Free internet hosting setup</a></p>
 </div>
 
 <article id="docs-article" class="docs-article">
@@ -130,7 +131,7 @@
 <tr><td><a href="#game-modes/1v1">1 vs 1</a></td><td>2</td><td>Two players, each with a card.</td></tr>
 <tr><td><a href="#game-modes/2v2">2 vs 2</a></td><td>4</td><td>Two teams of two.</td></tr>
 <tr><td><a href="#game-modes/custom">Custom</a></td><td>4</td><td>Your own rules, times and wheel colors.</td></tr>
-<tr><td><a href="#game-modes/online">Online</a></td><td>more</td><td>Play with others on the same network.</td></tr>
+<tr><td><a href="#game-modes/online">Online</a></td><td>more</td><td>Play with others on the internet or on a local network.</td></tr>
 </tbody>
 </table>
 </div>
@@ -204,8 +205,8 @@
 
 <section data-doc="game-modes/online" data-group="Game Modes" data-title="Online">
 <h2>Online</h2>
-<p>Play with other people on the same Wi-Fi or network. One person hosts from the PlayGloss app and picks Default, Extreme or Custom and Infinite in the <strong>Host a game</strong> tab. Everyone else joins with <strong>Join a game</strong>, and sees the same rules.</p>
-<p>In Traditional play the host can set the guests&apos; color scheme to Extreme. Guests can override it with <strong>E</strong> or switch to Light.</p>
+<p>Host an internet room in the app or browser with WebRTC. The app also hosts on the same network. Everyone joins with the same rules.</p>
+<p>Guests can choose light, dark or Extreme in every layout. Select <strong>E</strong> or press <kbd>E</kbd> to toggle the Extreme color.</p>
 <p>See <a href="#online-play/host">Online Play</a> for the steps.</p>
 </section>
 
@@ -291,13 +292,7 @@
 
 <section data-doc="settings/play-online" data-group="Settings" data-title="Play Online">
 <h2>Play Online</h2>
-<p>The <strong>Same network</strong> switch only unlocks hosting. It is off by default, and nothing listens on the network while it is off.</p>
-<ul>
-<li>Hosting needs the PlayGloss app for Windows, macOS, Linux or Android, so the switch stays off in the browser.</li>
-<li>Joining does not need this switch: use Online, then Join a game, on the Play page.</li>
-<li>Turning it on does not open anything by itself. A game can only be joined after you choose Online, then Host a game. Guest approval is required by default, and the room closes when you stop hosting or leave the page.</li>
-<li>Only use it on a network you trust, such as your home Wi-Fi, and not on public Wi-Fi. Windows and macOS may ask you to allow network access the first time you host.</li>
-</ul>
+<p><strong>Allow LAN hosting</strong> is off by default. Enable it in the native app to host a same-network room. For internet rooms, enable <strong>Advanced Mode</strong> and save your own signaling URL. Guests can use the invite with both settings off. <a href="#online-play/signaling">Free signaling setup guide</a></p>
 </section>
 
 <section data-doc="settings/about" data-group="Settings" data-title="About">
@@ -309,10 +304,10 @@
 <section data-doc="online-play/host" data-group="Online Play" data-title="How to Host">
 <h2>How to Host</h2>
 <ol>
-<li>In the PlayGloss app, turn on <a href="#settings/play-online">Settings &rarr; Play Online</a>.</li>
-<li>On the Play page choose <strong>Online</strong>, then <strong>Host a game</strong>.</li>
+<li>For a same-network room, turn on <strong>Allow LAN hosting</strong> in the native app. For an internet room, turn on <strong>Advanced Mode</strong> and <a href="#online-play/signaling">set up signaling</a>.</li>
+<li>On the Play page choose <strong>Online</strong>, then <strong>Host a game</strong>. In the native app select the connection type.</li>
 <li>Choose the rules: Default, Extreme or Custom, and Infinite on or off. Optionally set the guests&apos; Color to Extreme.</li>
-<li>Show the QR code or share the link with the people on your network.</li>
+<li>Share the QR code or invite link.</li>
 <li>Approve each person who asks to join, then start the game.</li>
 </ol>
 <p>The QR code and invite link stay at the top of the host screen. Set a room password before hosting if you want guests to enter one after their name. Use <strong>Show password</strong> or the copy icon to share it.</p>
@@ -320,10 +315,26 @@
 <p>Stop hosting or close the host page to disconnect everyone.</p>
 </section>
 
+<section id="online-play/signaling" data-doc="online-play/signaling" data-group="Online Play" data-title="Free Internet Hosting Setup">
+<h2>Free Internet Hosting Setup</h2>
+<p>Cloudflare Workers Free gives your signaling service a reusable HTTPS address. You need a free Cloudflare account, Node.js 24 with npm, and the PlayGloss source. <a href="https://www.cloudflare.com/plans/developer-platform/">Cloudflare Workers Free</a></p>
+<ol>
+<li>On the <a href="https://github.com/AlexMCxofficial/playgloss">PlayGloss GitHub repository</a>, choose <strong>Code → Download ZIP</strong> and extract it, or use the checkout you already have. Open a terminal in the folder containing <code>online/wrangler.jsonc</code>.</li>
+<li>Install <a href="https://nodejs.org/en/download">Node.js 24</a> if needed, and create a <a href="https://dash.cloudflare.com/sign-up">free Cloudflare account</a>. Run:
+<pre><code>npx --yes wrangler@4 login
+npx --yes wrangler@4 deploy --config online/wrangler.jsonc</code></pre>
+Approve the browser sign-in. If asked to choose a <code>workers.dev</code> subdomain, choose one and rerun the deploy command.</li>
+<li>Copy the complete HTTPS URL from the terminal, such as <code>https://playgloss-signaling.your-name.workers.dev</code>. Open it in a browser. A working service displays <code>{"service":"PlayGloss signaling","status":"ok"}</code>.</li>
+<li>In PlayGloss, open <strong>Settings → Advanced Mode</strong> and turn it on. Under <strong>Internet hosting</strong>, paste the URL into <strong>Internet signaling service</strong> and click <strong>Save</strong>.</li>
+<li>Open <strong>Play → Online → Host a game</strong>. Choose <strong>Internet</strong> in the native app. Copy the room invite or share its QR code. Guests can open the invite directly.</li>
+</ol>
+<p><a href="https://github.com/AlexMCxofficial/playgloss/blob/main/online/README.md">Local Node hosting and TURN configuration</a></p>
+</section>
+
 <section data-doc="online-play/spectator" data-group="Online Play" data-title="Kahoot-like Hosting">
 <h2>Kahoot-like Hosting</h2>
-<p>On Windows, macOS or Linux, turn on <strong>Advanced Mode</strong> and <strong>Play Online</strong> in Settings. Open <strong>Play → Online → Host a game</strong>, turn on <strong>Custom rules</strong>, then select <strong>Advanced → Layout → Kahoot-like</strong>. Traditional is the default. Website and Android players can join from the invite link or QR code.</p>
-<p>The host approves or removes players in the waiting lobby. With Approve Guests off, anyone on the same network with the invite link can join while a place is available. Start with at least two connected players. Everyone answers on their own devices.</p>
+<p>Turn on <strong>Advanced Mode</strong> and <a href="#online-play/host">set up hosting</a>. Open <strong>Play → Online → Host a game</strong>, turn on <strong>Custom rules</strong>, then select <strong>Advanced → Layout → Kahoot-like</strong>. Traditional is the default. Website and Android players can join from the invite link or QR code.</p>
+<p>The host approves or removes players in the waiting lobby. With Approve Guests off, anyone who can open the invite can join while a place is available. Start with at least two connected players. Everyone answers on their own devices.</p>
 <p>While waiting for the host, guests can open <strong>Play Gloss Flight</strong>. Tap or press Space to fly through green pipes. By default, the character is a yellow circle and the sky is solid light blue. A custom profile picture replaces the character, and a custom banner replaces the sky. Clear 100 gates for <strong>You Win</strong>. A failed run shows <strong>Game Over</strong> with bronze at 10–19, silver at 20–29 or gold at 30–99. The run and its medal stay on the guest's device and disappear when the quiz starts.</p>
 <ul>
 <li>With <strong>Difficulty Tiers</strong> on, spin once per question. Each player gets a different question at the same tier, with the same points and time limit.</li>
@@ -338,31 +349,31 @@
 
 <section data-doc="online-play/blooket-like" data-group="Online Play" data-title="Gold Hunt and Fish Catching">
 <h2>Gold Hunt and Fish Catching</h2>
-<p>On Windows, Linux or macOS, enable <strong>Advanced Mode</strong> and <strong>Play Online</strong>. Choose <strong>Online → Host a game → Custom rules → Advanced → Layout → Blooket-like</strong>, then choose your game. Start with at least one guest. Guests can play Gloss Flight in the waiting lobby.</p>
+<p>Enable <strong>Advanced Mode</strong> and <a href="#online-play/host">set up hosting</a>. Choose <strong>Online → Host a game → Custom rules → Advanced → Layout → Blooket-like</strong>, then choose your game. Start with at least one guest. Guests can play Gloss Flight in the waiting lobby.</p>
 <ul>
 <li>In <strong>Gold Hunt</strong>, answer correctly and choose one of three chests. The next screen reveals every reward and marks your pick. Resolve any take or swap, then click or tap <strong>Continue</strong>. Chests can award or multiply gold, let you take or swap gold with another player, or take gold for the dragon. Dragon’s Treasure pays out the accumulated gold lost to the dragon.</li>
 <li>In <strong>Fish Catching</strong>, cast into the water and reel in when you see <strong>Hooked!</strong>. Answer correctly to see what you landed. Better lures increase the chance of a heavier catch. Fishing Frenzy doubles catch weight for 12 seconds. The host can turn on jellyfish distractions.</li>
 <li>Tap a multiple-choice tile to submit it. Green marks correct answers and red marks incorrect selections. After a wrong answer, wait three seconds before choosing <strong>Continue</strong>. Power-ups are disabled in both games.</li>
-<li>Set each game’s duration and loot odds independently. Enter percentages with up to two decimals that total 100%. The host sees live standings. Quiz points from answers break ties, and the podium is optional.</li>
+<li>Set each game’s duration and loot odds independently. Chest Loot and Fishing Loot use the Traditional probability editor. Enter percentages with up to two decimals that total 100%. The host sees live standings. Quiz points from answers break ties, and the podium is optional.</li>
 </ul>
 <p>In any mode, enable <strong>Penalize wrong answers</strong> in setup and choose a deduction from 1 to 50. It starts off, and the default deduction is 2 when enabled. The deduction applies to submitted wrong answers.</p>
 </section>
 
 <section data-doc="online-play/join" data-group="Online Play" data-title="How to Join">
 <h2>How to Join</h2>
-<p>Joining works in the app and on the website, on the same network as the host, and needs no switch.</p>
+<p>Join in the app or on the website. Internet invites work across networks. LAN invites require the host’s network.</p>
 <ol>
 <li>On the Play page choose <strong>Online</strong>, then <strong>Join a game</strong>.</li>
 <li>Paste the link, or scan the host&apos;s QR code. You can also scan it with any camera app, or open the link in any browser.</li>
 <li>Before joining, use <strong>B</strong>, <strong>I</strong>, and <strong>U</strong> next to your name to format it. In Traditional games, open <strong>Player color</strong> to choose a custom color for your player.</li>
 <li>If the host requires approval, wait for them to let you in.</li>
 </ol>
-<p>PlayGloss only connects to a private network address (such as 192.168.x.x or 10.x.x.x). A link to anything else is refused. The in-app QR scanner needs a system or browser with a built-in QR reader, for example Chrome on Android.</p>
+<p>On devices without WebRTC in the app’s web view, open the internet invite in your regular browser. In-app QR scanning requires a built-in QR reader.</p>
 </section>
 
 <section data-doc="online-play/connection" data-group="Online Play" data-title="Connection Types">
 <h2>Connection Types</h2>
-<p>The lobby&apos;s <strong>Connection</strong> section helps guests get onto the same network as the host:</p>
+<p>In Traditional LAN rooms, use the lobby’s <strong>Connection</strong> section to help guests connect to your network.</p>
 <ul>
 <li><strong>Open Wi-Fi:</strong> no password, guests just connect.</li>
 <li><strong>Password Wi-Fi:</strong> you can show the Wi-Fi name and password, with an optional Wi-Fi QR code.</li>
@@ -374,8 +385,8 @@
 <section data-doc="online-play/safety" data-group="Online Play" data-title="Privacy and Safety">
 <h2>Privacy and Safety</h2>
 <ul>
-<li>Online play only works on a local network (Wi-Fi or LAN). Nothing goes over the internet.</li>
-<li>Game messages are encrypted with the secret in the link. The host&apos;s server and the join client only pass them along and never read them.</li>
+<li>Internet rooms exchange encrypted setup messages through a signaling service and send gameplay over encrypted WebRTC channels. A TURN relay may carry the encrypted traffic. A direct connection can expose IP addresses to peers.</li>
+<li>Same-network rooms keep game traffic on the local network. The invite key stays in the URL fragment in both connection types.</li>
 <li>The camera is used only after you press the scan button and only while the preview is open. Nothing is saved or sent.</li>
 <li><strong>Paste link</strong> reads your clipboard only when you press it, once, and keeps nothing.</li>
 <li>The host shares the game rules with guests and applies any Custom Name Filters when checking names.</li>
@@ -395,7 +406,7 @@
 <tr><td>Windows 10 and 11</td><td>64-bit</td><td>.exe installer</td><td>Tested</td></tr>
 <tr><td>Windows 10</td><td>32-bit</td><td>.exe installer</td><td>Built, not tested on a real 32-bit PC</td></tr>
 <tr><td>macOS</td><td>Intel and Apple Silicon</td><td>.dmg</td><td>Built, not tested on a real Mac, unsigned</td></tr>
-<tr><td>Linux (Debian 12+, Ubuntu 22.04+)</td><td>64-bit</td><td>.deb or .AppImage</td><td>Tested on Debian</td></tr>
+<tr><td>Linux</td><td>64-bit</td><td>.deb, .rpm, .AppImage, browser launcher</td><td>Tested</td></tr>
 <tr><td>Android 7.0+</td><td>64-bit and 32-bit ARM</td><td>.apk</td><td>Tested</td></tr>
 <tr><td>iPhone and iPad</td><td>any</td><td>web app</td><td>Works from the website</td></tr>
 </tbody>
@@ -416,21 +427,24 @@
 
 <section data-doc="download/macos" data-group="Download and Install" data-title="macOS">
 <h2>macOS</h2>
-<ol>
-<li>Download the <code>.dmg</code>, open it and drag PlayGloss to Applications.</li>
-<li>The app is not signed. The first time, Control-click (or right-click) PlayGloss and choose <strong>Open</strong>, then <strong>Open</strong> again.</li>
-<li>If macOS still blocks it, open <strong>System Settings &rarr; Privacy &amp; Security</strong> and choose <strong>Open Anyway</strong>.</li>
-</ol>
-<p>This build has not been tested on a real Mac yet. Please report any problem.</p>
+<p>Mount the DMG and drag PlayGloss to Applications. Run <code>open /Applications/PlayGloss.app</code> from Terminal or open it in Finder.</p>
+<p>For an unidentified developer warning, choose <strong>Open Anyway</strong> in <strong>System Settings → Privacy &amp; Security</strong>. If a fresh download from the official release still says <strong>“PlayGloss is damaged”</strong>, verify the app before clearing its quarantine. If verification fails, re-download it or report the bundle. <a href="https://support.apple.com/en-us/102445">Apple’s Gatekeeper guide</a></p>
+<pre><code>codesign --verify --deep --strict /Applications/PlayGloss.app &amp;&amp;
+  xattr -dr com.apple.quarantine /Applications/PlayGloss.app &amp;&amp;
+  open /Applications/PlayGloss.app</code></pre>
 </section>
 
 <section data-doc="download/linux" data-group="Download and Install" data-title="Linux">
 <h2>Linux</h2>
+<p>Use the matching installer from your downloads folder. The native packages are for 64-bit Intel and AMD systems.</p>
 <ul>
-<li><strong>.deb</strong> (Debian 12+, Ubuntu 22.04+): open it with your software installer, or run <code>sudo apt install ./PlayGloss*.deb</code>.</li>
-<li><strong>.AppImage:</strong> make it executable (<code>chmod +x PlayGloss*.AppImage</code>) and run it. Some systems need FUSE (<code>libfuse2</code>) for AppImages.</li>
+<li><strong>Debian or Ubuntu (.deb).</strong> <code>sudo apt install ./PlayGloss_0.3.0_amd64.deb</code></li>
+<li><strong>RPM with WebKitGTK 4.1.</strong> <code>sudo dnf install ./PlayGloss_0.3.0_amd64.rpm</code></li>
+<li><strong>AppImage.</strong> Run the commands below. If FUSE is unavailable, add <code>--appimage-extract-and-run</code> when launching.</li>
 </ul>
-<p>Only 64-bit Intel and AMD systems are supported.</p>
+<pre><code>chmod +x ./PlayGloss_0.3.0_amd64.AppImage
+./PlayGloss_0.3.0_amd64.AppImage</code></pre>
+<p>To reuse your default browser, extract <code>PlayGloss_0.3.0_linux_browser.tar.gz</code> and run <code>sh linux/install.sh</code> from the extracted directory. Choose <strong>PlayGloss (Browser)</strong> in your app menu.</p>
 </section>
 
 <section data-doc="download/android" data-group="Download and Install" data-title="Android">
@@ -441,7 +455,7 @@
 <li>Tap <strong>Install</strong>, then open PlayGloss.</li>
 </ol>
 <p>You can turn the &ldquo;unknown sources&rdquo; permission off again afterwards.</p>
-<p>Android can host Traditional rooms. Keep the app open as host and ask guests to join the same Wi-Fi or the host phone's hotspot. Some managed Wi-Fi networks block direct connections between devices.</p>
+<p>Android can host Traditional LAN rooms from the native app. You can also host internet rooms with a WebRTC-capable web view or browser. Keep the host app or tab open.</p>
 </section>
 
 <section data-doc="download/ios" data-group="Download and Install" data-title="iPhone and iPad">
@@ -452,20 +466,20 @@
 <li>Tap the <strong>Share</strong> button.</li>
 <li>Choose <strong>Add to Home Screen</strong>.</li>
 </ol>
-<p>The game is kept on the device after the first visit, so it works offline. iPhones and iPads can join online games, but only the apps for Windows, macOS, Linux and Android can host one.</p>
+<p>The game is kept on the device after the first visit, so it works offline. Safari can host and join internet rooms with a configured signaling service.</p>
 </section>
 
 <!-- ================= Privacy & Legal ================= -->
 <section data-doc="privacy-legal/privacy" data-group="Privacy and Legal" data-title="Privacy Policy">
 <h2>Privacy Policy</h2>
-<p><strong>PlayGloss collects nothing.</strong></p>
+<p>PlayGloss has no accounts, advertising or analytics.</p>
 <ul>
 <li>No analytics, cookies, ads, trackers, or accounts. Offline games make no network requests.</li>
-<li>Local player artwork and full-size online artwork stay on your device. Online rooms receive smaller, silent previews over the local network and keep them in session memory.</li>
+<li>Local player artwork and full-size online artwork stay on your device. Online rooms receive encrypted, silent previews and keep them in session memory.</li>
 <li>Gloss Flight runs, scores and medals stay in the guest's page while the spectator lobby is open.</li>
 <li>Wallpapers, configuration files, local profiles and word lists are stored and read on your device. Third-party wallpaper sites open when you choose a link.</li>
 <li>Scores, power-ups and answers exist only while the page is open.</li>
-<li>Online play stays on your own local network, and the camera and clipboard are used only when you press the matching button.</li>
+<li>Internet rooms use a signaling service and may use a TURN relay. The camera and clipboard are used when you press the matching button.</li>
 </ul>
 <p>The full text is in <a href="https://github.com/AlexMCxofficial/playgloss/blob/main/PRIVACY.md">PRIVACY.md</a>.</p>
 </section>
@@ -479,7 +493,7 @@
 <h2>Credits</h2>
 <p>Word meanings come from Princeton WordNet. Lato, Fira Code and JetBrains Mono use the SIL Open Font License. Third-party material is listed with its license in <a href="https://github.com/AlexMCxofficial/playgloss/blob/main/CREDITS.md">CREDITS.md</a>.</p>
 <p>Mediabunny and omggif process media locally. Marketplace wallpaper links credit 4K Wallpapers, Wallpaper Cave, Unsplash, Wallpapers.com, and Official Minecraft Wallpapers. PlayGloss is unaffiliated with these sites.</p>
-<p>PlayGloss Contributors maintain the project and decide which features to build. Claude by Anthropic helped write the original code, and Codex by OpenAI helped implement versions 0.2.6 and 0.2.7. The app icon and Easter egg screen design are original PlayGloss work.</p>
+<p>PlayGloss Contributors maintain the project and decide which features to build. Claude by Anthropic helped write the original code, and Codex by OpenAI helped implement versions 0.2.6, 0.2.7 and 0.3.0. The app icon and Easter egg screen design are original PlayGloss work.</p>
 <p>The GitHub Privacy Statement and Terms of Service, linked in the footer, apply to the repository on GitHub.</p>
 <h3>MIT License</h3>
 <p>Copyright 2026 ©︎ PlayGloss Contributors</p>
@@ -500,7 +514,7 @@
 <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a></li>
 <li><a href="https://docs.github.com/en/site-policy/github-terms/github-terms-of-service">GitHub Terms of Service</a></li>
 </ul>
-<p>PlayGloss collects no data.</p>
+<p>PlayGloss uses no ads, accounts or analytics.</p>
 </footer>
 <script src="js/docs.js"></script>
 </body>

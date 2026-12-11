@@ -2,4 +2,4 @@ PlayGloss is a free English word game for two teams, Red and Blue, sharing one p
 
 Eight difficulty levels, from Very Easy to Impossible (Almost), use 1,400 English words from everyday to very rare. Harder words are worth more points. Power-ups can double or triple your points, protect you from a wrong answer, or hand you free points. The first team to reach 100 wins, and as in chess you can resign or offer a draw.
 
-PlayGloss works fully offline. It has no ads, no accounts and no analytics, and it collects nothing. Word meanings come from Princeton WordNet. PlayGloss Contributors release the source code under the MIT License. Find your version in Settings under About.
+PlayGloss supports offline play, LAN rooms and WebRTC internet rooms with a configured signaling service. It has no ads, accounts or analytics. Word meanings come from Princeton WordNet. PlayGloss Contributors release the source code under the MIT License. Find your version in Settings under About.
