@@ -1,0 +1,215 @@
+// 0.2.9 regressions for scoring, encrypted admission and self-paced play.
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+function load(file, name) {
+  return new Function(readFileSync(join(__dirname, "../web/js", file), "utf8") + "\nreturn " + name)();
+}
+global.PGPower = require("../web/js/core/power");
+global.nacl = require("../web/js/vendor/nacl-fast.min.js");
+global.Proto = require("../web/js/online/proto");
+global.Filter = load("core/filter.js", "Filter");
+global.Game = load("core/game.js", "Game");
+global.Wheel = load("core/wheel.js", "Wheel");
+global.PGAdvanced = require("../web/js/advanced");
+global.PGQuiz = require("../web/js/online/quiz");
+const Loot = require("../web/js/online/quiz-loot");
+const QuizRoom = require("../web/js/online/quiz-room");
+const QuizPaced = require("../web/js/online/quiz-paced");
+const Session = require("../web/js/online/session");
+const question = { prompt: "Pick the feline", format: "choice", points: 20, multiplier: 1, options: ["Cat", "Dog"], correct: [0] };
+const teams = [
+  { name: "Blue", color: "#336699", players: ["A", "B"] },
+  { name: "Red", color: "#993333", players: ["C", "D"] }
+];
+
+for (const mode of ["solo", "1v1", "2v2"]) {
+  const setup = mode === "solo" ? [{ ...teams[0], players: ["A"] }]
+    : mode === "1v1" ? teams.map(team => ({ ...team, players: team.players.slice(0, 1) })) : teams;
+  const game = Game.create({ mode, teams: setup, penalty: true });
+  assert.equal(Game.answer(game, { points: 8 }, false), -2);
+  assert.equal(Game.answer(game, { points: 8 }, false, false), 0);
+  assert.equal(Game.answer(game, { points: 8 }, true), 8);
+  assert.equal(Session.cleanSnap(game, Filter).players[0].score, 6);
+}
+assert.deepEqual(Game.penalty({ penalty: true, penaltyPoints: 51 }), { penalty: true, penaltyPoints: 2 });
+assert.equal(Game.penalty().penalty, false);
+
+const store = new Map();
+global.sessionStorage = { getItem: key => store.get(key), setItem: (key, value) => store.set(key, value) };
+for (const mode of ["gold", "fish"]) {
+  const settings = PGQuiz.defaults(24, mode);
+  settings.duration = mode === "gold" ? 150 : 180;
+  assert.equal(settings.lateJoin, true);
+  assert.equal(Loot.total(settings.loot, mode), 10000);
+  assert.equal(PGQuiz.readFile(PGQuiz.file("quiz-config", settings), "quiz-config", 24).duration, settings.duration);
+  const first = Loot.tables[mode][0][0];
+  assert.throws(() => PGQuiz.config({ ...settings, loot: { ...settings.loot, [first]: 0.001 } }, 24), /two decimals/);
+  PGQuiz.save(settings);
+}
+assert.equal(PGQuiz.load(24, "gold").duration, 150);
+assert.equal(PGQuiz.load(24, "fish").duration, 180);
+assert.equal(PGQuiz.load(24, "gold").loot.treasure, 0.01);
+assert.equal(PGQuiz.load(24, "fish").distractions, false);
+assert.equal(PGQuiz.load(24).mode, "kahoot");
+
+function roomHarness(mode, overrides = {}, password = "") {
+  const settings = { ...PGQuiz.defaults(24, mode), tiers: false, questions: [question], approve: false, ...overrides };
+  const Box = mode === "kahoot" ? QuizRoom : QuizPaced;
+  const messages = new Map();
+  let time = 1000;
+  const room = new Box({ settings, password, rules: {}, eggRules: { egg: false }, now: () => time, random: () => 0, change() {}, drop() {},
+    send(id, text) {
+      if (!messages.has(id)) messages.set(id, []);
+      messages.get(id).push(text);
+    }
+  });
+  function guest(name, token) {
+    const hello = Proto.guestHello(room.key, []);
+    room.receive(hello.id, hello.text);
+    const inbox = messages.get(hello.id);
+    const channel = Proto.guestAnswer(room.key, hello.pair, inbox.shift()).chan;
+    const client = {
+      id: hello.id,
+      join(password) { client.send({ t: "join", name, token, password }); },
+      send(message) { room.receive(hello.id, channel.send(message)); },
+      read() { return inbox.splice(0).map(text => channel.recv(text)); },
+      state() { return client.read().findLast(message => message.t === "state"); }
+    };
+    return client;
+  }
+  return { room, guest, advance(ms) { time += ms; } };
+}
+
+{
+  const { room, guest } = roomHarness("kahoot", { penalty: true, penaltyPoints: 50 }, "blue door");
+  const a = guest("Mia"), b = guest("Lee");
+  a.join(); assert.equal(a.read()[0].t, "password");
+  a.join("wrong"); assert.equal(a.read()[0].incorrect, true);
+  a.join("blue door");
+  const token = a.read()[0].token;
+  b.join("blue door"); b.read();
+  room.start();
+  room.next();
+  const late = guest("Pat"); late.join("blue door");
+  assert.equal(late.state().phase, "ready");
+  late.send({ t: "answer", round: 1, answer: [0] });
+  assert.equal(room.answers.size, 0);
+  room.setLocked(true);
+  const locked = guest("Kim"); locked.join("blue door");
+  assert.match(locked.read()[0].why, /locked/);
+  const resumed = guest("Mia", token); resumed.join();
+  assert.equal(resumed.read().at(-1).phase, "question");
+  resumed.send({ t: "answer", round: 1, answer: [1] });
+  b.send({ t: "answer", round: 1, answer: [0] });
+  assert.equal(room.phase, "reveal");
+  assert.equal(resumed.state().score, -50);
+  room.stop();
+}
+
+{
+  const h = roomHarness("gold", { penalty: true, penaltyPoints: 2, duration: 30 });
+  const a = h.guest("Ari"); a.join();
+  h.room.start();
+  const b = h.guest("Bo"); b.join();
+  assert.equal(b.state().stage, "question");
+  a.send({ t: "answer", round: 1, answer: [1] });
+  assert.equal(a.state().score, -2);
+  a.send({ t: "answer", round: 2, answer: [0] });
+  const chest = a.state();
+  assert.equal(chest.stage, "chest");
+  assert.equal(chest.chests, undefined);
+  const player = h.room.players.get(a.id), other = h.room.players.get(b.id);
+  const reward = id => Loot.tables.gold.find(item => item[0] === id);
+  function open(id) {
+    player.pace.stage = "chest";
+    player.pace.chests = [reward(id), reward("nothing"), reward("nothing")];
+    a.send({ t: "chest", round: player.pace.attempt, index: 0 });
+    return a.state();
+  }
+  assert.equal(open("gold50").score, 48);
+  assert.equal(open("double").score, 96);
+  assert.equal(open("triple").score, 288);
+  assert.equal(open("lose25").score, 216);
+  assert.equal(h.room.dragonsGold, 72);
+  assert.equal(open("treasure").score, 288);
+  assert.equal(h.room.dragonsGold, 0);
+  other.score = 100;
+  assert.equal(open("take25").stage, "target");
+  a.send({ t: "target", round: player.pace.attempt, id: a.id });
+  assert.equal(player.pace.stage, "target");
+  a.send({ t: "target", round: player.pace.attempt, id: b.id });
+  assert.equal(a.state().score, 313);
+  assert.equal(other.score, 75);
+  assert.equal(open("swap").stage, "target");
+  a.send({ t: "target", round: player.pace.attempt, id: b.id });
+  assert.equal(a.state().score, 75);
+  assert.equal(other.score, 313);
+  h.advance(30000);
+  a.send({ t: "answer", round: player.pace.attempt, answer: [0] });
+  assert.equal(a.state().phase, "podium");
+  h.room.stop();
+}
+
+{
+  const fishLoot = Object.fromEntries(Object.keys(Loot.defaults("fish")).map(id => [id, id === "frenzy" ? 100 : 0]));
+  const h = roomHarness("fish", { loot: fishLoot, lateJoin: false });
+  const a = h.guest("Ari"); a.join();
+  h.room.start();
+  const late = h.guest("Pat"); late.join();
+  assert.match(late.read()[0].why, /started/);
+  function catchOne(attempt) {
+    a.send({ t: "cast", round: attempt });
+    assert.equal(a.state().stage, "bite");
+    a.send({ t: "reel", round: attempt });
+    assert.equal(a.read().length, 0);
+    h.advance(1000);
+    a.send({ t: "reel", round: attempt });
+    assert.equal(a.state().stage, "question");
+    a.send({ t: "answer", round: attempt + 1, answer: [0] });
+    return a.state();
+  }
+  assert.equal(catchOne(0).score, 20);
+  assert.equal(catchOne(1).score, 60);
+  catchOne(2);
+  assert.equal(catchOne(3).lure, "Copper");
+  h.room.stop();
+}
+
+{
+  function traditional(lateJoin) {
+    const events = [], out = new Map(), key = Proto.newKey();
+    const room = new Session.Host({
+      Proto, Filter, K: key, password: "harbor", lateJoin,
+      send(id, text) { out.get(id).receive(text); }, drop() {}, onEvent(e) { events.push(e); },
+      rnd: () => nacl.randomBytes(12)
+    });
+    room.setSeats([{ name: "Host", open: false }, { name: "Guest", open: true }]);
+    room.setPhase("game");
+    function join(name, token) {
+      const messages = [];
+      const client = new Session.Guest({
+        Proto, K: key, onEvent(e) { messages.push(e); },
+        sendConnect(text, id) { out.set(id, client); room.receive(id, text); },
+        send(text) { room.receive(client.hello.id, text); }
+      });
+      client.join(name, token);
+      return { client, messages, id: client.hello.id };
+    }
+    return { room, events, join };
+  }
+  const h = traditional(true), guest = h.join("Kim");
+  assert.equal(guest.messages.at(-1).t, "password");
+  assert(!h.events.some(event => event.t === "request"));
+  guest.client.password("bad");
+  assert.equal(guest.messages.at(-1).incorrect, true);
+  guest.client.password("harbor");
+  assert.equal(h.events.at(-1).t, "request");
+  h.room.approve(guest.id, 1);
+  assert.equal(guest.client.seat, 1);
+  h.room.setLocked(true);
+  assert.match(h.join("Lee").messages.at(-1).why, /locked/);
+  assert.equal(h.join("Kim", guest.client.token).client.seat, 1);
+  assert.match(traditional(false).join("Lee").messages.at(-1).why, /started/);
+}
+console.log("ok  0.2.9 penalties, encrypted passwords, locks, late joins, loot, lures and deadlines");

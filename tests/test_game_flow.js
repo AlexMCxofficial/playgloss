@@ -89,7 +89,7 @@ function newRelay() {
 function sandbox(htmlFile, extra) {
   const page = makePage(read(htmlFile)), store = {};
   const ctx = Object.assign({
-    document: page.doc, console, btoa, atob, URLSearchParams, setTimeout: setT, clearTimeout: clearT, setInterval: (f, ms) => setT(f, ms, true), clearInterval: clearT,
+    document: page.doc, console, btoa, atob, URLSearchParams, AbortController, setTimeout: setT, clearTimeout: clearT, setInterval: (f, ms) => setT(f, ms, true), clearInterval: clearT,
     sessionStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
     matchMedia: () => ({ matches: true }), navigator: { mediaDevices: null }, crypto: require("crypto").webcrypto, __enc: (s) => Array.from(Buffer.from(s, "utf8")), __dec: (a) => Buffer.from(a).toString("utf8"),
     location: { hash: "", search: "", origin: "http://host" }, alert: (t) => { throw new Error("alert: " + t); }
@@ -127,7 +127,7 @@ function sandbox(htmlFile, extra) {
   let seed = 7;
   H.ctx.__rnd = () => { if (H.ctx.__rq && H.ctx.__rq.length) return H.ctx.__rq.shift(); seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   vm.runInContext("Math.random = __rnd;", H.ctx);
-  H.load(["js/view.js", "js/overlays.js", "js/online/proto.js", "js/online/session.js", "js/online/host.js", "js/online/link.js", "js/advanced.js", "js/online/quiz.js", "js/ui.js"]);
+  H.load(["js/view.js", "js/overlays.js", "js/online/proto.js", "js/online/session.js", "js/online/host.js", "js/online/link.js", "js/advanced.js", "js/online/quiz-loot.js", "js/online/quiz.js", "js/online/room-controls.js", "js/ui.js"]);
   const hp = H.page, $h = (id) => hp.byId[id];
   const pick = (id) => { H.ctx.Wheel.pick = (_extreme, _advanced, power) => H.ctx.Wheel.active(power).find((s) => s.id === id); };
   let G, gp; const $g = (id) => gp.byId[id];
@@ -152,7 +152,7 @@ function sandbox(htmlFile, extra) {
       localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
     });
     D.load(SHARED.concat(["js/words.js", "js/color.js", "js/view.js", "js/overlays.js",
-      "js/advanced.js", "js/online/quiz.js", "js/online/quiz-setup.js", "js/ui.js"]));
+      "js/advanced.js", "js/online/quiz-loot.js", "js/online/quiz.js", "js/online/quiz-setup.js", "js/online/room-controls.js", "js/ui.js"]));
     const page = D.page, setup = page.byId["setup-body"];
     page.byId.setup.querySelector = () => null;
     setup.querySelector = () => find(setup, (node) => node.classList.contains("advanced-help"));
@@ -244,6 +244,23 @@ function sandbox(htmlFile, extra) {
     assert.equal(slider(), undefined);
   });
 
+  await test("a new local Solo game carries its wrong-answer penalty into the game", async () => {
+    const D = sandbox("play.html", {});
+    D.load(SHARED.concat(["js/words.js", "js/color.js", "js/view.js", "js/overlays.js",
+      "js/advanced.js", "js/online/room-controls.js", "js/online/quiz-loot.js", "js/online/quiz.js", "js/ui.js"]));
+    const setup = D.page.byId["setup-body"];
+    click(D.page, btn(setup, "Solo"));
+    const row = find(setup, node => node.tagName === "label" && node.textContent.trim() === "Penalize wrong answers");
+    row.children[0].checked = true;
+    row.children[0].onchange();
+    click(D.page, D.page.byId.start);
+    const saved = JSON.parse(D.ctx.sessionStorage.getItem("playgloss-session-v3"));
+    assert.equal(saved.g.mode, "solo");
+    assert.equal(saved.g.penalty, true);
+    assert.equal(saved.g.penaltyPoints, 2);
+    assert.equal(D.page.byId.game.hidden, false);
+  });
+
   await test("Kahoot-like setup tabs save each option under its own setting", async () => {
     H.load(["js/online/quiz-setup.js"]);
     const setup = hp.mk("div");
@@ -288,7 +305,7 @@ function sandbox(htmlFile, extra) {
 
   await test("a local sudden-death surprise displays the odds and keeps the same turn", async () => {
     const D = sandbox("play.html", {});
-    D.load(SHARED.concat(["js/words.js", "js/color.js", "js/view.js", "js/overlays.js", "js/advanced.js", "js/online/quiz.js"]));
+    D.load(SHARED.concat(["js/words.js", "js/color.js", "js/view.js", "js/overlays.js", "js/advanced.js", "js/online/quiz-loot.js", "js/online/quiz.js"]));
     const g = D.ctx.Game.create({
       mode: "1v1", customOn: true, custom: { adv: { eggMultiplier: 2 } },
       teams: [{ name: "Red", color: "#e03131", players: ["Red"] }, { name: "Blue", color: "#2f80ed", players: ["Blue"] }]
@@ -297,7 +314,7 @@ function sandbox(htmlFile, extra) {
     g.turn = g.pos = 1;
     const key = "playgloss-session-v3", sd = { who: 1, vals: [5, null] };
     D.ctx.sessionStorage.setItem(key, JSON.stringify({ v: 3, g, sd }));
-    D.load(["js/ui.js"]);
+    D.load(["js/online/room-controls.js", "js/ui.js"]);
     const $d = (id) => D.page.byId[id];
     D.ctx.Wheel.pick = () => D.ctx.Wheel.slices.find((slice) => slice.id === "egg");
     assert.equal($d("egg").hidden, true);
@@ -324,7 +341,7 @@ function sandbox(htmlFile, extra) {
     assert.strictEqual($h("lobby").hidden, false, "lobby is shown");
     assert.strictEqual($h("mtabs").hidden, true, "phone game tabs stay hidden in the host lobby");
     click(hp, buttons($h("lobby-seats")).filter((b) => b.textContent === "Open for guest")[1]); await settle(); // seat 2 is for the iPad
-    const key = $h("host-link").textContent.split("#")[1]; assert(key, "the lobby shows the join link");
+    const key = find($h("host-invite"), node => node.attrs["aria-label"] === "Secure invite link").value.split("#")[1]; assert(key, "the lobby shows the join link");
     G = sandbox("join.html", {
       location: { hash: "#" + key, search: "", origin: "http://host" },
       fetch: (url, o) => {
@@ -333,7 +350,7 @@ function sandbox(htmlFile, extra) {
         return relay.poll(p[2], +p[3]).then((j) => ({ ok: true, status: 200, json: () => Promise.resolve(j) }));
       }
     });
-    G.load(SHARED.concat(["js/name-style.js", "js/color.js", "js/view.js", "js/online/proto.js", "js/online/session.js", "js/online/guest.js", "js/online/link.js", "js/join.js"]));
+    G.load(SHARED.concat(["js/name-style.js", "js/color.js", "js/view.js", "js/online/proto.js", "js/online/session.js", "js/online/guest.js", "js/online/link.js", "js/online/transport.js", "js/online/room-controls.js", "js/join.js"]));
     gp = G.page;
     $g("join-name").value = "iPad";
     for (const style of ["B", "I", "U"]) click(gp, btn($g("join-name-row"), style));
