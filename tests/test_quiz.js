@@ -40,6 +40,16 @@ assert.equal(Object.values(ruleSet.weights).reduce((sum, n) => sum + Math.round(
 const exported = PGQuiz.file("quiz-config", { ...custom, rules: ruleSet });
 assert.deepEqual(PGQuiz.readFile(exported, "quiz-config", 128).questions.map(q => q.format), ["choice", "tick", "pairs"]);
 assert.throws(() => PGQuiz.readFile(exported, "quiz-config", 1), /Max players/);
+const presets = load("market-presets.js", "PGMarketQuizPresets");
+assert.deepEqual(presets.map(preset => preset.config.data.mode), ["kahoot", "gold", "fish"]);
+for (const { config } of presets) {
+  const mode = config.data.mode;
+  assert.equal(PGQuiz.readConfig(config, mode, 128).maxPlayers, 128);
+  assert.equal(PGQuiz.readConfig(config, mode, 24, true).maxPlayers, 24);
+  for (const otherMode of ["kahoot", "gold", "fish"].filter(value => value !== mode)) {
+    assert.throws(() => PGQuiz.readConfig(config, otherMode, 128), /Choose a configuration for/);
+  }
+}
 const maxSet = Array.from({ length: 1000 }, () => pairs);
 assert.equal(PGQuiz.readFile(PGQuiz.file("quiz-questions", maxSet), "quiz-questions", 2).length, 1000);
 assert.throws(() => PGQuiz.readFile(PGQuiz.file("quiz-questions", []), "quiz-questions"), /Question count/);

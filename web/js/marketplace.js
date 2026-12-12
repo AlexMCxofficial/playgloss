@@ -41,26 +41,29 @@
         finally { busy = false; }
       });
     }
-    actions.append(action("Apply", function () { return apply(entry, false); }),
+    actions.append(action("Apply", function () { return apply(entry, false, scope); }),
       action("Add as a profile", async function () {
         await PGConfig.savePreset(scope, entry.name, entry.description, entry.config);
         if (scope === "settings") await refreshSettingsProfiles();
         status.textContent = "Saved " + entry.name + " as a profile.";
       }),
-      action("Apply and add this as a profile", function () { return apply(entry, true); }));
+      action("Apply and add this as a profile", function () { return apply(entry, true, scope); }));
     disclosure.append(actions);
     section.append(disclosure); document.getElementById(target).append(section);
   }
-  async function useCustom(entry, add) {
+  async function useGamePreset(entry, add, scope) {
     var previous = JSON.parse(sessionStorage.getItem("playgloss-session-v3") || "null");
     if (previous && previous.g && !previous.g.over &&
       !window.confirm("Apply this configuration and end the current game?")) return;
-    var id = add ? await PGConfig.savePreset("custom", entry.name, entry.description, entry.config) : null;
+    var id = add ? await PGConfig.savePreset(scope, entry.name, entry.description, entry.config) : null;
     sessionStorage.setItem("playgloss-market-custom", JSON.stringify({ config: entry.config, id: id }));
     location.href = "play.html?setup=market";
   }
   PGMarketPresets.forEach(function (entry) {
-    preset(entry, "custom", entry.config.advanced ? "market-advanced" : "market-standard", details(entry.config), useCustom);
+    preset(entry, "custom", entry.config.advanced ? "market-advanced" : "market-standard", details(entry.config), useGamePreset);
+  });
+  PGMarketQuizPresets.forEach(function (entry) {
+    preset(entry, PGConfig.quizScope(entry.config.data.mode), "market-quiz-presets", null, useGamePreset);
   });
   PGMarketSettings.forEach(function (entry) {
     preset(entry, "settings", "market-settings-presets", null, PGConfig.applySettingsPreset);

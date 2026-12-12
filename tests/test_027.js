@@ -9,7 +9,8 @@ const nativeConfig = require("../native/src-tauri/tauri.conf.json").app.windows[
 const storage = new Map([["startup-splash", "off"]]);
 const key = "playgloss-window-mode";
 
-function launch(userAgent = "Desktop", maximized = false) {
+const compactWorkArea = { scaleFactor: 1, workArea: { position: { x: 0, y: 32 }, size: { width: 900, height: 600 } } };
+function launch(userAgent = "Desktop", maximized = false, monitor = compactWorkArea) {
   let fullscreen = nativeConfig.fullscreen;
   let resized, repositioned;
   let redirected = "";
@@ -30,7 +31,7 @@ function launch(userAgent = "Desktop", maximized = false) {
       addEventListener() {},
       setTimeout() {},
       __TAURI__: { window: {
-        currentMonitor: async () => ({ scaleFactor: 1, workArea: { position: { x: 0, y: 32 }, size: { width: 900, height: 600 } } }),
+        currentMonitor: async () => monitor,
         PhysicalSize: function (width, height) { Object.assign(this, { width, height }); },
         PhysicalPosition: function (x, y) { Object.assign(this, { x, y }); },
         getCurrentWindow: () => ({
@@ -79,8 +80,21 @@ async function run() {
   assert.equal(first.fullscreen(), false);
   assert.equal(first.redirected(), "index.html");
   assert.equal(first.maximized(), false, "Windowed restores an unmaximized window");
-  assert.deepEqual(first.resized(), [880, 554], "the client and decorations fit inside the work area");
-  assert.deepEqual(first.repositioned(), [16, 32], "the window stays inside the monitor with a top panel");
+  assert.deepEqual(first.resized(), [864, 536], "the client and decorations fit inside the work area");
+  assert.deepEqual(first.repositioned(), [16, 48], "the window stays inside the monitor with a top panel");
+
+  const laptop = launch("Desktop", false, {
+    scaleFactor: 1, workArea: { position: { x: 0, y: 0 }, size: { width: 1366, height: laptopWorkAreaHeight } }
+  });
+  await settle();
+  assert.deepEqual(laptop.resized(), [1280, 660], "startup uses the laptop's available space");
+  assert.deepEqual(laptop.repositioned(), [41, 16], "the window is centered above the panel");
+
+  const display = { position: { x: 0, y: 0 }, size: { width: 1366, height: 768 } };
+  const linux = launch("Linux", false, { scaleFactor: 1, ...display, workArea: display });
+  await settle();
+  assert.deepEqual(linux.resized(), [1280, 640], "Linux leaves room when the panel inset is unavailable");
+  assert.deepEqual(linux.repositioned(), [41, 48]);
 
   storage.set(key, "fullscreen");
   const preferred = launch();
@@ -89,7 +103,7 @@ async function run() {
   assert.equal(preferred.redirected(), "index.html");
   await preferred.pressF11();
   assert.equal(preferred.fullscreen(), false);
-  assert.deepEqual(preferred.resized(), [880, 554]);
+  assert.deepEqual(preferred.resized(), [864, 536]);
   assert.equal(storage.get(key), "fullscreen", "F11 does not overwrite the startup preference");
   await preferred.pressF11({ repeat: true });
   assert.equal(preferred.fullscreen(), false);

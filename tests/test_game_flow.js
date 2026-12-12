@@ -247,9 +247,12 @@ function sandbox(htmlFile, extra) {
     press("Advanced");
     assert(slider());
     press("Kahoot-like"); press("General");
-    assert.equal(filters().value, "ไม่อนุญาต");
+    assert.equal(filters().value, "", "Kahoot-like has its own name filters");
+    filters().value = "quiz only";
+    filters().oninput();
     press("Advanced");
     assert(slider());
+    assert(!btn(setup, "Reset Custom Mode"), "Kahoot-like has no Traditional profile controls");
     D.ctx.PGAdvanced.set({ eggMultiplier: 25 });
     press("?"); click(page, cancel);
     assert.equal(D.ctx.PGAdvanced.hiddenRateEnabled(), true);
@@ -273,6 +276,7 @@ function sandbox(htmlFile, extra) {
     assert.equal(D.ctx.PGAdvanced.get().eggMultiplier, 25);
     press("Custom rules: On");
     assert.equal(slider(), undefined);
+    assert.equal(JSON.parse(storage.get("playgloss-custom-rules")).nameFilters[0], "ไม่อนุญาต");
   });
 
   await test("a new local Solo game carries its wrong-answer penalty into the game", async () => {
@@ -292,11 +296,12 @@ function sandbox(htmlFile, extra) {
     assert.equal(D.page.byId.game.hidden, false);
   });
 
-  await test("all spectator internet setups start at 30 seats and let the host choose 128", async () => {
+  await test("spectator setups support 128 players and keep probability editors in their own tabs", async () => {
     H.load(["js/online/quiz-setup.js"]);
     for (const mode of ["kahoot", "gold", "fish"]) {
       const setup = hp.mk("div");
       const settings = H.ctx.PGQuiz.defaults(128, mode);
+      settings.rules = { weights: H.ctx.PGQuiz.tierWeights() };
       H.ctx.PGQuizSetup.draw(setup, settings, 128, () => {}, true);
       const [tabs, panel] = setup.children;
       click(hp, btn(tabs, "Max Players"));
@@ -304,6 +309,14 @@ function sandbox(htmlFile, extra) {
       assert.equal(Number(input.value), 30);
       assert.equal(Number(input.max), 128);
       assert.match(panel.textContent, /Internet rooms support up to 128 players/);
+      assert(!find(panel, node => node.className === "advtable"));
+      click(hp, btn(tabs, "Difficulty Tiers"));
+      assert(find(panel, node => node.id === mode + "-tier-very-easy"));
+      if (mode !== "kahoot") {
+        click(hp, btn(tabs, mode === "gold" ? "Chest Loot" : "Fishing Loot"));
+        assert(find(panel, node => node.id === (mode === "gold" ? "gold-loot-nothing" : "fish-loot-sprat")));
+        assert(!find(panel, node => node.id === mode + "-tier-very-easy"));
+      }
     }
   });
 

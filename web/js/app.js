@@ -18,22 +18,34 @@ var PGWindow = (function () {
       try { return localStorage.getItem(key) === "fullscreen" ? "fullscreen" : "windowed"; }
       catch (err) { return "windowed"; }
     }
-    async function fitWindow() {
+    async function fitWindow(startup) {
       var monitor = await T.window.currentMonitor() || await T.window.primaryMonitor();
-      if (!monitor || !monitor.workArea || !monitor.workArea.size.width || !monitor.workArea.size.height) return;
-      var area = monitor.workArea;
+      if (!monitor) return;
+      var area = monitor.workArea && monitor.workArea.size.width && monitor.workArea.size.height ? monitor.workArea : monitor;
+      var scale = monitor.scaleFactor;
       var outer = await appWindow.outerSize(), inner = await appWindow.innerSize();
-      var margin = Math.round(16 * monitor.scaleFactor);
-      var frameWidth = Math.max(0, outer.width - inner.width), frameHeight = Math.max(0, outer.height - inner.height);
-      var width = Math.min(inner.width, area.size.width - frameWidth - margin);
-      var height = Math.min(inner.height, area.size.height - frameHeight - margin);
+      var margin = Math.round(16 * scale);
+      var frameWidth = Math.max(0, outer.width - inner.width);
+      // Some compositors omit the title bar from the reported outer size.
+      var frameHeight = Math.max(Math.round(32 * scale), outer.height - inner.height);
+      var verticalMargin = margin;
+      if (/Linux/i.test(navigator.userAgent) && monitor.size && area.size.height === monitor.size.height) {
+        // GTK can report the whole display when the compositor doesn't expose panel insets.
+        verticalMargin = Math.max(margin, Math.round(Math.min(48 * scale, area.size.height / 16)));
+      }
+      var maxWidth = area.size.width - frameWidth - 2 * margin;
+      var maxHeight = area.size.height - frameHeight - 2 * verticalMargin;
+      var width = Math.min(startup ? Math.round(1280 * scale) : inner.width, maxWidth);
+      var height = Math.min(startup ? Math.round(720 * scale) : inner.height, maxHeight);
       if (width < 1 || height < 1) return;
       if (width !== inner.width || height !== inner.height) {
         await appWindow.setSize(new T.window.PhysicalSize(width, height));
       }
       var pos = await appWindow.outerPosition();
-      var x = Math.max(area.position.x, Math.min(pos.x, area.position.x + area.size.width - width - frameWidth));
-      var y = Math.max(area.position.y, Math.min(pos.y, area.position.y + area.size.height - height - frameHeight));
+      var freeX = maxWidth - width, freeY = maxHeight - height;
+      var left = area.position.x + margin, top = area.position.y + verticalMargin;
+      var x = startup ? left + Math.round(freeX / 2) : Math.max(left, Math.min(pos.x, left + freeX));
+      var y = startup ? top + Math.round(freeY / 2) : Math.max(top, Math.min(pos.y, top + freeY));
       if (x !== pos.x || y !== pos.y) await appWindow.setPosition(new T.window.PhysicalPosition(x, y));
     }
     async function waitForWindow(check, wanted) {
@@ -44,7 +56,7 @@ var PGWindow = (function () {
       }
       throw new Error("The window manager did not apply the requested mode.");
     }
-    async function change(mode, remember) {
+    async function change(mode, remember, startup) {
       if (switching) return;
       switching = true;
       try {
@@ -55,11 +67,13 @@ var PGWindow = (function () {
           await waitForWindow(appWindow.isFullscreen, next);
         }
         if (!next) {
-          if (mode && await appWindow.isMaximized()) {
+          var maximized = await appWindow.isMaximized();
+          if (mode && maximized) {
             await appWindow.unmaximize();
             await waitForWindow(appWindow.isMaximized, false);
+            maximized = false;
           }
-          try { await fitWindow(); }
+          try { if (!maximized) await fitWindow(startup); }
           catch (err) { console.debug("Window placement is managed by the desktop.", err); }
         }
         if (remember) localStorage.setItem(key, mode);
@@ -97,7 +111,7 @@ var PGWindow = (function () {
       paint();
       row.hidden = false;
     });
-    return { startup: function () { return change(preference()); } };
+    return { startup: function () { return change(preference(), false, true); } };
   }
 })();
 

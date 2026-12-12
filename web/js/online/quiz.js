@@ -174,12 +174,23 @@ var PGQuiz = (function () {
 
   function readFile(text, kind, capacity) {
     var value = JSON.parse(text);
+    if (kind === "quiz-config") return readConfig(value, null, capacity);
     if (!value || value.app !== "PlayGloss" || value.kind !== kind || value.version !== 1) {
-      throw new Error("Choose a PlayGloss " + (kind === "quiz-config" ? "spectator configuration." : "question set."));
+      throw new Error("Choose a PlayGloss question set.");
     }
-    if (kind !== "quiz-config") return questions(value.data, 1);
-    var stored = config(value.data, capacity);
+    return questions(value.data, 1);
+  }
+
+  function readConfig(value, mode, capacity, fitCapacity) {
+    if (!value || value.app !== "PlayGloss" || value.kind !== "quiz-config" || value.version !== 1) {
+      throw new Error("Choose a PlayGloss spectator configuration.");
+    }
+    if (mode && value.data && (value.data.mode || "kahoot") !== mode) {
+      throw new Error("Choose a configuration for " + Loot.modes[mode] + ".");
+    }
+    var stored = config(value.data, fitCapacity ? MAX_PLAYERS : capacity);
     if (!stored.rules) throw new Error("The wheel settings are missing.");
+    if (fitCapacity) stored.maxPlayers = Math.min(stored.maxPlayers, capacity);
     return stored;
   }
 
@@ -318,8 +329,8 @@ var PGQuiz = (function () {
     return { rows: rows.slice(0, limit === undefined ? 5 : limit), ranks: ranks, highest: highest };
   }
 
-  return { FORMATS: FORMATS, LAUNCH: LAUNCH, MAX_QUESTIONS: MAX_QUESTIONS, CUSTOM_SECONDS: CUSTOM_SECONDS,
-    defaults: defaults, config: config, load: load, save: save, question: question, file: file, readFile: readFile,
+  return { FORMATS: FORMATS, LAUNCH: LAUNCH, MAX_QUESTIONS: MAX_QUESTIONS, CUSTOM_SECONDS: CUSTOM_SECONDS, MAX_PLAYERS: MAX_PLAYERS,
+    defaults: defaults, config: config, load: load, save: save, question: question, file: file, readFile: readFile, readConfig: readConfig,
     deviceCapacity: deviceCapacity, enabled: enabled, tierWeights: tierWeights, customQuestion: customQuestion, assignWords: assignWords,
     drawWord: drawWord, publicQuestion: publicQuestion, validAnswer: validAnswer, grade: grade, standings: standings };
 })();

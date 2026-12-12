@@ -330,12 +330,12 @@
       var power = quiz ? quizSettings.power : cfg.custom.power;
       var colorReset = PGConfig.button("Reset power-up colors", function () {
         if (!window.confirm("Restore the default power-up colors?")) return;
-        power.colors = {}; save(); if (quiz) saveQuiz(); drawSetup();
+        power.colors = {}; saveRules(); drawSetup();
       });
       colorReset.disabled = !Object.keys(power.colors).length;
       (quiz ? power : powerForCustom()).enabled.forEach(function (id) {
         appendWheelColor(col, PGPower.label(id), power.colors[id] || "#5b6170", function (hex) {
-          power.colors[id] = hex; colorReset.disabled = false; save(); if (quiz) saveQuiz();
+          power.colors[id] = hex; colorReset.disabled = false; saveRules();
         });
       });
       col.appendChild(colorReset);
@@ -343,7 +343,7 @@
 
     // The configuration export and import: in the Advanced tab when Advanced Mode is on, at the end of General when it is off
     if (advMode) drawAdvancedTab(vs.advanced, online, quiz);
-    else drawConfigBox(gen, false);
+    else drawConfigBox(gen);
     drawNameFilters(gen, quiz);
 
     // Teams: the sides of the chosen mode (one for Solo, two for 1 vs 1, two teams of two for 2 vs 2)
@@ -368,15 +368,21 @@
   }
 
   function drawPowerEditor(parent, quiz) {
-    var section = h("section", "box cfgbox"), power = cfg.custom.power, rows = h("div", "preset-list");
+    var section = h("section", "box cfgbox"), power = quiz ? quizSettings.power : cfg.custom.power, rows = h("div", "preset-list");
     section.append(h("h3", "", "Power-ups"), h("p", "note", quiz
       ? "Choose which rewards the host can grant. Rewards are shared by everyone in each round."
       : "Add or remove wheel rewards. Newly added rewards start at 0%. Removing a reward moves its last saved probability to Very Easy."));
     function commit(next) {
-      if (advDraft && draftTotal() !== 10000) return notice("Finish editing the probabilities so they total 100%, then change the power-up list.");
-      cfg.custom.power = PGPower.clean(next);
-      PGAdvanced.set({ weights: PGAdvanced.gameWeights(cfg.custom.power) });
-      save(); if (quiz) saveQuiz(); drawSetup();
+      if (quiz) {
+        quizSettings.power = PGPower.clean(next);
+        saveQuiz();
+      } else {
+        if (advDraft && draftTotal() !== 10000) return notice("Finish editing the probabilities so they total 100%, then change the power-up list.");
+        cfg.custom.power = PGPower.clean(next);
+        PGAdvanced.set({ weights: PGAdvanced.gameWeights(cfg.custom.power) });
+        save();
+      }
+      drawSetup();
       var add = document.getElementById("add-power-up");
       if (add && !add.disabled) add.focus();
     }
@@ -400,13 +406,13 @@
       });
       function update(value) {
         range.value = number.value = power.shield = value;
-        save(); if (quiz) saveQuiz();
+        if (quiz) saveQuiz(); else save();
       }
       range.oninput = function () { update(range.valueAsNumber); };
       number.oninput = function () {
         if (number.validity.valid) {
           power.shield = range.value = number.valueAsNumber;
-          save(); if (quiz) saveQuiz();
+          if (quiz) saveQuiz(); else save();
         }
       };
       number.onchange = function () { number.value = power.shield; };
@@ -440,7 +446,7 @@
   }
 
   function drawNameFilters(parent, quiz) {
-    var data = quiz && quizSettings.mode !== "kahoot" ? quizSettings : cfg.custom;
+    var data = quiz ? quizSettings : cfg.custom;
     var box = h("section", "name-filters"), input = h("textarea", "xfer-text"), label = h("label", "setlabel", "Custom Name Filters");
     input.id = "custom-name-filters"; label.htmlFor = input.id;
     input.rows = 4; input.maxLength = Filter.MAX_INPUT; input.spellcheck = false;
@@ -471,8 +477,7 @@
     exportButton.disabled = !data.nameFilters.length;
     function persist() {
       exportButton.disabled = !data.nameFilters.length;
-      if (quiz) saveQuiz();
-      save();
+      if (quiz) saveQuiz(); else save();
     }
     input.oninput = function () {
       var lines = input.value.split("\n").map(function (line) { return line.trim(); }).filter(Boolean);
@@ -520,27 +525,21 @@
     parent.appendChild(lab); parent.appendChild(row);
   }
 
-  function setQuizFilters() {
-    if (quizSettings.mode === "kahoot") {
-      quizSettings.nameFilters = cfg.custom.nameFilters;
-      quizSettings.nameFilterOptions = cfg.custom.nameFilterOptions;
-      quizSettings.power = powerForCustom();
-    } else {
-      if (!quizSettings.nameFilterOptions) quizSettings.nameFilterOptions = Filter.options();
-      if (!quizSettings.nameFilters) quizSettings.nameFilters = [];
-    }
+  function setQuizSettings(value) {
+    quizSettings = value;
+    if (!value.rules) value.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
+    if (!value.nameFilterOptions) value.nameFilterOptions = Filter.options();
+    if (!value.nameFilters) value.nameFilters = [];
+    if (value.mode === "kahoot" && !value.power) value.power = PGPower.clean();
   }
 
   function saveQuiz() {
-    setQuizFilters();
     try { PGQuiz.save(quizSettings); }
     catch (err) { notice("Settings could not be saved in this window."); }
   }
 
   function selectQuiz(mode) {
-    quizSettings = PGQuiz.load(quizCapacity, mode);
-    if (!quizSettings.rules) quizSettings.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
-    setQuizFilters();
+    setQuizSettings(PGQuiz.load(quizCapacity, mode));
   }
 
   function drawLayout(parent, available, selected, disableAll) {
@@ -635,7 +634,7 @@
   }
 
   function drawAdvancedTab(parent, online, quiz) {
-    var probabilities = h("div"), header = h("div", "advanced-tools");
+    var header = h("div", "advanced-tools");
     var help = h("button", "small advanced-help", "?"); help.type = "button"; help.onclick = openHiddenRate;
     header.appendChild(help); parent.appendChild(header);
     if (online) drawLayout(parent, quizCapacity >= 2 && PGQuiz.enabled(internetRoom), quiz ? quizSelected : false);
@@ -649,57 +648,41 @@
     if (quiz) {
       var setup = h("div", "quiz-settings");
       parent.appendChild(setup);
-      setQuizFilters();
       PGQuizSetup.draw(setup, quizSettings, quizCapacity, function (value, redraw) {
-        quizSettings = value;
-        if (redraw && value.mode === "kahoot") {
-          if (value.power) cfg.custom.power = PGPower.clean(value.power);
-          cfg.custom.nameFilterOptions = Filter.options(value.nameFilterOptions);
-          cfg.custom.nameFilters = Filter.custom(value.nameFilters, cfg.custom.nameFilterOptions);
-          save();
-        }
-        probabilities.hidden = !value.tiers;
+        setQuizSettings(value);
         saveQuiz();
         if (redraw) drawSetup();
       }, internetRoom);
-      probabilities.hidden = !quizSettings.tiers;
+      if (quizSettings.mode === "kahoot") {
+        drawPowerEditor(parent, true);
+        drawSurpriseSlice(parent, PGAdvanced.get());
+      }
+      return;
     }
-    parent.appendChild(probabilities);
-    var quizAdvanced = parent;
-    parent = probabilities;
-    var adv = PGAdvanced.get(), power = cfg.custom.power, ids = quiz ? PGAdvanced.LEVEL_IDS : PGAdvanced.LEVEL_IDS.concat(power.enabled);
-    var weights = quiz ? quizSettings.rules.weights : PGAdvanced.gameWeights(power);
+    var adv = PGAdvanced.get(), power = cfg.custom.power, ids = PGAdvanced.LEVEL_IDS.concat(power.enabled);
+    var weights = PGAdvanced.gameWeights(power);
     var names = {};
     PGAdvanced.LEVEL_IDS.forEach(function (id) { names[id] = PGAdvanced.LEVEL_NAMES[id]; });
     PGPower.ids.forEach(function (id) { names[id] = PGPower.label(id, power); });
     advDraft = Object.fromEntries(ids.map(function (id) { return [id, weights[id]]; }));
     parent.appendChild(h("h3", "", "Probabilities"));
-    parent.appendChild(h("p", "note", quiz
-      ? "Set the odds for the eight difficulty tiers. Extreme mode reverses the tier odds."
-      : "Choose how often each level and power-up comes up. Extreme reverses the level odds and keeps the power-up odds."));
+    parent.appendChild(h("p", "note", "Choose how often each level and power-up comes up. Extreme reverses the level odds and keeps the power-up odds."));
     PGProbabilities.draw(parent, {
-      prefix: "adv-p-", heading: quiz ? "Difficulty tier" : "Level or power-up", draft: advDraft,
+      prefix: "adv-p-", heading: "Level or power-up", draft: advDraft,
       items: ids.map(function (id) { return [id, names[id]]; }),
       defaults: function () {
-        if (quiz) return PGQuiz.tierWeights();
         PGAdvanced.resetWeights();
         var standard = PGAdvanced.gameWeights(power);
         return Object.fromEntries(ids.map(function (id) { return [id, standard[id]]; }));
       },
       save: function (value) {
-        if (quiz) { quizSettings.rules.weights = value; saveQuiz(); }
-        else {
-          PGPower.defaults.forEach(function (id) { if (!Object.hasOwn(value, id)) value[id] = 0; });
-          PGAdvanced.set({ weights: value });
-        }
+        PGPower.defaults.forEach(function (id) { if (!Object.hasOwn(value, id)) value[id] = 0; });
+        PGAdvanced.set({ weights: value });
       }
     });
 
-    if (!quiz || quizSettings.mode === "kahoot") {
-      drawPowerEditor(quiz ? quizAdvanced : parent, quiz);
-      drawSurpriseSlice(quiz ? quizAdvanced : parent, adv);
-    }
-    if (quiz) { if (quizSettings.mode === "kahoot") drawConfigBox(quizAdvanced, true); return; }
+    drawPowerEditor(parent, false);
+    drawSurpriseSlice(parent, adv);
 
     /* Questions */
     parent.appendChild(h("h3", "", "Words and questions"));
@@ -711,7 +694,7 @@
     parent.appendChild(defNote); parent.appendChild(box);
     drawQuestions(box);
 
-    drawConfigBox(parent, true);
+    drawConfigBox(parent);
   }
 
   // Custom questions: the list, a form to add one, and the word list import and export.
@@ -827,7 +810,6 @@
   function customProfile() {
     var value = configObject();
     value.setup = { mode: cfg.mode, teams: cfg.teams };
-    if (quizSettings && quizSettings.mode === "kahoot") { value.quiz = quizSettings; value.quizSelected = quizSelected === "kahoot"; }
     return value;
   }
   function exportConfig(onDone) {
@@ -862,7 +844,7 @@
       onDone: function (r) { drawSetup(); save(); if (r.skipped) notice("The Advanced part of that file was not used because Advanced Mode is off in Settings. The rest was imported."); }
     });
   }
-  function drawConfigBox(parent, inAdvanced) {
+  function drawConfigBox(parent) {
     var sec = h("section", "box cfgbox"), t = h("h3", "", PGAdvanced.enabled() ? "Advanced Custom Mode Configurations" : "Custom Mode Configurations");
     sec.appendChild(t);
     sec.appendChild(h("p", "note", PGAdvanced.enabled()
@@ -879,20 +861,15 @@
     lab.appendChild(cb); lab.appendChild(document.createTextNode(" Ask me before each Custom game if I want to export this configuration"));
     sec.appendChild(lab);
     row.appendChild(PGConfig.button("Reset Custom Mode", function () {
-      if (!window.confirm("Reset current Custom rules, power-ups, probabilities, filters, questions, and Kahoot-like setup to their defaults? Saved profiles can still be applied.")) return;
+      if (!window.confirm("Reset current Custom rules, power-ups, probabilities, filters and questions to their defaults? Saved profiles can still be applied.")) return;
       cfg.custom = customOf(null);
       PGConfig.resetCustom(cfg.custom);
       localStorage.removeItem("playgloss-active-custom");
-      if (quizCapacity) {
-        quizSettings = PGQuiz.defaults(quizCapacity, quizSelected === "arcade" ? arcadeMode : "kahoot");
-        quizSettings.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
-        saveQuiz();
-      }
       advDraft = null; drawSetup(); save();
     }));
     PGConfig.profiles(sec, { title: "Custom Mode profiles", scope: "custom", capture: customProfile,
       apply: function (value) {
-        var restoredQuiz = quizCapacity && value.quiz ? PGQuiz.config(
+        var restoredQuiz = quizCapacity && value.quiz && (!value.quiz.mode || value.quiz.mode === "kahoot") ? PGQuiz.config(
           Object.assign({}, value.quiz, { maxPlayers: Math.min(quizCapacity, value.quiz.maxPlayers) }), quizCapacity) : null;
         var result = importConfigText(JSON.stringify(value), true);
         if (!result.ok) throw new Error(result.error);
@@ -901,8 +878,7 @@
           cfg.mode = layout.mode; cfg.teams = layout.teams;
         }
         if (restoredQuiz) {
-          quizSettings = restoredQuiz;
-          if (!quizSettings.rules) quizSettings.rules = { extreme: false, time: "normal", levelColors: {}, weights: PGQuiz.tierWeights() };
+          setQuizSettings(restoredQuiz);
           quizSelected = value.quizSelected ? "kahoot" : false;
           saveQuiz();
         }
@@ -1038,11 +1014,7 @@
     if (!quizSettings.tiers && !quizSettings.questions.length) {
       return notice("Add at least one question under Advanced → Difficulty Tiers before hosting.");
     }
-    if (quizSettings.tiers && advDraft && draftTotal() !== 10000) {
-      return notice("The probabilities in the Advanced tab must add up to 100%.");
-    }
     try {
-      setQuizFilters();
       quizSettings = PGQuizSetup.validate(quizSettings, quizCapacity);
       PGQuiz.save(quizSettings);
       sessionStorage.setItem(PGQuiz.LAUNCH, JSON.stringify({ mode: quizSettings.mode, password: roomPassword, server: internetRoom ? PGInternet.endpoint() : "" }));
@@ -1942,11 +1914,21 @@
     if (pendingConfig) {
       sessionStorage.removeItem("playgloss-market-custom");
       var preset = JSON.parse(pendingConfig);
-      var result = importConfigText(JSON.stringify(preset.config), true);
-      if (result.ok) {
-        cfg.customOn = true;
-        if (preset.id) localStorage.setItem("playgloss-active-custom", preset.id);
-        else localStorage.removeItem("playgloss-active-custom");
+      if (preset.config.kind === "quiz-config") {
+        var settings = PGQuiz.readConfig(preset.config, null, PGQuiz.MAX_PLAYERS);
+        PGQuiz.save(settings);
+        PGAdvanced.setEnabled(true);
+        setActivePreset(PGConfig.quizScope(settings.mode), preset.id);
+        online = true; oTab = "host"; cfg.customOn = true; customTab = "advanced";
+        internetRoom = internetRoom || !onlineEnabled();
+        if (settings.mode === "kahoot") quizSelected = "kahoot";
+        else { quizSelected = "arcade"; arcadeMode = settings.mode; }
+      } else {
+        var result = importConfigText(JSON.stringify(preset.config), true);
+        if (result.ok) {
+          cfg.customOn = true;
+          setActivePreset("custom", preset.id);
+        }
       }
     }
     history.replaceState(null, "", "play.html");
@@ -1961,9 +1943,15 @@
     render();
   }
   else showSetup();
+  function setActivePreset(scope, id) {
+    var key = "playgloss-active-" + scope;
+    if (id) localStorage.setItem(key, id);
+    else localStorage.removeItem(key);
+  }
   function updateQuizCapacity() {
     var internet = internetRoom;
-    return PGQuiz.deviceCapacity(internet).then(function (value) {
+    var capacity = internet && PGQuiz.enabled(true) ? Promise.resolve(PGQuiz.MAX_PLAYERS) : PGQuiz.deviceCapacity(internet);
+    return capacity.then(function (value) {
       if (internet !== internetRoom) return false;
       quizCapacity = value;
       return !!value;

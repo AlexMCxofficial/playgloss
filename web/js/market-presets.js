@@ -1,4 +1,4 @@
-// Marketplace configurations supplied with PlayGloss 0.2.4.
+// Marketplace configurations supplied with PlayGloss.
 var PGMarketPresets = [
   {
     "name": "Challenging",
@@ -239,6 +239,207 @@ var PGMarketSettings = [
         "playgloss-audio-volume": "100"
       },
       "artwork": {}
+    }
+  }
+];
+
+var PGMarketQuizPresets = [
+  {
+    "name": "Better Kahoot-like",
+    "description": "Timed scoring, power-ups, and a five-second question preview.",
+    "config": {
+      "app": "PlayGloss",
+      "kind": "quiz-config",
+      "version": 1,
+      "data": {
+        "mode": "kahoot",
+        "lateJoin": true,
+        "penalty": false,
+        "penaltyPoints": 2,
+        "approve": false,
+        "maxPlayers": 128,
+        "tiers": true,
+        "rounds": 10,
+        "format": "choice",
+        "choices": 4,
+        "partial": true,
+        "timed": true,
+        "leaderboard": true,
+        "streaks": true,
+        "preview": true,
+        "previewSeconds": 5,
+        "podium": true,
+        "questions": [],
+        "powerUps": true,
+        "rules": {
+          "extreme": false,
+          "time": "normal",
+          "levelColors": {},
+          "weights": {
+            "very-easy": 35.71,
+            "easy": 21.43,
+            "normal": 14.29,
+            "hard": 10.71,
+            "very-hard": 7.14,
+            "extremely-hard": 5.36,
+            "insanely-hard": 3.57,
+            "impossible": 1.79
+          }
+        },
+        "nameFilters": [],
+        "nameFilterOptions": {
+          "ignoreCase": true,
+          "symbolSwaps": false,
+          "ignoreSeparators": false,
+          "ignoreRepeatedLetters": false,
+          "ignoreLatinAccents": false
+        },
+        "power": {
+          "enabled": [
+            "x2",
+            "x3",
+            "shield",
+            "free"
+          ],
+          "shield": 50,
+          "colors": {}
+        }
+      }
+    }
+  },
+  {
+    "name": "Better Gold Hunt",
+    "description": "Five minutes of Gold Hunt with custom chest odds and a rare treasure.",
+    "config": {
+      "app": "PlayGloss",
+      "kind": "quiz-config",
+      "version": 1,
+      "data": {
+        "mode": "gold",
+        "lateJoin": true,
+        "penalty": false,
+        "penaltyPoints": 2,
+        "approve": false,
+        "maxPlayers": 128,
+        "tiers": true,
+        "rounds": 10,
+        "format": "choice",
+        "choices": 4,
+        "partial": true,
+        "timed": false,
+        "leaderboard": true,
+        "streaks": true,
+        "preview": false,
+        "previewSeconds": 10,
+        "podium": true,
+        "questions": [],
+        "duration": 300,
+        "loot": {
+          "nothing": 11,
+          "gold5": 15,
+          "gold10": 14.5,
+          "gold15": 13,
+          "gold20": 11,
+          "gold25": 8.5,
+          "gold50": 4.5,
+          "double": 5,
+          "triple": 2.5,
+          "take10": 3.5,
+          "take25": 2.5,
+          "swap": 2.2,
+          "lose10": 4,
+          "lose25": 2.79,
+          "treasure": 0.01
+        },
+        "rules": {
+          "extreme": false,
+          "time": "normal",
+          "levelColors": {},
+          "weights": {
+            "very-easy": 35.71,
+            "easy": 21.43,
+            "normal": 14.29,
+            "hard": 10.71,
+            "very-hard": 7.14,
+            "extremely-hard": 5.36,
+            "insanely-hard": 3.57,
+            "impossible": 1.79
+          }
+        },
+        "nameFilterOptions": {
+          "ignoreCase": true,
+          "symbolSwaps": false,
+          "ignoreSeparators": false,
+          "ignoreRepeatedLetters": false,
+          "ignoreLatinAccents": false
+        },
+        "nameFilters": []
+      }
+    }
+  },
+  {
+    "name": "Fish Catching",
+    "description": "Five minutes of fishing with custom catch odds and jellyfish distractions.",
+    "config": {
+      "app": "PlayGloss",
+      "kind": "quiz-config",
+      "version": 1,
+      "data": {
+        "mode": "fish",
+        "lateJoin": true,
+        "penalty": false,
+        "penaltyPoints": 2,
+        "approve": false,
+        "maxPlayers": 128,
+        "tiers": true,
+        "rounds": 10,
+        "format": "choice",
+        "choices": 4,
+        "partial": true,
+        "timed": false,
+        "leaderboard": true,
+        "streaks": true,
+        "preview": false,
+        "previewSeconds": 10,
+        "podium": true,
+        "questions": [],
+        "duration": 300,
+        "loot": {
+          "sprat": 44,
+          "sunfin": 25,
+          "perch": 14,
+          "ray": 8,
+          "koi": 4.5,
+          "grouper": 2.5,
+          "frenzy": 1,
+          "jelly": 0.8,
+          "coelacanth": 0.2
+        },
+        "rules": {
+          "extreme": false,
+          "time": "normal",
+          "levelColors": {},
+          "weights": {
+            "very-easy": 35.71,
+            "easy": 21.43,
+            "normal": 14.29,
+            "hard": 10.71,
+            "very-hard": 7.14,
+            "extremely-hard": 5.36,
+            "insanely-hard": 3.57,
+            "impossible": 1.79
+          }
+        },
+        "distractions": true,
+        "nameFilterOptions": {
+          "ignoreCase": true,
+          "symbolSwaps": false,
+          "ignoreSeparators": false,
+          "ignoreRepeatedLetters": false,
+          "ignoreLatinAccents": false
+        },
+        "nameFilters": []
+      }
     }
   }
 ];

@@ -74,8 +74,7 @@ var PGQuizSetup = (function () {
         note: "Import replaces the current " + what + ".",
         onText: function (body) {
           try {
-            var value = PGQuiz.readFile(body, kind, capacity);
-            if (isConfig && value.mode !== get().mode) throw new Error("Choose a configuration for " + QuizLoot.modes[get().mode] + ".");
+            var value = isConfig ? PGQuiz.readConfig(JSON.parse(body), get().mode, capacity) : PGQuiz.readFile(body, kind, capacity);
             put(value);
             return { ok: true };
           } catch (err) { return { error: err.message }; }
@@ -218,7 +217,20 @@ var PGQuizSetup = (function () {
     draw();
   }
 
-  var currentTabs = {}, lootDrafts = new WeakMap();
+  var currentTabs = {}, lootDrafts = new WeakMap(), tierDrafts = new WeakMap();
+
+  function editTiers(parent, settings, commit) {
+    var draft = tierDrafts.get(settings) || Object.assign({}, settings.rules.weights);
+    tierDrafts.set(settings, draft);
+    parent.append(el("h3", "", "Difficulty probabilities"),
+      el("p", "note", "Set the odds for the eight difficulty tiers. Extreme mode reverses the tier odds."));
+    PGProbabilities.draw(parent, {
+      prefix: settings.mode + "-tier-", heading: "Difficulty tier", draft: draft,
+      items: PGAdvanced.LEVEL_IDS.map(function (id) { return [id, PGAdvanced.LEVEL_NAMES[id]]; }),
+      defaults: PGQuiz.tierWeights,
+      save: function (value) { settings.rules.weights = value; commit(); }
+    });
+  }
 
   function editLoot(parent, settings, commit) {
     var mode = settings.mode, draft = lootDrafts.get(settings) || Object.assign({}, settings.loot);
@@ -237,6 +249,10 @@ var PGQuizSetup = (function () {
   function validate(settings, capacity) {
     var draft = lootDrafts.get(settings);
     if (draft) QuizLoot.clean(draft, settings.mode);
+    var tiers = tierDrafts.get(settings);
+    if (settings.tiers && tiers && Object.values(tiers).reduce(function (sum, value) {
+      return sum + PGProbabilities.units(value);
+    }, 0) !== 10000) throw new Error("Difficulty probabilities must add up to 100%.");
     return PGQuiz.config(settings, capacity);
   }
 
@@ -287,6 +303,7 @@ var PGQuizSetup = (function () {
             range("Number of questions", "rounds", 1, PGQuiz.MAX_QUESTIONS);
             note("Spin once per question. Each player receives a different word question at the selected tier.");
           }
+          editTiers(body, s, commit);
         } else { note(paced ? "Add at least one question. The list repeats until the game timer ends." : "Add at least one question. Each question has " + PGQuiz.CUSTOM_SECONDS + " seconds to answer."); editor(body, s, commit, capacity); }
       }],
       ["Answer Format", function () {
@@ -312,9 +329,15 @@ var PGQuizSetup = (function () {
       }],
       ["Podium", function () { toggle("Show the top three on a podium", "podium"); }],
       ["Export/Import", function () {
+        function capture() { return JSON.parse(PGQuiz.file("quiz-config", s)); }
         transfer(body, "quiz-config", function () { return s; }, function (value) {
           changed(value, true);
         }, capacity);
+        PGConfig.profiles(body, {
+          title: QuizLoot.modes[mode] + " profiles", scope: PGConfig.quizScope(mode), capture: capture,
+          apply: function (value) { return PGQuiz.readConfig(value, mode, capacity, true); },
+          after: function (value) { changed(value, true); }
+        });
       }]
     ];
     if (paced) {

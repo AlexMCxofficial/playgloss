@@ -42,6 +42,11 @@ async fn set_dock_icon(app: tauri::AppHandle, png: Option<Vec<u8>>) -> Result<()
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let context = tauri::generate_context!();
+    #[cfg(target_os = "linux")]
+    // Wayland resolves the window icon using the app ID and the bundled desktop file name.
+    gtk::glib::set_prgname(context.config().product_name.as_deref());
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(lan::Hub::default())
@@ -61,6 +66,6 @@ pub fn run() {
             guest::guest_post,
             guest::guest_poll
         ])
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("error while running PlayGloss");
 }

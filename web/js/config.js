@@ -27,8 +27,9 @@ var PGConfig = (function () {
   function resetCustom(custom) {
     PGAdvanced.reset();
     keepCustom(custom);
-    ["playgloss-quiz-setup", "playgloss-quiz-launch"].forEach(function (k) { sessionStorage.removeItem(k); });
   }
+
+  function quizScope(mode) { return "quiz-" + mode; }
 
   function takeSettings() {
     var settings = {};
@@ -238,5 +239,5 @@ var PGConfig = (function () {
     settingsProfiles(root);
   }
   return { savedCustom: savedCustom, keepCustom: keepCustom, resetCustom: resetCustom,
-    profiles: profiles, savePreset: savePreset, applySettingsPreset: applySettingsPreset, settingsProfiles: settingsProfiles, setupSettings: setupSettings, el: el, button: button };
+    profiles: profiles, quizScope: quizScope, savePreset: savePreset, applySettingsPreset: applySettingsPreset, settingsProfiles: settingsProfiles, setupSettings: setupSettings, el: el, button: button };
 })();

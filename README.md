@@ -3,7 +3,7 @@
 An English guess-the-meaning game for one to four players sharing one screen. Spin the wheel, get a word, pick the right meaning, and be first to 100 points.
 
 - Free and open source (MIT)
-- No ads, trackers, accounts, or analytics
+- PlayGloss has no ads, accounts or analytics.
 - Works fully offline, on phone and desktop, in dark or light mode
 - Host or join WebRTC rooms across networks from the website or a supported app. The native app also supports offline LAN rooms.
 - Play in the browser: https://alexmcxofficial.github.io/playgloss/
@@ -16,7 +16,7 @@ Installers are on the [Releases page](https://github.com/AlexMCxofficial/playglo
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
-The Windows, macOS, and Linux apps open in a resizable window by default. The starting size is 1120 × 630 where space allows, with room for the system dock or taskbar on smaller displays. Choose a startup mode under **Settings → General → Window mode**. Select **Windowed** to restore a resizable window after maximizing or going fullscreen. Press **F11** to switch for the current session.
+The Windows, macOS, and Linux apps open in a resizable window by default. At startup the window fits the current display’s usable area, up to 1280 × 720 logical pixels, with room for the title bar and desktop panels. Choose a startup mode under **Settings → General → Window mode**. Select **Windowed** to restore a resizable window after maximizing or going fullscreen. Press **F11** to switch for the current session.
 
 In the Windows installer, select **Acknowledge** after reviewing the MIT License. **Launch PlayGloss** is checked by default, and you can opt in to a desktop shortcut on the final screen.
 
@@ -35,7 +35,7 @@ Winget and F-Droid listings are not available yet. The Windows installer is unsi
 
 ### Install on Linux
 
-Run the matching command from your downloads directory. The `.deb` is for Debian and Ubuntu, and the RPM is for distributions with compatible WebKitGTK 4.1 packages.
+Run the matching command from your downloads directory and replace `0.x.x` with the version in your filename. The `.deb` is for Debian and Ubuntu, and the RPM is for distributions with compatible WebKitGTK 4.1 packages.
 
 ```sh
 sudo apt install ./PlayGloss_0.x.x_amd64.deb
@@ -75,7 +75,7 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 - **1 vs 1:** two players, each with a card showing name, color, score and power-ups, and their own Offer draw and Resign buttons.
 - **2 vs 2:** two teams of two. A Team Scoreboard shows each team's combined score, and a leaderboard shows each player's share. A draw offer is for everyone, but resigning is only for you.
 
-| Level               | Points | Time | Words (0.1.6) |
+| Level               | Points | Time | Words |
 | ------------------- | ------ | ---- | ----- |
 | Very Easy           | 1      | 15 s | 1,400 |
 | Easy                | 2      | 15 s | 1,400 |
@@ -88,31 +88,31 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 
 - **Power-ups.** 2x and 3x multiply points for correct answers. Shield gives 50% of the correct-answer score by default, and Free points gives 5 points immediately. Choose one earned power-up after seeing the difficulty and before seeing the word.
 - **Custom power-ups.** Enable Advanced Mode in Settings, turn on Custom rules, then select **Advanced → + Add Power Up**. Add 4x through 10x or separate Free rewards from 1 to 50. Free 5 can appear alongside Free 6 or be removed. All default rewards can be removed and re-added. Shield pays 50% by default and can be set from 0.01% to 100%. Set power-up colors under **Custom → Colors** with the same presets, hex, RGB, and wheel as difficulty colors.
-- **Marketplace.** Open the storefront beside Settings to browse four Custom Mode configurations, four Settings presets, and five external wallpaper sites. Apply a preset, save it for later with **Add as a profile**, or do both together.
+- **Marketplace.** Open the storefront beside Settings to browse Traditional Custom Mode configurations, spectator game configurations, Settings presets and wallpaper sites. Apply a preset, save it for later with **Add as a profile**, or do both together. Better Kahoot-like, Better Gold Hunt and Fish Catching each apply to their matching game. Manage saved spectator profiles under that game’s **Advanced → Export/Import**.
 - **Settings backups and profiles.** Export or import Settings JSON, or save named profiles with descriptions. Apply, overwrite, reorder and delete profiles from Settings or the Marketplace. Settings JSON uses device-local artwork references. Select missing wallpaper or profile files again after importing on another device. Use the confirmed reset to restore the active Settings defaults.
-- **Custom Mode profiles.** Save and switch configurations in the Custom Mode Configurations panel. Advanced profiles can include probabilities and questions. Reset Custom Mode to restore the default rules, filters, probabilities, questions and Kahoot-like setup.
+- **Custom Mode profiles.** Save and switch configurations in the Custom Mode Configurations panel. Advanced profiles can include probabilities and questions. Reset Custom Mode to restore the default Traditional rules, filters, probabilities and questions.
 - **The wheel looks evenly divided, but the odds are not.** Easier levels come up far more often.
 - **Names and colors:** pick any color (16 presets, a hex code, RGB sliders or a color wheel; the two sides cannot have the same or a look-alike color) and a name of up to 16 characters, with bold, italic and underline if you like. Offensive names are refused with a red message.
 - **Settings:** the gear at the top left opens Settings, where you can choose Light or Dark and a color scheme: PlayGloss, OLED, Yaru (Ubuntu orange), Extreme (dark red) or Custom. Under Modes, choose Default or Extreme, and switch Infinite on or off. Mode and color are separate: Extreme mode picks the Extreme color automatically, but you can still change either one. Settings stay on your device.
 - **Extreme color shortcut.** Press **E** beside the theme switcher to turn the dark-red scheme on. Press it again to return to your previous look.
-- **Extreme mode:** level odds are flipped (Impossible comes up as often as Very Easy does in Default). Points, time per level and the Easter egg odds do not change. Since 0.1.6 every level has its own 1,400 words (11,200 in all, packed into `web/js/words.js`), so Extreme mode uses the same list; regenerate it with the commands below if you ever want a different set.
+- **Extreme mode:** level odds are flipped (Impossible comes up as often as Very Easy does in Default). Points, time per level and the Easter egg odds do not change. Every level has its own 1,400 words (11,200 in all, packed into `web/js/words.js`), so Extreme mode uses the same list; regenerate it with the commands below if you ever want a different set.
 - **Infinite mode:** no 100-point goal. Each player gets three Minecraft-style hearts; a wrong answer or time up costs a heart. See Documentation for how elimination works in solo and team games.
-- **Custom rules:** turn on **Custom rules** in Solo, 1 vs 1, 2 vs 2, or the online host setup. General, Time, Colors, and Teams let you customize the game. Under **General → Custom Name Filters**, enter one word or phrase per line in any language, or import a TXT, MD, ODT, CSV, or ODS list. You can export the list in those same formats. Matching ignores case by default. Combine optional digit and symbol swaps, punctuation and space removal, repeated-letter matching, and Latin accent folding. The custom filter adds to the built-in filter and works with Advanced Mode on or off. Traditional and Kahoot-like configuration files save the list and matching options.
-- **Progress bars (0.1.5):** the bar above each name fills from left to right as you get closer to the goal (100 points, or the Custom target score). With Infinite it starts full and loses one share for every lost heart (a third with 3 hearts). It shows no number.
+- **Custom rules:** turn on **Custom rules** in Solo, 1 vs 1, 2 vs 2, or the online host setup. General, Time, Colors, and Teams let you customize the game. Under **General → Custom Name Filters**, enter one word or phrase per line in any language, or import a TXT, MD, ODT, CSV, or ODS list. You can export the list in those same formats. Matching ignores case by default. Combine optional digit and symbol swaps, punctuation and space removal, repeated-letter matching, and Latin accent folding. The custom filter adds to the built-in filter and works with Advanced Mode on or off. Traditional and spectator configuration files save the list and matching options for their game.
+- **Progress bars:** the bar above each name fills from left to right as you get closer to the goal (100 points, or the Custom target score). With Infinite it starts full and loses one share for every lost heart (a third with 3 hearts). It shows no number.
 - **Fonts.** Settings → General → Fonts offers System (the default), Lato, Helvetica, Arial, Segoe UI, Compasse, Fira Code and JetBrains Mono. The size slider scales the whole app from 75% to 150%. Lato, Fira Code and JetBrains Mono ship in `web/fonts/` and work offline. The proprietary fonts use a fallback if your device does not have them installed.
-- **Background (0.1.6):** Settings → General → Background has three types: **Scheme** (the color scheme's own background, the default), **Color** (one solid color from the color picker: presets, hex, RGB or the wheel; text and cards adapt so they stay readable) and **Image** (your own still or animated wallpaper, kept on your device). Image adds **Fit** (Cover fills the screen and crops, Contain shows the whole picture) and **Blur** (0 to 10, 0 is the default).
+- **Background:** Settings → General → Background has three types: **Scheme** (the color scheme's own background, the default), **Color** (one solid color from the color picker: presets, hex, RGB or the wheel; text and cards adapt so they stay readable) and **Image** (your own still or animated wallpaper, kept on your device). Image adds **Fit** (Cover fills the screen and crops, Contain shows the whole picture) and **Blur** (0 to 10, 0 is the default).
 - **Wallpaper theme.** In Settings → General → Theme, choose **Adapt to your custom image background** to derive the app's background and accent colors from your active wallpaper. Animated wallpapers use their preview image.
-- **Advanced Mode (0.1.6):** off by default in Settings. When it is on and Custom rules is on (Play page), an **Advanced** tab appears before Teams with:
+- **Advanced Mode:** off by default in Settings. When it is on and Custom rules is on (Play page), an **Advanced** tab appears before Teams with:
   - **Probabilities**: the chance of each of the 8 levels and of each enabled power-up, in percent with up to two decimals. They must add up to exactly 100%, and the page always shows how much is left to give out and the most each item can still take. Extreme mode still flips the eight level chances.
   - **Enable/Disable "?"**: switches the surprise slice on or off.
   - **Questions**: *Default* (the built-in words, now 1,400 for every level) or *Custom* (your own multiple-choice questions with 2, 3 or 4 choices, up to 1,000). Import and export them as a CSV or ODS word list (`word,meaning,wrong1,wrong2,wrong3,choices`).
   - **Advanced Custom Mode Configurations**: export or import the whole Custom setup plus the Advanced settings as one JSON file. Without Advanced Mode the same box is called **Custom Mode Configurations**. Saving a file, sharing it or copying the text all work on Windows, macOS, Linux, Android and in the browser.
   - **Export question**: before every Start game or Host a game with Custom rules, with or without Advanced Mode, PlayGloss asks "Would you like to export this configuration?". Tick "Don't show this again" to stop it (you can turn it back on in the same box).
-- **Documentation navigation (0.1.7):** the Documentation page has tabs and sub-tabs (Getting Started, Game Modes, Settings, Online Play, Download and Install, Privacy and Legal) and a search bar. On large screens it is a sidebar with a toggle icon, and Settings → General → Documentation puts it on the left or the right. On tablets and phones it is a drawer opened with the Contents button (always on the left on phones, where the choice is greyed out). Fixed: choosing Image as the background type in Settings now shows the picture picker and highlights Image.
+- **Documentation navigation:** the Documentation page has tabs and sub-tabs (Getting Started, Game Modes, Settings, Online Play, Download and Install, Privacy and Legal) and a search bar. On large screens it is a sidebar with a toggle icon, and Settings → General → Documentation puts it on the left or the right. On tablets and phones it is a drawer opened with the Contents button (always on the left on phones, where the choice is greyed out).
 - **App startup.** The installed app briefly shows the PlayGloss logo on launch. With the Extreme color scheme selected, it shows a dark red Extreme Color splash. Turn the splash off under **Settings → General → Startup splash screen**.
 - **App icon.** Under **Settings → General → App icon**, choose from three rounded styles. Keep **Default**, set **Clear** translucency from 1% to 99%, or use the shared Presets, Hex, RGB, and Wheel picker for **Tinted**. The preference applies to the browser tab and installed startup artwork, and to the running desktop window icon or macOS Dock icon where the platform supports it. Android and installed web app launchers use their packaged icons.
 - **About.** Check the version and copyright at the bottom of Settings.
-- **Audio (0.1.9).** Game and interface sounds are on at 50% by default. Use **Settings → General** to turn audio off or set its volume from 0% to 100%. LAN guests can use **Audio settings** on the join page.
+- **Audio.** Game and interface sounds are on at 50% by default. Use **Settings → General** to turn audio off or set its volume from 0% to 100%. LAN guests can use **Audio settings** on the join page.
 - **Local player artwork:** In Solo, 1 vs 1, or 2 vs 2 setup, select **Edit artwork** next to a player. With Custom rules on, find the same button under **Teams**. Profile pictures and banners start blank and are saved per mode and player slot on this device.
 - **Online profile artwork:** **Settings → Profile** imports JPG, PNG, and SVG for online play. Choose a circle or square profile picture at 128 × 128, 256 × 256, or 512 × 512. Banners use a 2:1 rectangle at 512 × 256, 1024 × 512, or 2048 × 1024. Crop circles and banners with position and zoom controls. Use the format dropdown to export either image as PNG, JPG, or SVG at its selected size. SVG embeds the saved raster image.
 - **Animated artwork.** Settings and Edit artwork accept GIF, MP3, MP4, MKV and WebM. GIF works well for simple loops. Use Play preview to view motion or listen to an MP3. Playback loops over the first 15 seconds. Export the original media to preserve its format and duration. Video playback depends on the codec and the device's media engine.
@@ -159,18 +159,18 @@ Kahoot-like, Gold Hunt, and Fish Catching start with **30 player seats**. In Adv
 
 - Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to fly through green pipes. The default character is a yellow circle and the default sky is solid light blue. Your profile picture replaces the character and your banner replaces the sky when you have those images set. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
 - Power-ups start on. The host can switch them off under **Power-Ups**. Everyone receives the same round reward. The first two rounds grant 2x and Shield when those rewards are present. Other rewards are drawn from the host’s configured list. Choose one before submitting an answer.
-- With difficulty tiers on, one wheel spin sets each round's tier. Players get different questions at that tier. Set the number of rounds in Difficulty Tiers.
+- With difficulty tiers on, one wheel spin sets each round's tier. Players get different questions at that tier. Set the number of rounds and the tier probabilities in **Difficulty Tiers**.
 - Turn tiers off to write or import an ordered set of up to 1,000 questions with per-question points, multipliers and answer formats. Multiple choice, tick box and matching pairs are supported.
 - Customize admission, room size, previews, and timed scoring. In **Leaderboard**, choose whether to show the top five after each question and whether to display streaks. Use **Podium** to show up to three finishers at the end. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.
 - Partial scoring for tick boxes and matching pairs is on by default. Correct tick-box selections earn a share, with incorrect selections offsetting them. Each correct match earns a share. Turn partial scoring off in Answer Format to award points only for a fully correct answer. Only fully correct answers build streaks. Export/Import saves the spectator settings, wheel settings and custom questions together.
 
 ### Gold Hunt and Fish Catching
 
-Choose **Blooket-like** in the host’s **Advanced → Layout** settings, then choose **Gold Hunt** or **Fish Catching**. Each game has a separate configuration. Set the duration, customize loot with the same percentage editor as the Traditional wheel, and watch the live leaderboard. Both modes use answer points to break ties and support custom questions, Gloss Flight in the lobby, and an optional podium.
+Choose **Blooket-like** in the host’s **Advanced → Layout** settings, then choose **Gold Hunt** or **Fish Catching**. Each game has a separate configuration. Set the duration, customize reward odds under **Chest Loot** or **Fishing Loot**, and watch the live leaderboard. Set the odds of each question tier under **Difficulty Tiers**. Both modes use answer points to break ties and support custom questions, Gloss Flight in the lobby, and an optional podium.
 
-- **Gold Hunt.** Answer correctly to choose one of three chests. The result reveals all three rewards and highlights your pick. Resolve any take or swap, then tap or click **Continue**. Chests can award or multiply gold, take or swap gold with another player, or feed the Dragon’s Treasure. The treasure pays out the accumulated gold lost to the dragon.
-- **Fish Catching.** Watch the fish swim under white ripples, cast, and reel in when you see **Hooked!**. Answer correctly to reveal the catch’s own artwork. Unlock better lures by making catches. A Fishing Frenzy doubles catch weight for 12 seconds. The host can enable drifting jellyfish distractions.
-- **Answering.** Tap a multiple-choice tile to submit it. Answer feedback uses green for correct answers and red for incorrect selections. A wrong answer starts a three-second review before **Continue** becomes available. Gold Hunt and Fish Catching play without power-ups.
+- **Gold Hunt.** Answer correctly to choose one of three chests. The result reveals all three rewards and highlights your pick. Resolve any take or swap, then tap anywhere or use **Continue**. Chests can award or multiply gold, take or swap gold with another player, or feed the Dragon’s Treasure. The treasure pays out the accumulated gold lost to the dragon.
+- **Fish Catching.** Watch the fish swim under white ripples, then tap anywhere or use **Cast line**. When you see **Hooked!**, tap anywhere or use **Reel in**. Answer correctly to reveal the catch’s own artwork. Unlock better lures by making catches. A Fishing Frenzy doubles catch weight for 12 seconds. The host can enable drifting jellyfish distractions.
+- **Answering.** Tap a multiple-choice tile to submit it. Answer feedback uses green for correct answers and red for incorrect selections. After a wrong answer, wait three seconds, then tap anywhere or use **Continue**. Gold Hunt and Fish Catching play without power-ups.
 
 ### Room access and wrong answers
 
@@ -228,7 +228,7 @@ The release configuration compiles against and targets SDK 36. This keeps LAN ac
 
 ### Memory use
 
-The app window is the system web view (WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS, Android System WebView). Most of the memory an app like this uses belongs to that browser engine, not to the game. Since 0.2.8 the apps keep it small:
+The app window is the system web view (WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS, Android System WebView). Most of the memory an app like this uses belongs to that browser engine, not to the game. PlayGloss limits memory use in the following ways:
 
 - **Windows:** WebView2 starts with the browser features PlayGloss never uses turned off (`additionalBrowserArgs` in `native/src-tauri/tauri.conf.json`): no back/forward page cache, no spare pre-started renderer, a single renderer process, no translation, background networking, component updates, sync, extensions or media casting, and V8 tuned for size. While the window is minimized, WebView2 is asked to keep as little memory as it can; restoring the window brings it back to normal (`native/src-tauri/src/memory.rs`). Online play keeps working while minimized.
 - **Linux:** The native app uses WebKitGTK’s document-viewer cache model. The browser launcher reuses your default browser and avoids starting a separate WebKitGTK instance. Its incremental memory use depends on the browser and open tabs.

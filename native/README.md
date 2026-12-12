@@ -42,7 +42,7 @@ Install Rust, Node.js and your system’s [Tauri prerequisites](https://v2.tauri
 
 To host internet rooms, turn on Advanced Mode and save your own signaling URL or use **Use defaults** to fill the shared PlayGloss URL before saving. The shared service is subject to usage limits. LAN rooms use the native relay. [Internet signaling setup](../online/README.md)
 
-On desktop, Tauri starts the resizable window at 1120 × 630 logical pixels where space allows. The window settings in `src-tauri/tauri.conf.json` center it in the available work area and reserve space for the frame and system panels. The user’s startup mode is set under **Settings → General → Window mode**, and **F11** switches modes for the current session.
+On desktop, the resizable window fits the current monitor’s work area at startup, up to 1280 × 720 logical pixels. PlayGloss allows for the frame and desktop panels. Linux Wayland desktops match the window to the packaged `PlayGloss.desktop` entry to show its icon. The user’s startup mode is set under **Settings → General → Window mode**, and **F11** switches modes for the current session.
 
 ## Why a separate folder
 

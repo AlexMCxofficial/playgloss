@@ -9,7 +9,7 @@
   var hash = location.hash.slice(1), key, hello, channel, name, timeout, clockStop, lastState, token;
   var lastPhase, lastRound, lastStage, profile, artwork = new Map();
   var flight, joinedCount, players, passwordDialog;
-  var stageTimer, holdStop, frenzyTimer, distractionTimer, feedPanel, frenzyLabel, recentCatches = [];
+  var stageTimer, holdStop, paceShortcut, frenzyTimer, distractionTimer, feedPanel, frenzyLabel, recentCatches = [];
   var link = Link.locationInfo(location, !!window.__TAURI__);
 
   try { key = Proto.b64d(hash); } catch (err) {}
@@ -30,10 +30,18 @@
   var transport = link.room ? PGInternet.guest(link, key, receive, disconnected) : QuizTransport.create(link.host, receive, disconnected);
   var nameStyle = PGNameStyle.controls($("quiz-name-row"), input), fmt;
 
+  document.addEventListener("click", function (event) {
+    if (!paceShortcut || paceShortcut.disabled || event.defaultPrevented || event.detail === 0 ||
+        passwordDialog || event.target.closest("button, a, input, label, select, textarea, details, dialog, [contenteditable]") ||
+        !window.getSelection().isCollapsed) return;
+    paceShortcut.click();
+  });
+
   function clearClock() {
     if (clockStop) { clockStop(); clockStop = null; }
     if (holdStop) { holdStop(); holdStop = null; }
     clearTimeout(stageTimer);
+    paceShortcut = null;
   }
 
   function pacedLayout(active) {
@@ -238,7 +246,7 @@
       var feedback = el("p", "quiz-paced-result quiz-wrong", "✗ " + state.feedback);
       feedback.setAttribute("role", "status");
       panel.append(feedback, QuizView.question(state.question, state.result, null, "quiz points", true));
-      var next = action("Continue", { t: "continue" }, true);
+      var next = paceShortcut = action("Continue", { t: "continue" }, true);
       if (state.waitMs > 0) {
         var seconds = el("span", "quiz-wait-count");
         next.disabled = true;
@@ -268,7 +276,10 @@
       if (targeting) {
         state.targets.forEach(function (target) { row.append(action(target.name, { t: "target", id: target.id })); });
         row.append(action("Skip", { t: "target", id: null }));
-      } else row.append(action("Continue", { t: "continue" }, true));
+      } else {
+        paceShortcut = action("Continue", { t: "continue" }, true);
+        row.append(paceShortcut);
+      }
     } else {
       var waiting = state.stage === "bite" && state.biteMs > 0;
       var water = el("div", "quiz-fishing-water");
@@ -288,9 +299,11 @@
       var heading = el("h2", "", state.feedback || (state.stage === "cast" ? "Ready to cast" : waiting ? "Waiting for a bite…" : "Hooked!"));
       heading.setAttribute("aria-live", "polite");
       panel.append(water, heading, el("p", "quiz-meta", state.lure + " lure"));
-      if (state.stage === "cast") row.append(action("Cast line", { t: "cast" }, true));
-      else {
-        var reel = action("Reel in", { t: "reel" }, true);
+      if (state.stage === "cast") {
+        paceShortcut = action("Cast line", { t: "cast" }, true);
+        row.append(paceShortcut);
+      } else {
+        var reel = paceShortcut = action("Reel in", { t: "reel" }, true);
         reel.disabled = waiting;
         if (waiting) stageTimer = setTimeout(function () {
           water.dataset.fishing = "hooked";
