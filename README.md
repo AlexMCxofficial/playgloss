@@ -38,18 +38,18 @@ Winget and F-Droid listings are not available yet. The Windows installer is unsi
 Run the matching command from your downloads directory. The `.deb` is for Debian and Ubuntu, and the RPM is for distributions with compatible WebKitGTK 4.1 packages.
 
 ```sh
-sudo apt install ./PlayGloss_0.3.1_amd64.deb
-sudo dnf install ./PlayGloss_0.3.1_amd64.rpm
+sudo apt install ./PlayGloss_0.x.x_amd64.deb
+sudo dnf install ./PlayGloss_0.x.x_amd64.rpm
 ```
 
 For the AppImage, replace the filename if your download uses a different architecture suffix.
 
 ```sh
-chmod +x ./PlayGloss_0.3.1_amd64.AppImage
-./PlayGloss_0.3.1_amd64.AppImage
+chmod +x ./PlayGloss_0.x.x_amd64.AppImage
+./PlayGloss_0.x.x_amd64.AppImage
 ```
 
-If FUSE is unavailable, use `./PlayGloss_0.3.1_amd64.AppImage --appimage-extract-and-run`. The [browser launcher](linux/README.md) is available as `PlayGloss_0.3.1_linux_browser.tar.gz`.
+If FUSE is unavailable, use `./PlayGloss_0.x.x_amd64.AppImage --appimage-extract-and-run`. The [browser launcher](linux/README.md) is available as `PlayGloss_0.x.x_linux_browser.tar.gz`.
 
 ### Install on macOS
 
