@@ -240,7 +240,7 @@ var PGQuizSetup = (function () {
     return PGQuiz.config(settings, capacity);
   }
 
-  function draw(parent, s, capacity, changed) {
+  function draw(parent, s, capacity, changed, internet) {
     var tabs = el("div", "ctabs quiz-tabs"), body = el("div", "cview");
     var buttons = [], mode = s.mode, paced = mode !== "kahoot", currentTab = currentTabs[mode] || 0;
     tabs.setAttribute("role", "tablist");
@@ -274,7 +274,11 @@ var PGQuizSetup = (function () {
         if (paced) note("Players wait 3 seconds after every incorrect answer before they can continue.");
         RoomControls.penalty(body, s, commit);
       }],
-      ["Max Players", function () { range("Max players", "maxPlayers", paced ? 1 : 2, capacity); note("The estimated limit on this desktop is " + capacity + " players."); }],
+      ["Max Players", function () {
+        range("Max players", "maxPlayers", paced ? 1 : 2, capacity);
+        note(internet ? "Internet rooms support up to " + capacity + " players." :
+          "The estimated LAN limit on this desktop is " + capacity + " players.");
+      }],
       ["Difficulty Tiers", function () {
         toggle("Use difficulty tiers", "tiers", true);
         if (s.tiers) {

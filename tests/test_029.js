@@ -88,6 +88,24 @@ function roomHarness(mode, overrides = {}, password = "") {
   return { room, guest, advance(ms) { time += ms; } };
 }
 
+for (const mode of Object.keys(Loot.modes)) {
+  assert.equal(PGQuiz.defaults(128, mode).maxPlayers, 30);
+  assert.equal(PGQuiz.defaults(24, mode).maxPlayers, 24);
+  const settings = PGQuiz.config({ ...PGQuiz.defaults(128, mode), maxPlayers: 128 }, 128);
+  assert.throws(() => PGQuiz.config({ ...settings, maxPlayers: 129 }, 128), /Max players/);
+  const { room, guest } = roomHarness(mode, { maxPlayers: settings.maxPlayers });
+  for (let i = 0; i < 128; i++) {
+    const player = guest("Player " + i);
+    player.join();
+    assert.equal(player.read()[0].t, "joined");
+  }
+  assert.equal(room.players.size, 128);
+  const extra = guest("Another player");
+  extra.join();
+  assert.match(extra.read()[0].why, /room is full/);
+  room.stop();
+}
+
 {
   const { room, guest } = roomHarness("kahoot", { penalty: true, penaltyPoints: 50 }, "blue door");
   const a = guest("Mia"), b = guest("Lee");
@@ -266,4 +284,4 @@ function roomHarness(mode, overrides = {}, password = "") {
   assert.equal(h.join("Kim", guest.client.token).client.seat, 1);
   assert.match(traditional(false).join("Lee").messages.at(-1).why, /started/);
 }
-console.log("ok  0.2.9 penalties, encrypted passwords, locks, late joins, loot, lures and deadlines");
+console.log("ok  0.2.9 penalties, encrypted passwords, locks, late joins, loot, lures, deadlines and 128 seats in every spectator mode");

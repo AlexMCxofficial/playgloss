@@ -6,10 +6,11 @@ var PGQuiz = (function () {
   var FORMATS = { choice: "Multiple choice", tick: "Tick box", pairs: "Matching pairs" };
   var STORAGE = "playgloss-quiz-setup", LAUNCH = "playgloss-quiz-launch";
   var MAX_QUESTIONS = 1000, CUSTOM_SECONDS = 20;
+  var MAX_PLAYERS = 128, DEFAULT_PLAYERS = 30;
   var toggles = ["approve", "tiers", "partial", "powerUps", "timed", "leaderboard", "streaks", "preview", "podium"];
 
   function defaults(capacity, mode) {
-    var result = { mode: mode || "kahoot", lateJoin: true, penalty: false, penaltyPoints: 2, approve: true, maxPlayers: Math.min(24, capacity), tiers: true, rounds: 10,
+    var result = { mode: mode || "kahoot", lateJoin: true, penalty: false, penaltyPoints: 2, approve: true, maxPlayers: Math.min(DEFAULT_PLAYERS, capacity), tiers: true, rounds: 10,
       format: "choice", choices: 4, partial: true, timed: false, leaderboard: true, streaks: true,
       preview: false, previewSeconds: 10, podium: true, questions: [] };
     if (Loot.tables[mode]) {
@@ -106,7 +107,7 @@ var PGQuiz = (function () {
       if (typeof data[key] !== "boolean") throw new Error("Invalid on/off setting for " + key + ".");
       result[key] = data[key];
     });
-    result.maxPlayers = integer(data.maxPlayers, mode === "kahoot" ? 2 : 1, capacity, "Max players on this device");
+    result.maxPlayers = integer(data.maxPlayers, mode === "kahoot" ? 2 : 1, capacity, "Max players for this room");
     result.rounds = integer(data.rounds, 1, MAX_QUESTIONS, "Round count");
     result.choices = integer(data.choices, 2, 4, "Choice or pair count");
     result.previewSeconds = integer(data.previewSeconds, 5, 20, "Preview time");
@@ -183,10 +184,10 @@ var PGQuiz = (function () {
   }
 
   function deviceCapacity(internet) {
-    if (internet) return Promise.resolve(PGAdvanced.enabled() && PGInternet.supported() && PGInternet.endpoint() ? 24 : 0);
+    if (internet) return Promise.resolve(PGAdvanced.enabled() && PGInternet.supported() && PGInternet.endpoint() ? MAX_PLAYERS : 0);
     if (typeof window === "undefined" || !window.__TAURI__ || !window.__TAURI__.core) return Promise.resolve(0);
     return window.__TAURI__.core.invoke("quiz_capacity").then(function (n) {
-      return Number.isInteger(n) && n >= 2 && n <= 128 ? n : 0;
+      return Number.isInteger(n) && n >= 2 && n <= MAX_PLAYERS ? n : 0;
     }).catch(function () { return 0; });
   }
 

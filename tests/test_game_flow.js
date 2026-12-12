@@ -159,6 +159,7 @@ function sandbox(htmlFile, extra) {
     click(B.page, btn(setup, "Host a game"));
     assert(!buttons(setup).filter(b => b.textContent === "Host a game").at(-1).disabled);
     assert(B.ctx.PGQuiz.enabled(true));
+    assert.equal(await B.ctx.PGQuiz.deviceCapacity(true), 128);
     assert(!B.ctx.PGQuiz.enabled(false));
   });
 
@@ -289,6 +290,21 @@ function sandbox(htmlFile, extra) {
     assert.equal(saved.g.penalty, true);
     assert.equal(saved.g.penaltyPoints, 2);
     assert.equal(D.page.byId.game.hidden, false);
+  });
+
+  await test("all spectator internet setups start at 30 seats and let the host choose 128", async () => {
+    H.load(["js/online/quiz-setup.js"]);
+    for (const mode of ["kahoot", "gold", "fish"]) {
+      const setup = hp.mk("div");
+      const settings = H.ctx.PGQuiz.defaults(128, mode);
+      H.ctx.PGQuizSetup.draw(setup, settings, 128, () => {}, true);
+      const [tabs, panel] = setup.children;
+      click(hp, btn(tabs, "Max Players"));
+      const input = find(panel, node => node.tagName === "input");
+      assert.equal(Number(input.value), 30);
+      assert.equal(Number(input.max), 128);
+      assert.match(panel.textContent, /Internet rooms support up to 128 players/);
+    }
   });
 
   await test("Kahoot-like setup tabs save each option under its own setting", async () => {

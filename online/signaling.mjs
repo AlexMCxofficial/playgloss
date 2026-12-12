@@ -4,6 +4,7 @@ import { createHmac, randomBytes } from "node:crypto";
 const roomLease = 90_000;
 const negotiationLease = 40_000;
 const signalLimit = 64 * 1024;
+const maxRoomPlayers = 128;
 const routePattern = /^\/v1\/rooms(?:\/([a-f0-9]{32})(?:\/([a-f0-9]{32}))?)?$/;
 const commonHeaders = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
 const token = () => randomBytes(32).toString("base64url");
@@ -93,7 +94,8 @@ export function apply(room, { method, auth, peerId, payload }, options, now) {
   const peer = room.peers.get(peerId);
   if (method === "POST" && !auth) {
     if (peer) return failure(409, "That connection already exists.");
-    if (room.peers.size >= (options.maxPeers ?? 32) * 2 + 8) return failure(503, "The room is busy. Try again shortly.");
+    // Leave room for reconnects while existing negotiations finish.
+    if (room.peers.size >= (options.maxPeers ?? maxRoomPlayers) * 2 + 8) return failure(503, "The room is busy. Try again shortly.");
     const secret = token();
     room.peers.set(peerId, { secret, expires: now + negotiationLease });
     return result(201, { secret, iceServers: iceServers(options, now) });

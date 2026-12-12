@@ -661,7 +661,7 @@
         probabilities.hidden = !value.tiers;
         saveQuiz();
         if (redraw) drawSetup();
-      });
+      }, internetRoom);
       probabilities.hidden = !quizSettings.tiers;
     }
     parent.appendChild(probabilities);

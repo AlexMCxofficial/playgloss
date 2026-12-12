@@ -157,12 +157,14 @@ Use Cloudflare Workers Free to give your signaling service a reusable HTTPS addr
 
 Enable **Advanced Mode** and set up your chosen connection before hosting. On the Play page, open **Online → Host a game → Custom rules → Advanced → Layout**, choose **Kahoot-like**, then host. Share the invite link or QR code with at least two players. The host controls the room and spectates.
 
+Kahoot-like, Gold Hunt, and Fish Catching start with **30 player seats**. In Advanced setup, use **Max Players** to set up to **128** for an internet room. Native LAN rooms use the host device’s memory-based limit and start with fewer seats when that limit is below 30.
+
 - Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to fly through green pipes. The default character is a yellow circle and the default sky is solid light blue. Your profile picture replaces the character and your banner replaces the sky when you have those images set. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
 - Power-ups start on. The host can switch them off under **Power-Ups**. Everyone receives the same round reward. The first two rounds grant 2x and Shield when those rewards are present. Other rewards are drawn from the host’s configured list. Choose one before submitting an answer.
 - With difficulty tiers on, one wheel spin sets each round's tier. Players get different questions at that tier. Set the number of rounds in Difficulty Tiers.
 - Turn tiers off to write or import an ordered set of up to 1,000 questions with per-question points, multipliers and answer formats. Multiple choice, tick box and matching pairs are supported.
 - Customize admission, room size, previews, and timed scoring. In **Leaderboard**, choose whether to show the top five after each question and whether to display streaks. Use **Podium** to show up to three finishers at the end. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.
-- Partial scoring for tick boxes and matching pairs is on by default. Correct tick-box selections earn a share, with incorrect selections offsetting them. Each correct match earns a share. Turn partial scoring off in Answer Format to award points only for a fully correct answer. Only fully correct answers build streaks. Internet rooms support up to 24 players. The native LAN room limit is estimated from system memory and capped at 128. Export/Import saves the spectator settings, wheel settings and custom questions together.
+- Partial scoring for tick boxes and matching pairs is on by default. Correct tick-box selections earn a share, with incorrect selections offsetting them. Each correct match earns a share. Turn partial scoring off in Answer Format to award points only for a fully correct answer. Only fully correct answers build streaks. Export/Import saves the spectator settings, wheel settings and custom questions together.
 
 ### Gold Hunt and Fish Catching
 

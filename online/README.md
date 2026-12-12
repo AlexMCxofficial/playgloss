@@ -54,4 +54,4 @@ Signaling introduces the peers. The game uses encrypted WebRTC data channels, an
 
 The signaling service issues TURN credentials that last one hour. Configure the relay’s connection and bandwidth limits. The Cloudflare Worker provides signaling. TURN availability and cost depend on the relay you use. [WebRTC signaling and ICE](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling)
 
-Internet rooms support up to 24 spectator players. A room expires after about 90 seconds without a host poll. Keep the host’s tab or app open while you play.
+Kahoot-like, Gold Hunt, and Fish Catching internet rooms support up to 128 players. New rooms start with 30 player seats. If you operate a signaling service, redeploy the updated Worker or restart the updated Node server to handle a full room joining at once. A room expires after about 90 seconds without a host poll. Keep the host’s tab or app open while you play.

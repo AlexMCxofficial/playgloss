@@ -58,8 +58,35 @@ async function main() {
     await invoke(path, "POST", null, null, 404);
   }
 
-  try { await exercise(invokeNode); }
-  finally { server.close(); }
+  const peerPath = (room, index) => room + "/" + index.toString(16).padStart(32, "0");
+
+  async function exerciseClassroom(invoke) {
+    const host = await invoke("/v1/rooms", "POST", null, null, 201);
+    const room = "/v1/rooms/" + host.roomId;
+    const guests = [];
+    for (let i = 0; i < 128; i++) {
+      const path = peerPath(room, i);
+      const guest = await invoke(path, "POST", null, null, 201);
+      await invoke(path, "POST", guest.secret, "offer-" + i);
+      guests.push({ path, secret: guest.secret });
+    }
+    const { offers } = await invoke(room, "GET", host.secret);
+    assert.equal(offers.length, 128);
+    for (const [i, { path, secret }] of guests.entries()) {
+      await invoke(path, "POST", host.secret, "answer-" + i);
+      assert.deepEqual(await invoke(path, "GET", secret), { answer: "answer-" + i });
+    }
+    assert.deepEqual(await invoke(room, "GET", host.secret), { offers: [] });
+    await invoke(peerPath(room, 128), "POST", null, null, 201);
+    await invoke(room, "DELETE", host.secret);
+    await invoke(guests[0].path, "GET", guests[0].secret, null, 404);
+    await invoke(guests[127].path, "GET", guests[127].secret, null, 404);
+  }
+
+  try {
+    await exercise(invokeNode);
+    await exerciseClassroom(invokeNode);
+  } finally { server.close(); }
 
   const hook = registerHooks({
     resolve(specifier, context, next) {
@@ -88,7 +115,10 @@ async function main() {
               return new Map(Array.from(records).filter(([key]) => key.startsWith(prefix))
                 .map(([key, value]) => [key, structuredClone(value)]));
             },
-            async delete(keys) { for (const key of [].concat(keys)) records.delete(key); },
+            async delete(keys) {
+              assert([].concat(keys).length <= 128, "Durable Objects limit bulk deletes to 128 keys");
+              for (const key of [].concat(keys)) records.delete(key);
+            },
             async setAlarm(date) { storage.alarm = date; },
             async transaction(run) { return run(storage); }
           };
@@ -107,11 +137,12 @@ async function main() {
     return expected === 204 ? null : response.json();
   }
   await exercise(invokeWorker);
+  await exerciseClassroom(invokeWorker);
   const lease = await invokeWorker("/v1/rooms", "POST", null, null, 201);
   const storage = stores.get(lease.roomId);
   const object = env.ROOMS.getByName(lease.roomId);
   const room = "/v1/rooms/" + lease.roomId;
-  await invokeWorker(room + "/" + id, "POST", null, null, 201);
+  for (let i = 0; i < 128; i++) await invokeWorker(peerPath(room, i), "POST", null, null, 201);
   assert(storage.alarm > Date.now());
   await object.alarm();
   assert(await storage.get("room"));
@@ -121,7 +152,7 @@ async function main() {
   assert.equal((await storage.list({ prefix: "peer:" })).size, 0);
   await invokeWorker(room, "GET", lease.secret, null, 404);
 
-  console.log("ok  internet invites, Node and Worker signaling, TURN configuration, and expired-room cleanup");
+  console.log("ok  internet invites, 128-player Node and Worker signaling, TURN configuration, and expired-room cleanup");
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });

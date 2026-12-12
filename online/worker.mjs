@@ -4,6 +4,17 @@ import { apply, failure, headersFor, openRoom, readSignal, roomId, route, signal
 const creationHeader = "X-PlayGloss-Create";
 const peerPrefix = "peer:";
 const peerKey = id => peerPrefix + id;
+
+async function deleteKeys(tx, keys) {
+  const batchSize = 128;
+  for (let i = 0; i < keys.length; i += batchSize) await tx.delete(keys.slice(i, i + batchSize));
+}
+
+async function readPeers(tx, id) {
+  if (!id) return tx.list({ prefix: peerPrefix });
+  const key = peerKey(id), peer = await tx.get(key);
+  return peer ? new Map([[key, peer]]) : new Map();
+}
 const reply = ({ status, data }) =>
   new Response(data === undefined ? null : JSON.stringify(data), { status, headers: headersFor(status) });
 
@@ -39,7 +50,9 @@ export class SignalingRoom extends DurableObject {
     const response = await storage.transaction(async tx => {
       const now = Date.now(), meta = await tx.get("room");
       if (!meta || meta.expires <= now) return failure(404, "The room has closed or the invite has expired.");
-      const stored = await tx.list({ prefix: peerPrefix });
+      // Reservations need the outstanding count. Offer, answer, and cleanup requests for a peer only need that peer's record.
+      const reserving = method === "POST" && !auth;
+      const stored = await readPeers(tx, reserving ? null : path.peerId);
       const peers = new Map(Array.from(stored, ([key, value]) => [key.slice(peerPrefix.length), value]));
       const room = { meta, peers };
       const response = apply(room, { method, auth, peerId: path.peerId, payload }, options, now);
@@ -48,7 +61,7 @@ export class SignalingRoom extends DurableObject {
         else await tx.delete("room");
       }
       const removed = Array.from(stored.keys()).filter(key => !peers.has(key.slice(peerPrefix.length)));
-      if (removed.length) await tx.delete(removed);
+      await deleteKeys(tx, removed);
       for (const [id, peer] of peers) if (peer !== stored.get(peerKey(id))) await tx.put(peerKey(id), peer);
       return response;
     });
@@ -63,7 +76,7 @@ export class SignalingRoom extends DurableObject {
         await tx.setAlarm(meta.expires);
       } else {
         const peers = await tx.list({ prefix: peerPrefix });
-        await tx.delete(["room", ...peers.keys()]);
+        await deleteKeys(tx, ["room", ...peers.keys()]);
       }
     });
   }
