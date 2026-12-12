@@ -14,8 +14,6 @@ An English guess-the-meaning game for one to four players sharing one screen. Sp
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
 
-See the [PlayGloss 0.3.1 release notes](RELEASE_NOTES_0.3.1.md).
-
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
 The Windows, macOS, and Linux apps open in a resizable window by default. The starting size is 1120 × 630 where space allows, with room for the system dock or taskbar on smaller displays. Choose a startup mode under **Settings → General → Window mode**. Select **Windowed** to restore a resizable window after maximizing or going fullscreen. Press **F11** to switch for the current session.
