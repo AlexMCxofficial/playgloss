@@ -3,6 +3,7 @@ var PGInternet = (function () {
   "use strict";
 
   var STORAGE = "playgloss-signaling", delay = 1200, closes = [403, 404];
+  var defaultEndpoint = "https://playgloss-signaling.playgloss.workers.dev";
   var website = "https://alexmcxofficial.github.io/playgloss/";
   var iceDeadline = 8000;
 
@@ -268,6 +269,6 @@ var PGInternet = (function () {
     return { connect: connect, send: send, close: close };
   }
 
-  return { supported: supported, endpoint: endpoint, storage: STORAGE, website: website, publicPage: publicPage,
+  return { supported: supported, endpoint: endpoint, defaultEndpoint: defaultEndpoint, storage: STORAGE, website: website, publicPage: publicPage,
     host: host, guest: guest };
 })();

@@ -30,6 +30,9 @@ cpSync(source, target, {
   filter: file => !SKIP.has(relative(source, file).split(sep).join("/"))
 });
 
+// Use the rounded desktop artwork for icon previews and variants in the desktop build.
+cpSync(join(here, "src-tauri", "icons", "128x128@2x.png"), join(target, "icons", "desktop-icon.png"));
+
 let pages = 0, removed = 0;
 for (const name of readdirSync(target)) {
   if (!name.endsWith(".html")) continue;

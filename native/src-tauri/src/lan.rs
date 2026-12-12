@@ -39,7 +39,7 @@ const MAX_IP_HITS: usize = 150; // requests from one device per 10 seconds
 const POLL_SECS: u64 = 20; // how long a "wait for messages" request is held
 
 // The only files a guest may download. They come from the app's own embedded web folder.
-const ASSETS: [&str; 56] = [
+const ASSETS: [&str; 66] = [
     "/join.html",
     "/quiz-join.html",
     "/js/online/quiz.js",
@@ -82,6 +82,16 @@ const ASSETS: [&str; 56] = [
     "/img/quiz-chest.webp",
     "/img/quiz-chest-open.webp",
     "/img/quiz-fish.webp",
+    "/img/quiz-ripples.webp",
+    "/img/fish/coelacanth.webp",
+    "/img/fish/frenzy.webp",
+    "/img/fish/grouper.webp",
+    "/img/fish/jelly.webp",
+    "/img/fish/koi.webp",
+    "/img/fish/perch.webp",
+    "/img/fish/ray.webp",
+    "/img/fish/sprat.webp",
+    "/img/fish/sunfin.webp",
     "/icons/icon-192.png",
     "/icons/icon-512.png",
     "/fonts/lato-latin-400-normal.woff2",

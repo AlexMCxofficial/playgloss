@@ -1,7 +1,7 @@
 // PlayGloss service worker. MIT License (see LICENSE).
 // Keeps a copy of the game on the device so it works offline.
 // When you change any file in web/, change the number in CACHE so devices fetch the new version.
-var CACHE = "playgloss-v41";
+var CACHE = "playgloss-v43";
 var FILES = [
   "./", "startup.html", "marketplace.html", "index.html", "play.html", "join.html", "quiz-host.html", "quiz-join.html", "docs.html", "settings.html", "manifest.json", "logo.svg",
   "css/style.css",
@@ -18,6 +18,9 @@ var FILES = [
   "fonts/fira-code-latin-wght-normal.woff2", "fonts/jetbrains-mono-latin-wght-normal.woff2",
   "fonts/lato-latin-400-normal.woff2", "fonts/lato-latin-700-normal.woff2", "fonts/lato-latin-900-normal.woff2",
   "img/heart.png", "img/quiz-chest.webp", "img/quiz-chest-open.webp", "img/quiz-fish.webp",
+  "img/quiz-ripples.webp", "img/fish/sprat.webp", "img/fish/sunfin.webp", "img/fish/perch.webp",
+  "img/fish/ray.webp", "img/fish/koi.webp", "img/fish/grouper.webp", "img/fish/frenzy.webp",
+  "img/fish/jelly.webp", "img/fish/coelacanth.webp",
   "icons/icon-192.png", "icons/icon-512.png", "icons/apple-touch-icon.png"
 ];
 

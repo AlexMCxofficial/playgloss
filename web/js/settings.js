@@ -122,6 +122,40 @@
     $("splash-web").hidden = APP;
   }
 
+  var iconPicker, iconStatus = $("app-icon-status"), translucency = $("app-icon-translucency");
+  function paintIcon() {
+    var icon = PGAppIcon.get();
+    pressed("data-icon-style", icon.style);
+    $("app-icon-clear").hidden = icon.style !== "clear";
+    $("app-icon-tint").hidden = icon.style !== "tinted";
+    translucency.value = icon.translucency;
+    $("app-icon-translucency-value").textContent = icon.translucency + "%";
+    if (icon.style === "tinted" && !iconPicker) {
+      iconPicker = ColorPicker.create({ value: icon.color, onChange: function (color) { saveIcon({ color: color }); } });
+      $("app-icon-tint").append(iconPicker.el);
+    }
+    PGAppIcon.preview($("app-icon-preview")).catch(function () {
+      iconStatus.textContent = "The icon preview could not be loaded.";
+    });
+  }
+
+  function saveIcon(change) {
+    iconStatus.textContent = "";
+    try {
+      PGAppIcon.set(change).catch(function () {
+        iconStatus.textContent = "The desktop icon could not be updated.";
+      });
+      paintIcon();
+    } catch (err) {
+      iconStatus.textContent = "The app icon preference could not be saved.";
+    }
+  }
+
+  document.querySelectorAll("[data-icon-style]").forEach(function (button) {
+    button.onclick = function () { saveIcon({ style: button.dataset.iconStyle }); };
+  });
+  translucency.addEventListener("input", function () { saveIcon({ translucency: Number(translucency.value) }); });
+
   function onlineOn() { try { return localStorage.getItem("online") === "1"; } catch (e) { return false; } }
   function paintOnline() {
     $("online-section").hidden = !APP;
@@ -268,6 +302,32 @@
 
   var signalingInput = $("online-signaling"), signalingStatus = $("online-signaling-status");
   signalingInput.value = PGInternet.endpoint();
+  var signalingDialog = $("signaling-default-dialog"), dismissWarning = $("signaling-default-dismiss");
+  var ignoreSignalingWarning = "playgloss-hide-signaling-warning";
+  function fillSignalingDefault() {
+    signalingInput.value = PGInternet.defaultEndpoint;
+    signalingStatus.textContent = "Press Save to use the shared PlayGloss service.";
+    $("online-signaling-save").focus();
+  }
+  $("online-signaling-default").onclick = function () {
+    if (!PGAdvanced.enabled()) return;
+    try {
+      if (localStorage.getItem(ignoreSignalingWarning) === "1") return fillSignalingDefault();
+    } catch (err) {}
+    dismissWarning.checked = false;
+    signalingDialog.returnValue = "";
+    signalingDialog.showModal();
+  };
+  signalingDialog.querySelectorAll("button").forEach(function (button) {
+    button.onclick = function () { signalingDialog.close(button.value); };
+  });
+  signalingDialog.addEventListener("close", function () {
+    if (signalingDialog.returnValue !== "use") return;
+    if (dismissWarning.checked) {
+      try { localStorage.setItem(ignoreSignalingWarning, "1"); } catch (err) {}
+    }
+    fillSignalingDefault();
+  });
   $("online-signaling-save").onclick = function () {
     if (!PGAdvanced.enabled()) return;
     var value = signalingInput.value.trim(), endpoint = Link.signaling(value);
@@ -291,6 +351,7 @@
   paint();
   paintModes();
   paintSplash();
+  paintIcon();
   paintOnline();
   paintAdvanced();
 })();

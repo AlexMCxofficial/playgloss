@@ -306,8 +306,17 @@ dialog.warn .small{background:#fff;color:#8b1a1a;border-color:#fff}
 
 /* settings page */
 .settings{align-items:stretch}
-.setrow{display:grid;grid-template-columns:6rem 1fr;gap:.75rem;align-items:center;margin:.9rem 0}
+.setrow{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:.75rem;align-items:center;margin:.9rem 0}
 .setrow .row{margin-top:0;justify-content:flex-start}
+.app-icon-preview{display:grid;place-items:center;width:5rem;aspect-ratio:1;border-radius:.75rem;border:1px solid var(--border);
+  background:conic-gradient(var(--surface) 25%,var(--bg) 0 50%,var(--surface) 0 75%,var(--bg) 0) 0 0/1rem 1rem}
+.app-icon-preview img{width:80%;height:auto}
+#app-icon-translucency{display:block;width:100%;margin:.35rem 0 0}
+#app-icon-translucency-value{font-variant-numeric:tabular-nums}
+.setrow.signaling-row{grid-template-columns:1fr;gap:.45rem}
+.signaling-controls input{flex:1 1 100%;width:100%;min-width:0}
+.signaling-warning-choice{display:flex;gap:.5rem;justify-content:center;align-items:center;margin-top:1rem}
+#signaling-default-dialog h2{margin:0 0 .75rem;font-size:1.25rem}
 .setlabel{font-weight:700}
 .setrow[hidden],.setcustom[hidden]{display:none}
 .setcustom{max-width:24rem;margin:.5rem 0 1rem;padding:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:12px}
@@ -792,24 +801,50 @@ html[data-live-wallpaper] body::before{content:none}
 .quiz-chest-icon{display:block;width:min(100%,7rem);aspect-ratio:32/27;object-fit:contain}
 .quiz-chest-pick{font-weight:700;color:var(--fg)}
 .quiz-fishing-water{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:.75rem;
-  min-height:clamp(5.5rem,21vh,12rem);background:#a5d9dd;isolation:isolate}
-.quiz-fishing-water::before{content:"";position:absolute;inset:43% 0 0;z-index:-1;background:#428d9e}
-.quiz-fishing-water .quiz-fish-icon{grid-area:1/1;width:clamp(3.2rem,14vw,7.4rem);height:auto;transform:translate(75%,32%);opacity:.5}
-.quiz-bobber{grid-area:1/1;width:1.45rem;height:1rem;position:relative;z-index:1;
-  border:2px solid #17394a;border-radius:50%;background:#fff6db;box-shadow:0 0 0 .5rem #d4fcff72}
+  min-height:clamp(7rem,24vh,13rem);background:linear-gradient(#bde6ef,#7bc5d9 29%,#53adc2 29%,#236c8c 70%,#184564);
+  isolation:isolate}
+.quiz-fishing-water::before,.quiz-fishing-water::after{content:"";position:absolute;inset:0;pointer-events:none}
+.quiz-fishing-water::before{z-index:-1;top:25%;opacity:.65;background:url("../img/quiz-ripples.webp") repeat;
+  background-size:17.5rem 6rem;animation:quiz-wave-drift 16s linear infinite}
+.quiz-fishing-water::after{z-index:1;top:52%;opacity:.23;background:url("../img/quiz-ripples.webp") repeat;
+  background-size:21rem 7.2rem;animation:quiz-wave-return 22s linear infinite}
+.quiz-swimmer{position:absolute;left:18%;top:69%;width:clamp(2.9rem,12vw,6.4rem);opacity:.66;
+  transform:translate(-50%,-50%);animation:quiz-swim 7.4s ease-in-out infinite}
+.quiz-swimming-fish{position:relative;display:block;aspect-ratio:320/255;animation:quiz-turn 7.4s ease-in-out infinite}
+.quiz-swimming-fish img{position:absolute;inset:0;width:100%;height:100%}
+.quiz-fish-body{clip-path:inset(0 0 0 29%)}
+.quiz-fish-tail{clip-path:inset(0 66% 0 0);transform-origin:32% 50%;animation:quiz-tail .32s ease-in-out infinite alternate}
+.quiz-bobber{grid-area:1/1;width:1.45rem;height:1rem;position:relative;z-index:2;
+  border:2px solid #17394a;border-radius:50%;background:#fff6db;box-shadow:0 0 0 .3rem #e3fbff55,0 0 0 .65rem #d4fcff24;
+  animation:quiz-bob 1.45s ease-in-out infinite alternate}
 .quiz-bobber::before{content:"";position:absolute;bottom:100%;left:50%;width:2px;height:10rem;background:#17394a}
 .quiz-bobber::after{content:"";position:absolute;inset:48% 0 0;background:#a63f38;border-radius:0 0 99px 99px}
-.quiz-fishing-water[data-fishing="cast"] .quiz-bobber,.quiz-fishing-water[data-fishing="catch"] .quiz-bobber{display:none}
-.quiz-fishing-water[data-fishing="hooked"] .quiz-bobber{animation:quiz-bob .45s ease-in-out 2 alternate}
-.quiz-fishing-water[data-fishing="catch"] .quiz-fish-icon{width:clamp(4.6rem,20vw,9rem);transform:none;opacity:1;animation:quiz-catch .35s ease-out}
-@keyframes quiz-bob{to{transform:translateY(.45rem)}}
-@keyframes quiz-catch{from{transform:translateY(32%);opacity:.45}}
+.quiz-fishing-water[data-fishing="cast"] .quiz-bobber{display:none}
+.quiz-fishing-water[data-fishing="hooked"] .quiz-bobber{animation:quiz-bob .28s ease-in-out infinite alternate}
+.quiz-fishing-water[data-fishing="hooked"] .quiz-swimmer{left:52%;top:63%;opacity:.85;animation:quiz-tug .36s ease-in-out infinite alternate}
+.quiz-fishing-water[data-fishing="hooked"] .quiz-swimming-fish{animation:none;transform:rotate(-15deg)}
+.quiz-fishing-water[data-fishing="catch"] > .quiz-fish-icon{z-index:2;width:clamp(6.2rem,26vw,12rem);
+  height:auto;filter:drop-shadow(0 .35rem .65rem #102b3f78);animation:quiz-catch .55s cubic-bezier(.17,.75,.37,1.15) both}
+@keyframes quiz-wave-drift{to{background-position:17.5rem 0}}
+@keyframes quiz-wave-return{to{background-position:-21rem 0}}
+@keyframes quiz-swim{
+  0%,100%{left:18%;top:69%} 26%{left:51%;top:54%} 46%,54%{left:82%;top:65%} 76%{left:49%;top:78%} 96%{left:18%;top:70%}
+}
+@keyframes quiz-turn{
+  0%,100%{transform:rotateY(0deg) rotate(-9deg)} 26%{transform:rotateY(0deg) rotate(2deg)}
+  45%{transform:rotateY(0deg) rotate(10deg)} 54%{transform:rotateY(180deg) rotate(-10deg)}
+  76%{transform:rotateY(180deg) rotate(5deg)} 93%{transform:rotateY(180deg) rotate(12deg)}
+}
+@keyframes quiz-tail{from{transform:scaleX(.77) skewY(-5deg)}to{transform:scaleX(1) skewY(6deg)}}
+@keyframes quiz-tug{from{transform:translate(-50%,-50%) rotate(-5deg)}to{transform:translate(-48%,-65%) rotate(6deg)}}
+@keyframes quiz-bob{to{transform:translateY(.4rem) rotate(-10deg)}}
+@keyframes quiz-catch{from{transform:translateY(54%) scale(.52) rotate(-14deg);opacity:.4}}
 .quiz-gold-score::before{content:"";display:inline-block;width:.72em;height:.72em;margin-inline-end:.35em;border:2px solid #c58d20;border-radius:50%;background:#f1c45d}
 .quiz-guest-feed{margin-top:.7rem}
 .quiz-catch-feed{margin:.25rem 0;padding:0;list-style:none}
 .quiz-catch-feed li:first-child{animation:quiz-rise .25s ease-out}
 .quiz-catch-feed li{display:flex;align-items:center;gap:.45rem;padding:.27rem 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}
-.quiz-catch-feed .quiz-fish-icon{width:1.65rem;height:auto;flex:none}
+.quiz-catch-feed .quiz-fish-icon{width:2.45rem;height:auto;flex:none}
 .quiz-frenzy{font-weight:700;color:var(--fg)}
 .quiz-distraction{position:fixed;z-index:10;top:45%;inset-inline-start:5%;pointer-events:none;max-width:80%;
   padding:.65rem .85rem;border-radius:1rem;background:var(--surface);color:var(--fg);border:1px solid var(--border);
@@ -825,5 +860,6 @@ html[data-live-wallpaper] body::before{content:none}
 @media(prefers-reduced-motion:reduce){
   .quiz-distraction{animation:none;top:auto;bottom:1rem}
   .quiz-catch-feed li:first-child{animation:none}
-  .quiz-fishing-water .quiz-bobber,.quiz-fishing-water[data-fishing="catch"] .quiz-fish-icon{animation:none}
+  .quiz-fishing-water::before,.quiz-fishing-water::after,
+  .quiz-fishing-water[data-fishing] :is(.quiz-swimmer,.quiz-swimming-fish,.quiz-fish-tail,.quiz-bobber,.quiz-fish-icon){animation:none}
 }

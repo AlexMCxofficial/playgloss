@@ -21,7 +21,9 @@ var sw = read("web/sw.js"), files = new Function(sw.replace(/self\.addEventListe
 files.forEach(function (f) { if (f !== "./") assert(fs.existsSync(path.join(root, "web", f)), "sw.js lists a missing file: " + f); });
 console.log("ok  every file in the offline cache exists (" + files.length + " checked)");
 
-["img/quiz-chest.webp", "img/quiz-chest-open.webp", "img/quiz-fish.webp"].forEach(function (file) {
+var Loot = require("../web/js/online/quiz-loot");
+var catches = Loot.tables.fish.map(function (item) { return "img/fish/" + item[0] + ".webp"; });
+["img/quiz-chest.webp", "img/quiz-chest-open.webp", "img/quiz-fish.webp", "img/quiz-ripples.webp"].concat(catches).forEach(function (file) {
   assert(files.includes(file), file + " must be available offline");
   assert(served.includes("/" + file), "LAN guests cannot download " + file);
 });

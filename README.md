@@ -8,17 +8,17 @@ An English guess-the-meaning game for one to four players sharing one screen. Sp
 - Host or join WebRTC rooms across networks from the website or a supported app. The native app also supports offline LAN rooms.
 - Play in the browser: https://alexmcxofficial.github.io/playgloss/
 
-**Hosting across networks?** Follow the [free internet hosting setup](#free-internet-hosting-setup). It includes the Cloudflare commands and the PlayGloss settings.
+**Hosting across networks?** Use the shared PlayGloss signaling service or follow the [free internet hosting setup](#free-internet-hosting-setup) to run your own.
 
 ## Download
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
 
-See the [PlayGloss 0.3.0 release notes](RELEASE_NOTES_0.3.0.md).
+See the [PlayGloss 0.3.1 release notes](RELEASE_NOTES_0.3.1.md).
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
-The Windows, macOS, and Linux apps open in a resizable window by default. The starting size is 1120 × 630 where space allows, with room for the system dock or taskbar on smaller displays. Choose a startup mode under **Settings → General → Window mode**. Press **F11** to switch for the current session.
+The Windows, macOS, and Linux apps open in a resizable window by default. The starting size is 1120 × 630 where space allows, with room for the system dock or taskbar on smaller displays. Choose a startup mode under **Settings → General → Window mode**. Select **Windowed** to restore a resizable window after maximizing or going fullscreen. Press **F11** to switch for the current session.
 
 In the Windows installer, select **Acknowledge** after reviewing the MIT License. **Launch PlayGloss** is checked by default, and you can opt in to a desktop shortcut on the final screen.
 
@@ -40,18 +40,18 @@ Winget and F-Droid listings are not available yet. The Windows installer is unsi
 Run the matching command from your downloads directory. The `.deb` is for Debian and Ubuntu, and the RPM is for distributions with compatible WebKitGTK 4.1 packages.
 
 ```sh
-sudo apt install ./PlayGloss_0.3.0_amd64.deb
-sudo dnf install ./PlayGloss_0.3.0_amd64.rpm
+sudo apt install ./PlayGloss_0.3.1_amd64.deb
+sudo dnf install ./PlayGloss_0.3.1_amd64.rpm
 ```
 
 For the AppImage, replace the filename if your download uses a different architecture suffix.
 
 ```sh
-chmod +x ./PlayGloss_0.3.0_amd64.AppImage
-./PlayGloss_0.3.0_amd64.AppImage
+chmod +x ./PlayGloss_0.3.1_amd64.AppImage
+./PlayGloss_0.3.1_amd64.AppImage
 ```
 
-If FUSE is unavailable, use `./PlayGloss_0.3.0_amd64.AppImage --appimage-extract-and-run`. The [browser launcher](linux/README.md) is available as `PlayGloss_0.3.0_linux_browser.tar.gz`.
+If FUSE is unavailable, use `./PlayGloss_0.3.1_amd64.AppImage --appimage-extract-and-run`. The [browser launcher](linux/README.md) is available as `PlayGloss_0.3.1_linux_browser.tar.gz`.
 
 ### Install on macOS
 
@@ -111,7 +111,8 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
   - **Advanced Custom Mode Configurations**: export or import the whole Custom setup plus the Advanced settings as one JSON file. Without Advanced Mode the same box is called **Custom Mode Configurations**. Saving a file, sharing it or copying the text all work on Windows, macOS, Linux, Android and in the browser.
   - **Export question**: before every Start game or Host a game with Custom rules, with or without Advanced Mode, PlayGloss asks "Would you like to export this configuration?". Tick "Don't show this again" to stop it (you can turn it back on in the same box).
 - **Documentation navigation (0.1.7):** the Documentation page has tabs and sub-tabs (Getting Started, Game Modes, Settings, Online Play, Download and Install, Privacy and Legal) and a search bar. On large screens it is a sidebar with a toggle icon, and Settings → General → Documentation puts it on the left or the right. On tablets and phones it is a drawer opened with the Contents button (always on the left on phones, where the choice is greyed out). Fixed: choosing Image as the background type in Settings now shows the picture picker and highlights Image.
-- **App startup (0.1.8).** PlayGloss briefly shows its logo on launch and uses your saved Light or Dark theme. Turn it off under **Settings → General → Startup splash screen**. The website shows this setting disabled.
+- **App startup.** The installed app briefly shows the PlayGloss logo on launch. With the Extreme color scheme selected, it shows a dark red Extreme Color splash. Turn the splash off under **Settings → General → Startup splash screen**.
+- **App icon.** Under **Settings → General → App icon**, choose from three rounded styles. Keep **Default**, set **Clear** translucency from 1% to 99%, or use the shared Presets, Hex, RGB, and Wheel picker for **Tinted**. The preference applies to the browser tab and installed startup artwork, and to the running desktop window icon or macOS Dock icon where the platform supports it. Android and installed web app launchers use their packaged icons.
 - **About.** Check the version and copyright at the bottom of Settings.
 - **Audio (0.1.9).** Game and interface sounds are on at 50% by default. Use **Settings → General** to turn audio off or set its volume from 0% to 100%. LAN guests can use **Audio settings** on the join page.
 - **Local player artwork:** In Solo, 1 vs 1, or 2 vs 2 setup, select **Edit artwork** next to a player. With Custom rules on, find the same button under **Teams**. Profile pictures and banners start blank and are saved per mode and player slot on this device.
@@ -128,7 +129,7 @@ The full rules, the exact odds and install steps for every platform are in [`web
 
 ## Play Online
 
-In the native app, use **Settings → Play Online → Allow LAN hosting** for same-network rooms. To host across networks from the app or website, turn on **Settings → Advanced Mode** and save your own signaling URL. Then choose **Play → Online → Host a game** and select the connection type in the native app. Follow the steps below to get a free signaling URL.
+In the native app, use **Settings → Play Online → Allow LAN hosting** for same-network rooms. To host across networks from the app or website, turn on **Settings → Advanced Mode**. Under **Internet hosting**, enter your own HTTPS signaling URL or choose **Use defaults** to fill the shared PlayGloss URL, then click **Save**. The shared service may be unavailable when it reaches its usage limits. You can suppress the warning when you confirm. Then choose **Play → Online → Host a game** and select the connection type in the native app.
 
 Share the invite link or QR code. Guests can open the link in a browser or paste it into **Play → Online → Join a game**. LAN guests need the host’s network. Internet guests can join from a different network. All guest pages have light, dark, and **E** controls. Press **E** on a keyboard to toggle the Extreme color scheme.
 
@@ -168,7 +169,7 @@ Enable **Advanced Mode** and set up your chosen connection before hosting. On th
 Choose **Blooket-like** in the host’s **Advanced → Layout** settings, then choose **Gold Hunt** or **Fish Catching**. Each game has a separate configuration. Set the duration, customize loot with the same percentage editor as the Traditional wheel, and watch the live leaderboard. Both modes use answer points to break ties and support custom questions, Gloss Flight in the lobby, and an optional podium.
 
 - **Gold Hunt.** Answer correctly to choose one of three chests. The result reveals all three rewards and highlights your pick. Resolve any take or swap, then tap or click **Continue**. Chests can award or multiply gold, take or swap gold with another player, or feed the Dragon’s Treasure. The treasure pays out the accumulated gold lost to the dragon.
-- **Fish Catching.** Cast into the illustrated water, reel in when you see **Hooked!**, and answer correctly to land the fish. Unlock better lures by making catches. A Fishing Frenzy doubles catch weight for 12 seconds. The host can enable drifting jellyfish distractions.
+- **Fish Catching.** Watch the fish swim under white ripples, cast, and reel in when you see **Hooked!**. Answer correctly to reveal the catch’s own artwork. Unlock better lures by making catches. A Fishing Frenzy doubles catch weight for 12 seconds. The host can enable drifting jellyfish distractions.
 - **Answering.** Tap a multiple-choice tile to submit it. Answer feedback uses green for correct answers and red for incorrect selections. A wrong answer starts a three-second review before **Continue** becomes available. Gold Hunt and Fish Catching play without power-ups.
 
 ### Room access and wrong answers

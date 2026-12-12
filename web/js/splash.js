@@ -22,6 +22,13 @@ var PGSplash = (function () {
       Promise.resolve(windowReady).then(function () { window.location.replace("index.html"); });
     };
     if (enabled()) {
+      if (PGTheme.get().scheme === "extreme") {
+        document.documentElement.dataset.startupColor = "extreme";
+        document.getElementById("startup-color").hidden = false;
+      }
+      if (PGAppIcon.get().style !== "default") {
+        PGAppIcon.preview(document.getElementById("startup-icon")).catch(function () {});
+      }
       splash.hidden = false;
       PGAudio.startup();
       window.setTimeout(openHome, 750);

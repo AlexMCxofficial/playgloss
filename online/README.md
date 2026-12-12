@@ -1,6 +1,10 @@
 # Set up PlayGloss internet hosting
 
-Enable **Advanced Mode** and save your own signaling URL to host internet rooms. Guests only need the invite link or QR code. The native app can host on the same network using its LAN relay.
+Enable **Advanced Mode** and save the shared PlayGloss signaling URL or your own HTTPS URL to host internet rooms. Guests only need the invite link or QR code. The native app can host on the same network using its LAN relay.
+
+## Shared PlayGloss service
+
+In **Settings → Advanced Mode → Internet hosting**, choose **Use defaults**, confirm, then select **Save**. The shared PlayGloss service may be unavailable when it reaches its usage limits. The steps below set up your own service.
 
 ## Free HTTPS URL with Cloudflare Workers
 

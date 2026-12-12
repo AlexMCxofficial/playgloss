@@ -6,6 +6,40 @@ mod lan;
 mod memory;
 mod quiz;
 
+#[tauri::command]
+async fn set_dock_icon(app: tauri::AppHandle, png: Option<Vec<u8>>) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        use objc2::{AllocAnyThread, MainThreadMarker};
+        use objc2_app_kit::{NSApplication, NSImage};
+        use objc2_foundation::NSData;
+
+        if png.as_ref().is_some_and(|bytes| bytes.len() > 256 * 1024) {
+            return Err("The icon is too large.".into());
+        }
+        let (sender, mut receiver) = tauri::async_runtime::channel(1);
+        app.run_on_main_thread(move || {
+            let apply = || -> Result<(), String> {
+                let mtm = MainThreadMarker::new().ok_or("The Dock icon requires the main thread.")?;
+                let image = png.as_ref().map(|bytes| {
+                    let data = NSData::with_bytes(bytes);
+                    NSImage::initWithData(NSImage::alloc(), &data)
+                        .ok_or("The Dock icon could not be decoded.")
+                }).transpose()?;
+                unsafe { NSApplication::sharedApplication(mtm).setApplicationIconImage(image.as_deref()) };
+                Ok(())
+            };
+            let _ = sender.try_send(apply());
+        }).map_err(|error| error.to_string())?;
+        receiver.recv().await.ok_or("The Dock icon could not be updated.")?
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, png);
+        Err("The macOS Dock is unavailable on this platform.".into())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -19,6 +53,7 @@ pub fn run() {
             lan::lan_start,
             lan::lan_start_quiz,
             quiz::quiz_capacity,
+            set_dock_icon,
             lan::lan_stop,
             lan::lan_send,
             lan::lan_close,

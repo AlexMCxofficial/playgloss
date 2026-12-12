@@ -25,12 +25,24 @@
   }
   h1 { margin: 0; font-size: clamp(2rem, 8vw, 3rem); }
   img { width: clamp(7rem, 32vw, 10rem); height: auto; }
+  html[data-startup-color="extreme"] { background:#15050a; color:#ffede8; color-scheme:dark; }
+  [data-startup-color="extreme"] main {
+    background: radial-gradient(ellipse at 50% 65%, #7c1919 0%, #380910 38%, #15050a 75%);
+  }
+  [data-startup-color="extreme"] img {
+    filter: drop-shadow(0 .3rem 1.4rem #ff4b3980);
+    animation: extreme-startup .58s ease-out both;
+  }
+  .startup-color { margin:0; color:#ffb7a7; font-weight:750; letter-spacing:.18em; text-transform:uppercase; }
+  @keyframes extreme-startup { from { opacity:.2; transform:scale(.84) rotate(-12deg); } }
+  @media (prefers-reduced-motion: reduce) { [data-startup-color="extreme"] img { animation:none; } }
 </style>
 </head>
 <body>
 <main id="startup-splash" hidden>
 <h1>PlayGloss</h1>
-<img src="logo.svg" width="200" height="200" alt="">
+<img id="startup-icon" src="logo.svg" width="200" height="200" alt="">
+<p class="startup-color" id="startup-color" hidden>Extreme Color</p>
 </main>
 </body>
 </html>

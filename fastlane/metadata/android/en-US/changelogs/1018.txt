@@ -1,0 +1,1 @@
+Fish Catching now has a swimming fish, white ripples, and unique art for every catch. Choose a rounded Default, Clear, or Tinted icon for your startup screen. Extreme Color has its own startup splash. In Advanced Mode, Use defaults fills in the shared PlayGloss signaling URL after a usage-limit warning. Tap Save to use it.

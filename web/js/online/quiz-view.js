@@ -204,9 +204,11 @@ var QuizView = (function () {
     return section;
   }
 
-  function fishArt() {
+  function fishArt(id, label) {
+    // Older hosts supply the loot's display name only.
+    var loot = QuizLoot.tables.fish.find(function (item) { return item[0] === id || item[1] === label; });
     var fish = el("img", "quiz-fish-icon");
-    fish.src = "img/quiz-fish.webp";
+    fish.src = loot ? "img/fish/" + loot[0] + ".webp" : "img/quiz-fish.webp";
     fish.alt = "";
     return fish;
   }
@@ -215,7 +217,7 @@ var QuizView = (function () {
     var list = el("ul", "quiz-catch-feed");
     items.forEach(function (item) {
       var row = el("li");
-      row.append(fishArt(), el("span", "", item.name + " caught " + item.fish +
+      row.append(fishArt(item.fishId, item.fish), el("span", "", item.name + " caught " + item.fish +
         (item.frenzy ? " · Frenzy started!" : " · " + item.weight + " lb")));
       list.append(row);
     });

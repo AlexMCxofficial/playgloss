@@ -9,23 +9,42 @@ const nativeConfig = require("../native/src-tauri/tauri.conf.json").app.windows[
 const storage = new Map([["startup-splash", "off"]]);
 const key = "playgloss-window-mode";
 
-function launch(userAgent = "Desktop") {
+function launch(userAgent = "Desktop", maximized = false) {
   let fullscreen = nativeConfig.fullscreen;
+  let resized, repositioned;
   let redirected = "";
   const handlers = {};
+  const root = { dataset: {} }, splashScreen = { hidden: true }, colorLabel = { hidden: true };
   const context = vm.createContext({
     console,
     navigator: { userAgent },
+    PGTheme: { get: () => ({ scheme: storage.get("scheme") }) },
+    PGAudio: { startup() {} },
     document: {
       addEventListener(type, handler) { handlers[type] = handler; },
-      getElementById(id) { return id === "startup-splash" ? {} : null; }
+      documentElement: root,
+      getElementById(id) { return { "startup-splash": splashScreen, "startup-color": colorLabel }[id] ?? null; }
     },
     localStorage: { getItem: k => storage.get(k) ?? null },
     window: {
-      __TAURI__: { window: { getCurrentWindow: () => ({
-        isFullscreen: async () => fullscreen,
-        setFullscreen: async value => { fullscreen = value; }
-      }) } },
+      addEventListener() {},
+      setTimeout() {},
+      __TAURI__: { window: {
+        currentMonitor: async () => ({ scaleFactor: 1, workArea: { position: { x: 0, y: 32 }, size: { width: 900, height: 600 } } }),
+        PhysicalSize: function (width, height) { Object.assign(this, { width, height }); },
+        PhysicalPosition: function (x, y) { Object.assign(this, { x, y }); },
+        getCurrentWindow: () => ({
+          isFullscreen: async () => fullscreen,
+          setFullscreen: async value => { fullscreen = value; },
+          isMaximized: async () => maximized,
+          unmaximize: async () => { maximized = false; },
+          innerSize: async () => ({ width: 1120, height: 630 }),
+          outerSize: async () => ({ width: 1124, height: 660 }),
+          outerPosition: async () => ({ x: 200, y: -40 }),
+          setSize: async size => { resized = [size.width, size.height]; },
+          setPosition: async pos => { repositioned = [pos.x, pos.y]; }
+        })
+      } },
       location: { replace: url => { redirected = url; } }
     }
   });
@@ -33,9 +52,14 @@ function launch(userAgent = "Desktop") {
   vm.runInContext(splash, context);
   return {
     fullscreen: () => fullscreen,
+    maximized: () => maximized,
+    resized: () => resized,
+    repositioned: () => repositioned,
     redirected: () => redirected,
     pressF11: event => handlers.keydown({ key: "F11", preventDefault() {}, ...event }),
-    handlesF11: () => !!handlers.keydown
+    handlesF11: () => !!handlers.keydown,
+    splashShown: () => !splashScreen.hidden,
+    extremeColorShown: () => root.dataset.startupColor === "extreme" && !colorLabel.hidden
   };
 }
 
@@ -50,10 +74,13 @@ async function run() {
   assert(nativeConfig.height + nativeConfig.preventOverflow.height <= laptopWorkAreaHeight,
     "the default window and margin fit a 768px display with a 44px panel");
   assert(nativeConfig.minHeight < nativeConfig.height, "the window can be resized down on smaller work areas");
-  const first = launch();
+  const first = launch("Desktop", true);
   await settle();
   assert.equal(first.fullscreen(), false);
   assert.equal(first.redirected(), "index.html");
+  assert.equal(first.maximized(), false, "Windowed restores an unmaximized window");
+  assert.deepEqual(first.resized(), [880, 554], "the client and decorations fit inside the work area");
+  assert.deepEqual(first.repositioned(), [16, 32], "the window stays inside the monitor with a top panel");
 
   storage.set(key, "fullscreen");
   const preferred = launch();
@@ -62,6 +89,7 @@ async function run() {
   assert.equal(preferred.redirected(), "index.html");
   await preferred.pressF11();
   assert.equal(preferred.fullscreen(), false);
+  assert.deepEqual(preferred.resized(), [880, 554]);
   assert.equal(storage.get(key), "fullscreen", "F11 does not overwrite the startup preference");
   await preferred.pressF11({ repeat: true });
   assert.equal(preferred.fullscreen(), false);
@@ -71,7 +99,17 @@ async function run() {
   assert.equal(android.fullscreen(), false);
   assert.equal(android.handlesF11(), false);
   assert.equal(android.redirected(), "index.html");
-  console.log("ok  desktop startup honors the saved preference and F11 only affects the current window");
+  storage.set("scheme", "extreme");
+  assert.equal(launch().splashShown(), false, "the startup toggle hides the Extreme Color splash");
+  storage.set("startup-splash", "on");
+  storage.set("mode", "default");
+  assert.equal(launch().extremeColorShown(), true, "Extreme Color can show in Default Mode");
+  storage.set("mode", "extreme");
+  storage.set("scheme", "custom");
+  const extremeGame = launch();
+  assert.equal(extremeGame.splashShown(), true);
+  assert.equal(extremeGame.extremeColorShown(), false, "Extreme Mode alone keeps the regular splash");
+  console.log("ok  desktop startup preferences, Extreme Color splash, and session-only F11");
 }
 
 run().catch(err => { console.error(err); process.exitCode = 1; });

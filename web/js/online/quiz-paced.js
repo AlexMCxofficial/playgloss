@@ -63,6 +63,7 @@ var QuizPaced = (function () {
     if (this.mode === "fish") {
       state.lure = lures[pace.lure];
       if (pace.stage === "bite") state.biteMs = Math.max(0, pace.biteAt - this.now());
+      if (pace.stage === "cast" && pace.feedback) state.fishId = pace.fishId;
     }
     if (pace.stage === "question" || pace.stage === "incorrect") {
       state.question = PGQuiz.publicQuestion(pace.question, false);
@@ -214,13 +215,14 @@ var QuizPaced = (function () {
     pace.stage = "cast";
     pace.catches++;
     var lure = pace.catches >= 18 ? 3 : pace.catches >= 10 ? 2 : pace.catches >= 4 ? 1 : 0;
+    pace.fishId = fish[0];
     pace.feedback = fish[1] + " · +" + weight + " lb" + (lure > pace.lure ? " · " + lures[lure] + " lure unlocked" : "");
     pace.lure = lure;
     if (fish[0] === "frenzy") this.frenzyUntil = this.now() + 12000;
     if (fish[0] === "jelly") this.players.forEach(function (other) {
       if (other !== player && other.peer) room.tell(other.peer, { t: "pace-distraction", name: player.name });
     });
-    this.notices.push({ name: player.name, fish: fish[1], weight: weight, frenzy: fish[0] === "frenzy" });
+    this.notices.push({ name: player.name, fish: fish[1], fishId: fish[0], weight: weight, frenzy: fish[0] === "frenzy" });
     this.changed();
   };
 

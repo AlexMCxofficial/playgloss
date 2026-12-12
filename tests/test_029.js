@@ -205,7 +205,9 @@ function roomHarness(mode, overrides = {}, password = "") {
     a.send({ t: "reel", round: attempt });
     assert.equal(a.state().stage, "question");
     a.send({ t: "answer", round: attempt + 1, answer: [0] });
-    return a.state();
+    const result = a.state();
+    assert.equal(result.fishId, "frenzy", "catch artwork uses the loot id");
+    return result;
   }
   assert.equal(catchOne(0).score, 20);
   assert.equal(catchOne(1).score, 60);
@@ -222,7 +224,9 @@ function roomHarness(mode, overrides = {}, password = "") {
   assert.equal(a.state(), undefined);
   h.advance(3000);
   a.send({ t: "continue", round: 5 });
-  assert.equal(a.state().stage, "cast");
+  const emptyCast = a.state();
+  assert.equal(emptyCast.stage, "cast");
+  assert.equal(emptyCast.fishId, undefined, "a missed fish never shows previous catch art");
   h.room.stop();
 }
 

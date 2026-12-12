@@ -60,7 +60,7 @@
 <button class="small" type="button" data-window-mode="fullscreen">Fullscreen</button>
 </div>
 </div>
-<p class="note">PlayGloss opens in your selected mode. In Windowed mode, the app fits the available desktop space and can be resized. Press F11 to switch for the current session.</p>
+<p class="note">PlayGloss opens in your selected mode. Windowed restores a resizable window inside the available desktop area. Press F11 to switch for the current session.</p>
 <p class="note" id="window-mode-status" role="status"></p>
 </div>
 
@@ -102,6 +102,25 @@
 </div>
 </div>
 <p class="note" id="splash-web">Available in the installed PlayGloss app.</p>
+
+<hr class="sep">
+
+<div class="setrow">
+<span class="setlabel" id="app-icon-label">App icon</span>
+<div class="row" role="group" aria-labelledby="app-icon-label">
+<button class="small" type="button" data-icon-style="default">Default</button>
+<button class="small" type="button" data-icon-style="clear">Clear</button>
+<button class="small" type="button" data-icon-style="tinted">Tinted</button>
+</div>
+</div>
+<div class="app-icon-preview"><img id="app-icon-preview" src="icons/icon-192.png" width="64" height="64" alt="App icon preview"></div>
+<div id="app-icon-clear" class="setcustom" hidden>
+<label for="app-icon-translucency">Translucency <output id="app-icon-translucency-value" for="app-icon-translucency">35%</output></label>
+<input id="app-icon-translucency" type="range" min="1" max="99" value="35">
+</div>
+<div id="app-icon-tint" class="setcustom" hidden></div>
+<p class="note">Applies to the browser tab, installed splash, and supported desktop window or Dock icons.</p>
+<p class="note" id="app-icon-status" role="status"></p>
 
 <hr class="sep">
 
@@ -254,15 +273,25 @@
 
 <div id="advanced-note" hidden>
 <h3 id="internet-hosting">Internet hosting</h3>
-<div class="setrow">
+<div class="setrow signaling-row">
 <label class="setlabel" for="online-signaling">Internet signaling service</label>
-<div class="row">
+<div class="row signaling-controls">
 <input id="online-signaling" type="url" maxlength="240" placeholder="https://signal.example.org" spellcheck="false">
+<button id="online-signaling-default" class="small" type="button">Use defaults</button>
 <button id="online-signaling-save" class="small" type="button">Save</button>
 </div>
 </div>
 <p id="online-signaling-status" class="note" role="status"></p>
-<p class="note">Save the HTTPS address of a signaling service you set up. Guests get its address from the room invite. <a href="docs.html#online-play/signaling">Free signaling setup guide</a></p>
+<dialog id="signaling-default-dialog" aria-labelledby="signaling-default-title" aria-describedby="signaling-default-warning">
+<h2 id="signaling-default-title">Use the shared PlayGloss service?</h2>
+<p class="note" id="signaling-default-warning">Internet hosting may fail when the shared service reaches its usage limits. You can use your own signaling service if that happens.</p>
+<label class="signaling-warning-choice"><input id="signaling-default-dismiss" type="checkbox"> Do not show this warning again</label>
+<div class="row">
+<button class="small" type="button" value="cancel" autofocus>Cancel</button>
+<button class="small" type="button" value="use">Use defaults</button>
+</div>
+</dialog>
+<p class="note">Use the shared PlayGloss service or enter your own HTTPS address, then click Save. Guests get the address from the room invite. <a href="docs.html#online-play/signaling">Free signaling setup guide</a></p>
 <p class="note">Advanced Mode is on. With Custom rules switched on, an <strong>Advanced</strong> tab appears before <strong>Teams</strong>. In it you can:</p>
 <ul class="note">
 <li>change the chance of every level and of 2x, 3x, Shield and Free 5 (in percent, up to two decimals, and together exactly 100%; you always see how much is left to give out),</li>
@@ -276,7 +305,7 @@
 
 <section aria-labelledby="about">
 <h2 id="about" class="settings-about-title">About <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></h2>
-<p class="note" id="about-version">PlayGloss Version 0.3.0</p>
+<p class="note" id="about-version">PlayGloss Version 0.3.1</p>
 <p class="note">Copyright ©︎ 2026 PlayGloss Contributors</p>
 </section>
 </main>

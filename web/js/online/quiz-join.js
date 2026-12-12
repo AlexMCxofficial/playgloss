@@ -274,7 +274,17 @@
       var water = el("div", "quiz-fishing-water");
       water.dataset.fishing = state.stage === "cast" ? (state.feedback ? "catch" : "cast") : (waiting ? "waiting" : "hooked");
       water.setAttribute("aria-hidden", "true");
-      water.append(el("span", "quiz-bobber"), QuizView.fishArt());
+      if (water.dataset.fishing === "catch") {
+        water.append(QuizView.fishArt(state.fishId, state.feedback.split(" · ")[0]));
+      } else {
+        var swimmer = el("span", "quiz-swimmer"), sprite = el("span", "quiz-swimming-fish");
+        var tail = QuizView.fishArt(), fish = QuizView.fishArt();
+        tail.classList.add("quiz-fish-tail");
+        fish.classList.add("quiz-fish-body");
+        sprite.append(tail, fish);
+        swimmer.append(sprite);
+        water.append(swimmer, el("span", "quiz-bobber"));
+      }
       var heading = el("h2", "", state.feedback || (state.stage === "cast" ? "Ready to cast" : waiting ? "Waiting for a bite…" : "Hooked!"));
       heading.setAttribute("aria-live", "polite");
       panel.append(water, heading, el("p", "quiz-meta", state.lure + " lure"));

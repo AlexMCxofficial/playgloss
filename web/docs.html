@@ -215,7 +215,11 @@
 <h2>General</h2>
 <p>Open Settings with the gear at the top left. All choices are saved only on your device and are never sent anywhere.</p>
 <h3>Window mode</h3>
-<p>The desktop app opens in a resizable window sized to fit the available space above the taskbar or dock. Choose <strong>Windowed</strong> or <strong>Fullscreen</strong> in <strong>Settings &rarr; General &rarr; Window mode</strong>. Press <kbd>F11</kbd> to switch for the current session.</p>
+<p>Choose <strong>Windowed</strong> or <strong>Fullscreen</strong> in <strong>Settings &rarr; General &rarr; Window mode</strong>. Windowed restores a resizable window and fits it to the desktop work area where the window manager allows it. Press <kbd>F11</kbd> to switch for the current session.</p>
+<h3>App icon and startup</h3>
+<p>Choose one of three rounded icon styles. Use <strong>Default</strong>, <strong>Clear</strong>, or <strong>Tinted</strong>. Clear lets you set 1% to 99% translucency. Tinted uses the same Presets, Hex, RGB, and Wheel controls as the other color settings.</p>
+<p>The choice updates the browser tab and installed startup artwork. The desktop app also applies it to the running window icon or macOS Dock icon where supported. Android and installed web app launchers use their packaged icons.</p>
+<p>With <strong>Startup splash screen</strong> enabled, the installed app shows a dark red Extreme Color splash when the Extreme color scheme is selected. Use the setting to skip the startup splash.</p>
 <h3>Theme and color</h3>
 <p>Choose <strong>Light</strong> or <strong>Dark</strong>, and a color scheme: PlayGloss, OLED (pure black), Yaru (Ubuntu orange), Extreme (dark red) or Custom (pick your own accent color). OLED and Extreme are dark-only: choosing one switches to Dark, and choosing Light leaves it.</p>
 <p>Select <strong>E</strong> to the left of the theme switcher to toggle Extreme color. Select it again to restore your previous look.</p>
@@ -292,7 +296,7 @@
 
 <section data-doc="settings/play-online" data-group="Settings" data-title="Play Online">
 <h2>Play Online</h2>
-<p><strong>Allow LAN hosting</strong> is off by default. Enable it in the native app to host a same-network room. For internet rooms, enable <strong>Advanced Mode</strong> and save your own signaling URL. Guests can use the invite with both settings off. <a href="#online-play/signaling">Free signaling setup guide</a></p>
+<p><strong>Allow LAN hosting</strong> is off by default. Enable it in the native app to host a same-network room. For internet rooms, enable <strong>Advanced Mode</strong> and save the shared PlayGloss signaling URL or your own URL. Guests can use the invite with both settings off. <a href="#online-play/signaling">Free signaling setup guide</a></p>
 </section>
 
 <section data-doc="settings/about" data-group="Settings" data-title="About">
@@ -317,6 +321,8 @@
 
 <section id="online-play/signaling" data-doc="online-play/signaling" data-group="Online Play" data-title="Free Internet Hosting Setup">
 <h2>Free Internet Hosting Setup</h2>
+<p>In <strong>Settings → Advanced Mode → Internet hosting</strong>, click <strong>Use defaults</strong> and confirm to fill the shared PlayGloss address, then click <strong>Save</strong>. The service may be unavailable when it reaches its usage limits. Check <strong>Do not show this warning again</strong> when confirming to skip the dialog next time.</p>
+<h3>Run your own signaling service</h3>
 <p>Cloudflare Workers Free gives your signaling service a reusable HTTPS address. You need a free Cloudflare account, Node.js 24 with npm, and the PlayGloss source. <a href="https://www.cloudflare.com/plans/developer-platform/">Cloudflare Workers Free</a></p>
 <ol>
 <li>On the <a href="https://github.com/AlexMCxofficial/playgloss">PlayGloss GitHub repository</a>, choose <strong>Code → Download ZIP</strong> and extract it, or use the checkout you already have. Open a terminal in the folder containing <code>online/wrangler.jsonc</code>.</li>
@@ -352,7 +358,7 @@ Approve the browser sign-in. If asked to choose a <code>workers.dev</code> subdo
 <p>Enable <strong>Advanced Mode</strong> and <a href="#online-play/host">set up hosting</a>. Choose <strong>Online → Host a game → Custom rules → Advanced → Layout → Blooket-like</strong>, then choose your game. Start with at least one guest. Guests can play Gloss Flight in the waiting lobby.</p>
 <ul>
 <li>In <strong>Gold Hunt</strong>, answer correctly and choose one of three chests. The next screen reveals every reward and marks your pick. Resolve any take or swap, then click or tap <strong>Continue</strong>. Chests can award or multiply gold, let you take or swap gold with another player, or take gold for the dragon. Dragon’s Treasure pays out the accumulated gold lost to the dragon.</li>
-<li>In <strong>Fish Catching</strong>, cast into the water and reel in when you see <strong>Hooked!</strong>. Answer correctly to see what you landed. Better lures increase the chance of a heavier catch. Fishing Frenzy doubles catch weight for 12 seconds. The host can turn on jellyfish distractions.</li>
+<li>In <strong>Fish Catching</strong>, watch the fish swim beneath white ripples, cast, and reel in when you see <strong>Hooked!</strong>. Answer correctly to reveal the catch’s artwork. Better lures increase the chance of a heavier catch. Fishing Frenzy doubles catch weight for 12 seconds. The host can turn on jellyfish distractions.</li>
 <li>Tap a multiple-choice tile to submit it. Green marks correct answers and red marks incorrect selections. After a wrong answer, wait three seconds before choosing <strong>Continue</strong>. Power-ups are disabled in both games.</li>
 <li>Set each game’s duration and loot odds independently. Chest Loot and Fishing Loot use the Traditional probability editor. Enter percentages with up to two decimals that total 100%. The host sees live standings. Quiz points from answers break ties, and the podium is optional.</li>
 </ul>
@@ -438,13 +444,13 @@ Approve the browser sign-in. If asked to choose a <code>workers.dev</code> subdo
 <h2>Linux</h2>
 <p>Use the matching installer from your downloads folder. The native packages are for 64-bit Intel and AMD systems.</p>
 <ul>
-<li><strong>Debian or Ubuntu (.deb).</strong> <code>sudo apt install ./PlayGloss_0.3.0_amd64.deb</code></li>
-<li><strong>RPM with WebKitGTK 4.1.</strong> <code>sudo dnf install ./PlayGloss_0.3.0_amd64.rpm</code></li>
+<li><strong>Debian or Ubuntu (.deb).</strong> <code>sudo apt install ./PlayGloss_0.3.1_amd64.deb</code></li>
+<li><strong>RPM with WebKitGTK 4.1.</strong> <code>sudo dnf install ./PlayGloss_0.3.1_amd64.rpm</code></li>
 <li><strong>AppImage.</strong> Run the commands below. If FUSE is unavailable, add <code>--appimage-extract-and-run</code> when launching.</li>
 </ul>
-<pre><code>chmod +x ./PlayGloss_0.3.0_amd64.AppImage
-./PlayGloss_0.3.0_amd64.AppImage</code></pre>
-<p>To reuse your default browser, extract <code>PlayGloss_0.3.0_linux_browser.tar.gz</code> and run <code>sh linux/install.sh</code> from the extracted directory. Choose <strong>PlayGloss (Browser)</strong> in your app menu.</p>
+<pre><code>chmod +x ./PlayGloss_0.3.1_amd64.AppImage
+./PlayGloss_0.3.1_amd64.AppImage</code></pre>
+<p>To reuse your default browser, extract <code>PlayGloss_0.3.1_linux_browser.tar.gz</code> and run <code>sh linux/install.sh</code> from the extracted directory. Choose <strong>PlayGloss (Browser)</strong> in your app menu.</p>
 </section>
 
 <section data-doc="download/android" data-group="Download and Install" data-title="Android">
