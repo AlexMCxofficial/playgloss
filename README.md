@@ -6,7 +6,7 @@ An English guess-the-meaning game for one to four players sharing one screen. Sp
 - PlayGloss has no ads, accounts or analytics.
 - Works fully offline, on phone and desktop, in dark or light mode
 - Host or join WebRTC rooms across networks from the website or a supported app. The native app also supports offline LAN rooms.
-- Play in the browser: https://alexmcxofficial.github.io/playgloss/
+- Play in the browser: https://playgloss.pages.dev/ (if it does not work, please try https://alexmcxofficial.github.io/playgloss)
 
 **Hosting across networks?** Use the shared PlayGloss signaling service or follow the [free internet hosting setup](#free-internet-hosting-setup) to run your own.
 
