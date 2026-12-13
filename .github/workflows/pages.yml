@@ -31,6 +31,27 @@ jobs:
         run: |
           test -f web/index.html
           find web -type f | wc -l
+      - name: Forward the GitHub Pages homepage
+        run: |
+          cat > web/index.html <<'HTML'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>PlayGloss has moved</title>
+            <script>
+              const destination = new URL("https://playgloss.pages.dev/");
+              destination.search = window.location.search;
+              destination.hash = window.location.hash;
+              window.location.replace(destination.href);
+            </script>
+          </head>
+          <body>
+            <p>PlayGloss has moved. <a href="https://playgloss.pages.dev/">Open PlayGloss</a>.</p>
+          </body>
+          </html>
+          HTML
       - uses: actions/upload-pages-artifact@v5
         with:
           path: web
