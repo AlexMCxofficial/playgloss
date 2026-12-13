@@ -10,9 +10,14 @@ const storage = new Map([["startup-splash", "off"]]);
 const key = "playgloss-window-mode";
 
 const compactWorkArea = { scaleFactor: 1, workArea: { position: { x: 0, y: 32 }, size: { width: 900, height: 600 } } };
-function launch(userAgent = "Desktop", maximized = false, monitor = compactWorkArea) {
+function launch(userAgent = "Desktop", maximized = false, monitor = compactWorkArea, {
+  position = { x: 200, y: -40 }, ignoreMoves = false
+} = {}) {
   let fullscreen = nativeConfig.fullscreen;
   let resized, repositioned;
+  let clientSize = { width: nativeConfig.width, height: nativeConfig.height };
+  let windowPosition = position;
+  const framedSize = () => ({ width: clientSize.width + 4, height: clientSize.height + 30 });
   let redirected = "";
   const handlers = {};
   const root = { dataset: {} }, splashScreen = { hidden: true }, colorLabel = { hidden: true };
@@ -39,11 +44,17 @@ function launch(userAgent = "Desktop", maximized = false, monitor = compactWorkA
           setFullscreen: async value => { fullscreen = value; },
           isMaximized: async () => maximized,
           unmaximize: async () => { maximized = false; },
-          innerSize: async () => ({ width: 1120, height: 630 }),
-          outerSize: async () => ({ width: 1124, height: 660 }),
-          outerPosition: async () => ({ x: 200, y: -40 }),
-          setSize: async size => { resized = [size.width, size.height]; },
-          setPosition: async pos => { repositioned = [pos.x, pos.y]; }
+          innerSize: async () => clientSize,
+          outerSize: async () => framedSize(),
+          outerPosition: async () => windowPosition,
+          setSize: async size => {
+            clientSize = size;
+            resized = [size.width, size.height];
+          },
+          setPosition: async pos => {
+            repositioned = [pos.x, pos.y];
+            if (!ignoreMoves) windowPosition = pos;
+          }
         })
       } },
       location: { replace: url => { redirected = url; } }
@@ -56,6 +67,7 @@ function launch(userAgent = "Desktop", maximized = false, monitor = compactWorkA
     maximized: () => maximized,
     resized: () => resized,
     repositioned: () => repositioned,
+    bounds: () => ({ ...windowPosition, ...framedSize() }),
     redirected: () => redirected,
     pressF11: event => handlers.keydown({ key: "F11", preventDefault() {}, ...event }),
     handlesF11: () => !!handlers.keydown,
@@ -83,18 +95,21 @@ async function run() {
   assert.deepEqual(first.resized(), [864, 536], "the client and decorations fit inside the work area");
   assert.deepEqual(first.repositioned(), [16, 48], "the window stays inside the monitor with a top panel");
 
-  const laptop = launch("Desktop", false, {
-    scaleFactor: 1, workArea: { position: { x: 0, y: 0 }, size: { width: 1366, height: laptopWorkAreaHeight } }
-  });
+  const laptopWorkArea = { position: { x: 0, y: 0 }, size: { width: 1366, height: laptopWorkAreaHeight } };
+  const laptopPlacement = { position: { x: 122, y: 32 }, ignoreMoves: true };
+  const laptop = launch("Linux", false, { scaleFactor: 1, workArea: laptopWorkArea }, laptopPlacement);
   await settle();
-  assert.deepEqual(laptop.resized(), [1280, 660], "startup uses the laptop's available space");
-  assert.deepEqual(laptop.repositioned(), [41, 16], "the window is centered above the panel");
+  const bounds = laptop.bounds();
+  assert(bounds.x + bounds.width <= 1366, "the title-bar controls stay on screen when the desktop ignores moves");
+  assert(bounds.y + bounds.height <= laptopWorkAreaHeight, "the window stays above the 44px panel");
+  assert.equal(laptop.resized(), undefined);
+  assert.equal(laptop.repositioned(), undefined);
 
   const display = { position: { x: 0, y: 0 }, size: { width: 1366, height: 768 } };
-  const linux = launch("Linux", false, { scaleFactor: 1, ...display, workArea: display });
+  const linux = launch("Linux", false, { scaleFactor: 1, ...display, workArea: display }, laptopPlacement);
   await settle();
-  assert.deepEqual(linux.resized(), [1280, 640], "Linux leaves room when the panel inset is unavailable");
-  assert.deepEqual(linux.repositioned(), [41, 48]);
+  assert.deepEqual(linux.bounds(), bounds, "startup also fits when Linux reports the entire display as the work area");
+  assert.equal(linux.repositioned(), undefined);
 
   storage.set(key, "fullscreen");
   const preferred = launch();

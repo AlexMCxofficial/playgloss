@@ -18,7 +18,7 @@ var PGWindow = (function () {
       try { return localStorage.getItem(key) === "fullscreen" ? "fullscreen" : "windowed"; }
       catch (err) { return "windowed"; }
     }
-    async function fitWindow(startup) {
+    async function fitWindow() {
       var monitor = await T.window.currentMonitor() || await T.window.primaryMonitor();
       if (!monitor) return;
       var area = monitor.workArea && monitor.workArea.size.width && monitor.workArea.size.height ? monitor.workArea : monitor;
@@ -35,17 +35,22 @@ var PGWindow = (function () {
       }
       var maxWidth = area.size.width - frameWidth - 2 * margin;
       var maxHeight = area.size.height - frameHeight - 2 * verticalMargin;
-      var width = Math.min(startup ? Math.round(1280 * scale) : inner.width, maxWidth);
-      var height = Math.min(startup ? Math.round(720 * scale) : inner.height, maxHeight);
+      // Keep the desktop's initial size and placement whenever they fit.
+      // Growing from that position can clip the far edge if a move is ignored.
+      var width = Math.min(inner.width, maxWidth);
+      var height = Math.min(inner.height, maxHeight);
       if (width < 1 || height < 1) return;
       if (width !== inner.width || height !== inner.height) {
         await appWindow.setSize(new T.window.PhysicalSize(width, height));
       }
       var pos = await appWindow.outerPosition();
+      if (pos.x >= area.position.x && pos.y >= area.position.y &&
+          pos.x + width + frameWidth <= area.position.x + area.size.width &&
+          pos.y + height + frameHeight <= area.position.y + area.size.height) return;
       var freeX = maxWidth - width, freeY = maxHeight - height;
       var left = area.position.x + margin, top = area.position.y + verticalMargin;
-      var x = startup ? left + Math.round(freeX / 2) : Math.max(left, Math.min(pos.x, left + freeX));
-      var y = startup ? top + Math.round(freeY / 2) : Math.max(top, Math.min(pos.y, top + freeY));
+      var x = Math.max(left, Math.min(pos.x, left + freeX));
+      var y = Math.max(top, Math.min(pos.y, top + freeY));
       if (x !== pos.x || y !== pos.y) await appWindow.setPosition(new T.window.PhysicalPosition(x, y));
     }
     async function waitForWindow(check, wanted) {
@@ -56,7 +61,7 @@ var PGWindow = (function () {
       }
       throw new Error("The window manager did not apply the requested mode.");
     }
-    async function change(mode, remember, startup) {
+    async function change(mode, remember) {
       if (switching) return;
       switching = true;
       try {
@@ -73,7 +78,7 @@ var PGWindow = (function () {
             await waitForWindow(appWindow.isMaximized, false);
             maximized = false;
           }
-          try { if (!maximized) await fitWindow(startup); }
+          try { if (!maximized) await fitWindow(); }
           catch (err) { console.debug("Window placement is managed by the desktop.", err); }
         }
         if (remember) localStorage.setItem(key, mode);
@@ -111,7 +116,7 @@ var PGWindow = (function () {
       paint();
       row.hidden = false;
     });
-    return { startup: function () { return change(preference(), false, true); } };
+    return { startup: function () { return change(preference()); } };
   }
 })();
 

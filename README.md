@@ -16,7 +16,7 @@ Installers are on the [Releases page](https://github.com/AlexMCxofficial/playglo
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
-The Windows, macOS, and Linux apps open in a resizable window by default. At startup the window fits the current display’s usable area, up to 1280 × 720 logical pixels, with room for the title bar and desktop panels. Choose a startup mode under **Settings → General → Window mode**. Select **Windowed** to restore a resizable window after maximizing or going fullscreen. Press **F11** to switch for the current session.
+The Windows, macOS, and Linux apps open in a resizable window by default. The starting size is 1120 × 630 logical pixels where space allows, with room for the title bar and desktop panels. Choose a startup mode under **Settings → General → Window mode**. Select **Windowed** to restore a resizable window after maximizing or going fullscreen. Press **F11** to switch for the current session.
 
 In the Windows installer, select **Acknowledge** after reviewing the MIT License. **Launch PlayGloss** is checked by default, and you can opt in to a desktop shortcut on the final screen.
 
