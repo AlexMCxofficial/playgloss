@@ -1,7 +1,7 @@
 // PlayGloss service worker. MIT License (see LICENSE).
 // Keeps a copy of the game on the device so it works offline.
 // When you change any file in web/, change the number in CACHE so devices fetch the new version.
-var CACHE = "playgloss-v46";
+var CACHE = "playgloss-v47";
 var FILES = [
   "./", "startup.html", "marketplace.html", "index.html", "play.html", "join.html", "quiz-host.html", "quiz-join.html", "docs.html", "settings.html", "manifest.json", "logo.svg",
   "css/style.css",
@@ -34,7 +34,20 @@ self.addEventListener("activate", function (e) {
   }).then(function () { return self.clients.claim(); }));
 });
 
-// Show the saved copy at once, and refresh it from the network in the background.
+async function offlineNavigation(request, hit) {
+  var url = new URL(request.url);
+  if (!hit && !url.pathname.endsWith("/") && !url.pathname.endsWith(".html")) {
+    var html = await caches.match(url.origin + url.pathname + ".html", { ignoreSearch: true });
+    if (html && html.redirected && html.url === url.origin + url.pathname) hit = html;
+  }
+  if (!hit || !hit.redirected) return hit;
+  if (new URL(hit.url).origin !== url.origin) return;
+
+  // A navigation cannot use a response whose fetch already followed a redirect.
+  return new Response(hit.body, { status: hit.status, headers: hit.headers });
+}
+
+// Show the saved copy at once unless the browser needs to follow a page redirect.
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET" || req.cache === "no-store" || new URL(req.url).origin !== self.location.origin) return;
@@ -42,7 +55,10 @@ self.addEventListener("fetch", function (e) {
     var net = fetch(req).then(function (res) {
       if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
       return res;
-    }).catch(function () { return hit; });
+    }).catch(function () {
+      return req.mode === "navigate" ? offlineNavigation(req, hit) : hit;
+    });
+    if (req.mode === "navigate" && hit && hit.redirected) return net;
     return hit || net;
   }));
 });
