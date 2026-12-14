@@ -49,7 +49,7 @@ chmod +x ./PlayGloss_0.x.x_amd64.AppImage
 ./PlayGloss_0.x.x_amd64.AppImage
 ```
 
-If FUSE is unavailable, use `./PlayGloss_0.x.x_amd64.AppImage --appimage-extract-and-run`. The [browser launcher](linux/README.md) is available as `PlayGloss_0.x.x_linux_browser.tar.gz`.
+If the FUSE is unavailable, use `./PlayGloss_0.x.x_amd64.AppImage --appimage-extract-and-run`. The [browser launcher](linux/README.md) is available as `PlayGloss_0.x.x_linux_browser.tar.gz`.
 
 ### Install on macOS
 
@@ -69,11 +69,11 @@ codesign --verify --deep --strict /Applications/PlayGloss.app &&
 
 ## How to play
 
-In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the play order is shown in a Turn order list. Each turn the player spins the wheel, and it lands on a difficulty or a power-up.
+In 1 vs 1 and 2 vs 2, a random draw from 0 to 9 decides who goes first, and the play order is shown in a turn order list. Each turn the player spins the wheel, and it’ll land on a difficulty or a powerup.
 
-- **Solo:** just you, racing to 100 points. The game tells you how many turns it took. No resign or draw.
-- **1 vs 1:** two players, each with a card showing name, color, score and power-ups, and their own Offer draw and Resign buttons.
-- **2 vs 2:** two teams of two. A Team Scoreboard shows each team's combined score, and a leaderboard shows each player's share. A draw offer is for everyone, but resigning is only for you.
+- **Solo:** just you, racing to 100 points. The game tells you how many turns you took to reach 100 points. There’s no resign or draw.
+- **1 vs 1:** two players, each with a card showing names, colors, scores and power-ups, and their own Offer Draw and Resign buttons.
+- **2 vs 2:** two teams of two. A Team Scoreboard shows each team's combined score, and a leaderboard that shows each player's share. A draw offer is for everyone, but resigning is only for you.
 
 | Level               | Points | Time | Words |
 | ------------------- | ------ | ---- | ----- |
@@ -86,13 +86,13 @@ In 1 vs 1 and 2 vs 2 a random draw from 0 to 9 decides who goes first, and the p
 | Insanely Hard       | 10     | 30 s | 1,400 |
 | Impossible (Almost) | 15     | 30 s | 1,400 |
 
-- **Power-ups.** 2x and 3x multiply points for correct answers. Shield gives 50% of the correct-answer score by default, and Free points gives 5 points immediately. Choose one earned power-up after seeing the difficulty and before seeing the word.
+- **Power-ups.** 2x and 3x multiply points for correct answers. 2x and 3x does not take effect on wrong answer though. Shield gives 50% score of the correct-answer score by default, and Free points gives 5 points immediately. Choose one earned power-up after seeing the difficulty and before seeing the word.
 - **Custom power-ups.** Enable Advanced Mode in Settings, turn on Custom rules, then select **Advanced → + Add Power Up**. Add 4x through 10x or separate Free rewards from 1 to 50. Free 5 can appear alongside Free 6 or be removed. All default rewards can be removed and re-added. Shield pays 50% by default and can be set from 0.01% to 100%. Set power-up colors under **Custom → Colors** with the same presets, hex, RGB, and wheel as difficulty colors.
 - **Marketplace.** Open the storefront beside Settings to browse Traditional Custom Mode configurations, spectator game configurations, Settings presets and wallpaper sites. Apply a preset, save it for later with **Add as a profile**, or do both together. Better Kahoot-like, Better Gold Hunt and Fish Catching each apply to their matching game. Manage saved spectator profiles under that game’s **Advanced → Export/Import**.
 - **Settings backups and profiles.** Export or import Settings JSON, or save named profiles with descriptions. Apply, overwrite, reorder and delete profiles from Settings or the Marketplace. Settings JSON uses device-local artwork references. Select missing wallpaper or profile files again after importing on another device. Use the confirmed reset to restore the active Settings defaults.
 - **Custom Mode profiles.** Save and switch configurations in the Custom Mode Configurations panel. Advanced profiles can include probabilities and questions. Reset Custom Mode to restore the default Traditional rules, filters, probabilities and questions.
 - **The wheel looks evenly divided, but the odds are not.** Easier levels come up far more often.
-- **Names and colors:** pick any color (16 presets, a hex code, RGB sliders or a color wheel; the two sides cannot have the same or a look-alike color) and a name of up to 16 characters, with bold, italic and underline if you like. Offensive names are refused with a red message.
+- **Names and colors:** pick any color (16 presets, a hex code, RGB sliders or a color wheel; the two sides cannot have the same or a look-alike color) and a name of up to 16 characters, with bold, italic and underline if you like. Offensive or bad names are refused with a red message.
 - **Settings:** the gear at the top left opens Settings, where you can choose Light or Dark and a color scheme: PlayGloss, OLED, Yaru (Ubuntu orange), Extreme (dark red) or Custom. Under Modes, choose Default or Extreme, and switch Infinite on or off. Mode and color are separate: Extreme mode picks the Extreme color automatically, but you can still change either one. Settings stay on your device.
 - **Extreme color shortcut.** Press **E** beside the theme switcher to turn the dark-red scheme on. Press it again to return to your previous look.
 - **Extreme mode:** level odds are flipped (Impossible comes up as often as Very Easy does in Default). Points, time per level and the Easter egg odds do not change. Every level has its own 1,400 words (11,200 in all, packed into `web/js/words.js`), so Extreme mode uses the same list; regenerate it with the commands below if you ever want a different set.
