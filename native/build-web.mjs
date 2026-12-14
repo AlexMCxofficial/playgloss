@@ -1,4 +1,3 @@
-// Bundle the shared game while omitting website-only installation and caching assets.
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,10 +6,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const source = join(here, "..", "web");
 const target = join(here, "dist");
 
-// Files the app never loads. Paths are relative to web/ and use "/".
 const SKIP = new Set(["sw.js", "manifest.json", "js/pwa.js", "icons/apple-touch-icon.png"]);
 
-// Tags that only point at the skipped files. Each pattern must match a whole line in the page.
 const STRIP = [
   /^\s*<link rel="manifest" href="manifest\.json">\s*$/,
   /^\s*<link rel="apple-touch-icon" href="icons\/apple-touch-icon\.png">\s*$/,
@@ -30,7 +27,6 @@ cpSync(source, target, {
   filter: file => !SKIP.has(relative(source, file).split(sep).join("/"))
 });
 
-// Use the rounded desktop artwork for icon previews and variants in the desktop build.
 cpSync(join(here, "src-tauri", "icons", "128x128@2x.png"), join(target, "icons", "desktop-icon.png"));
 
 let pages = 0, removed = 0;

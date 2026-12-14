@@ -1,24 +1,3 @@
-// Online play on the same network: a small relay server. MIT License (see LICENSE).
-//
-// What it is: the app opens a tiny web server on the local network (only after the host presses "Host a game"),
-// hands out the guest page, and passes ENCRYPTED messages between the guests' browsers and the game running in the
-// app's own window. It never reads, decrypts or understands a message, so the game rules, the answers and the keys
-// stay in JavaScript.
-//
-// How guests talk to it (plain HTTP/1.1, every connection is closed after one answer):
-//   GET  /                  the join page (and the other whitelisted files below)
-//   POST /m/<id>            a guest sends one message. <id> is 32 lowercase hex characters the guest made up.
-//                           The body is base64url text (at most MAX_BODY bytes). Answer: 204.
-//                           The message reaches the app as the event "lan-msg" with {"id":"...","data":"..."}.
-//   GET  /p/<id>?a=<n>      a guest waits (up to POLL_SECS) for messages numbered above n. Answer: 200 with
-//                           {"n":<highest number>,"m":["...","..."]}. This is how the app talks back.
-//
-// What it refuses: anyone who is not on a private (home or office) network, a Host header that is not exactly this
-// server's address (stops DNS rebinding), a different Origin or a cross-site request, big or slow requests, too
-// many connections or too many messages, and every file that is not on the whitelist (words.js is never served).
-//
-// The app's window controls it with these commands: lan_start, lan_stop, lan_send, lan_close and lan_status.
-
 use std::collections::{HashMap, VecDeque};
 use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpListener, TcpStream, UdpSocket};
@@ -28,17 +7,16 @@ use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, State};
 
-const MAX_CONN: usize = 24; // connections open at the same time
-const MAX_PER_IP: usize = 10; // ... from one device
-const MAX_PEERS: usize = 8; // different guest ids at the same time
-const MAX_BODY: usize = 8 * 1024; // largest message a guest can send
-const MAX_SEND: usize = 24 * 1024; // largest message the app can send to a guest
-const MAX_OUTBOX: usize = 64; // messages kept for a guest who is slow to collect them
-const MAX_HITS: usize = 40; // messages from one guest id per 10 seconds
-const MAX_IP_HITS: usize = 150; // requests from one device per 10 seconds
-const POLL_SECS: u64 = 20; // how long a "wait for messages" request is held
+const MAX_CONN: usize = 24;
+const MAX_PER_IP: usize = 10;
+const MAX_PEERS: usize = 8;
+const MAX_BODY: usize = 8 * 1024;
+const MAX_SEND: usize = 24 * 1024;
+const MAX_OUTBOX: usize = 64;
+const MAX_HITS: usize = 40;
+const MAX_IP_HITS: usize = 150;
+const POLL_SECS: u64 = 20;
 
-// The only files a guest may download. They come from the app's own embedded web folder.
 const ASSETS: [&str; 54] = [
     "/join.html",
     "/quiz-join.html",
@@ -134,7 +112,6 @@ struct Req {
     body: Vec<u8>,
 }
 
-/* ---------- commands the app window can call ---------- */
 
 #[tauri::command]
 pub fn lan_start(app: AppHandle, hub: State<'_, Hub>) -> Result<String, String> {
@@ -152,8 +129,6 @@ pub fn lan_start_quiz(app: AppHandle, hub: State<'_, Hub>, max_players: usize) -
 
 fn start(app: AppHandle, hub: &Hub, quiz_players: usize) -> Result<String, String> {
     let mut cur = hub.cur.lock().map_err(|_| "busy".to_string())?;
-    // Only this app's window controls the server, so a server that is still here is left over (the page was
-    // reloaded, or stopping did not reach us). Turn it off and start a fresh one with a new port.
     if let Some(old) = cur.take() {
         old.running.store(false, Ordering::SeqCst);
         if let Ok(mut p) = old.peers.lock() {
@@ -194,7 +169,6 @@ pub fn lan_stop(hub: State<'_, Hub>) {
     }
 }
 
-// The app sends one message to one guest. The data must already be encrypted base64url text.
 #[tauri::command]
 pub fn lan_send(hub: State<'_, Hub>, id: String, data: String) -> Result<(), String> {
     if !valid_id(&id) || data.is_empty() || data.len() > MAX_SEND || !is_safe_text(&data) {
@@ -215,7 +189,6 @@ pub fn lan_send(hub: State<'_, Hub>, id: String, data: String) -> Result<(), Str
     Ok(())
 }
 
-// Remove a guest: everything from that id is refused from now on.
 #[tauri::command]
 pub fn lan_close(hub: State<'_, Hub>, id: String) {
     if !valid_id(&id) {
@@ -233,7 +206,6 @@ pub fn lan_close(hub: State<'_, Hub>, id: String) {
     }
 }
 
-// {"running":true,"ip":"192.168.1.23","port":49152,"peers":[{"id":"...","idle":3,"blocked":false}]}
 #[tauri::command]
 pub fn lan_status(hub: State<'_, Hub>) -> String {
     let off = "{\"running\":false,\"peers\":[]}".to_string();
@@ -265,7 +237,6 @@ fn current(hub: &Hub) -> Option<Arc<Shared>> {
     }
 }
 
-/* ---------- finding this device's address on the local network ---------- */
 
 fn lan_ip() -> Option<Ipv4Addr> {
     #[cfg(target_os = "android")]
@@ -273,7 +244,6 @@ fn lan_ip() -> Option<Ipv4Addr> {
         return Some(ip);
     }
 
-    // Connecting a UDP socket sends nothing; it makes the system pick the network card it would use.
     for target in ["192.168.1.1:9", "192.168.0.1:9", "10.0.0.1:9", "172.16.0.1:9", "8.8.8.8:9"] {
         if let Ok(sock) = UdpSocket::bind("0.0.0.0:0") {
             if sock.connect(target).is_ok() {
@@ -342,7 +312,6 @@ fn allowed_peer(ip: &IpAddr) -> bool {
     }
 }
 
-/* ---------- the server ---------- */
 
 fn accept_loop(listener: TcpListener, sh: Arc<Shared>, app: AppHandle) {
     let max_conn = if sh.quiz_players > 0 { sh.quiz_players * 2 + MAX_CONN } else { MAX_CONN };
@@ -352,7 +321,7 @@ fn accept_loop(listener: TcpListener, sh: Arc<Shared>, app: AppHandle) {
             Ok((mut stream, addr)) => {
                 let ip = addr.ip();
                 if !allowed_peer(&ip) {
-                    continue; // dropping the stream closes it
+                    continue;
                 }
                 if sh.conns.load(Ordering::SeqCst) >= max_conn {
                     reply(&mut stream, 503, "text/plain", b"", &[]);
@@ -385,7 +354,7 @@ fn accept_loop(listener: TcpListener, sh: Arc<Shared>, app: AppHandle) {
                     release_connection(&sh, ip);
                 }
             }
-            Err(_) => thread::sleep(Duration::from_millis(40)), // nothing waiting (or a hiccup)
+            Err(_) => thread::sleep(Duration::from_millis(40)),
         }
     }
 }
@@ -417,7 +386,6 @@ fn handle(mut s: TcpStream, ip: IpAddr, sh: &Arc<Shared>, app: &AppHandle) {
         }
     };
 
-    // Only requests that really came to this address, from a page on this address.
     let me = format!("{}:{}", sh.ip, sh.port);
     let host_ok = req.headers.get("host").map_or(false, |h| h.eq_ignore_ascii_case(&me));
     if !host_ok {
@@ -476,7 +444,6 @@ fn handle(mut s: TcpStream, ip: IpAddr, sh: &Arc<Shared>, app: &AppHandle) {
     }
 }
 
-// A guest sends a message: check it, remember the guest, and pass it to the app window.
 fn post_msg(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>, app: &AppHandle) {
     let cid = &req.path[3..];
     let data = std::str::from_utf8(&req.body).unwrap_or("");
@@ -511,13 +478,11 @@ fn post_msg(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>, app: &AppHandle) {
         Err(_) => 503,
     };
     if code == 204 {
-        // both parts were checked above, so this text is safe to build by hand
         let _ = app.emit("lan-msg", format!("{{\"id\":\"{}\",\"data\":\"{}\"}}", cid, data));
     }
     reply(s, code, "text/plain", b"", &[]);
 }
 
-// A guest waits for messages from the app (up to POLL_SECS), then gets whatever is new.
 fn poll(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>) {
     let cid = &req.path[3..];
     if !valid_id(cid) {
@@ -571,7 +536,6 @@ fn poll(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>) {
     }
 }
 
-// A whitelisted file from the app's embedded web folder (names are matched without regard to upper or lower case).
 fn asset(app: &AppHandle, path: &str) -> Option<(String, Vec<u8>)> {
     let wanted = if path == "/" { "/join.html" } else { path };
     let name = ASSETS.iter().find(|a| a.eq_ignore_ascii_case(wanted))?;
@@ -591,18 +555,15 @@ fn asset(app: &AppHandle, path: &str) -> Option<(String, Vec<u8>)> {
     Some((mime, found.bytes))
 }
 
-/* ---------- small helpers ---------- */
 
 fn valid_id(s: &str) -> bool {
     s.len() == 32 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
-// base64url text only: letters, digits, - _ and .
 fn is_safe_text(s: &str) -> bool {
     s.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_' || b == b'.')
 }
 
-// Allows `limit` hits per `window`; returns false when the limit is used up.
 fn hit(q: &mut VecDeque<Instant>, limit: usize, window: Duration) -> bool {
     let now = Instant::now();
     while q.front().map_or(false, |t| now.duration_since(*t) > window) {
@@ -619,7 +580,6 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
 }
 
-// Reads one HTTP request. The error is the HTTP status to answer with.
 fn read_request(s: &mut TcpStream) -> Result<Req, u16> {
     let mut buf: Vec<u8> = Vec::with_capacity(1024);
     let mut tmp = [0u8; 1024];

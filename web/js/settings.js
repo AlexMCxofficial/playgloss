@@ -1,5 +1,3 @@
-// Settings page: theme, color scheme, fonts, background, modes, online, advanced. MIT License (see LICENSE).
-// The choices are kept by theme.js, modes.js and advanced.js, only on this device.
 (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); }, picker = null, bgPicker = null;
@@ -39,16 +37,12 @@
       $("custom-box").appendChild(picker.el);
     }
 
-    // Fonts
     buttons($("font-family-buttons"), FONT_LABELS, "data-font-set");
     pressed("data-font-set", s.fontFamily);
     var pct = Math.round(s.fontSize * 100);
     if ($("font-size-slider") !== document.activeElement) $("font-size-slider").value = pct;
     if ($("font-size-input") !== document.activeElement) $("font-size-input").value = pct;
 
-    // Background
-    // The saved type can only be "image" once a picture exists (theme.js enforces this), so while the player is choosing
-    // the first picture the page shows Image as the selected type without saving it yet.
     buttons($("bg-type-buttons"), BG_LABELS, "data-bg-type-set");
     var view = imageBoxOpen ? "image" : s.bgType;
     pressed("data-bg-type-set", view);
@@ -75,7 +69,6 @@
     $("bg-play").hidden = !(saved && saved.clip);
     $("bg-export").hidden = !poster;
   }
-  // The picture box stays open while a picture is being chosen, even before Image is the saved type.
   var imageBoxOpen = false, stopPreview = null;
   function endPreview() {
     if (stopPreview) stopPreview();
@@ -98,11 +91,10 @@
       var parts = poster.split(","), mime = /^data:([^;]+)/.exec(parts[0])[1];
       return new Blob([Uint8Array.from(atob(parts[1]), function (c) { return c.charCodeAt(0); })], { type: mime });
     }).then(function (blob) {
-      PGMedia.save({ blob: blob }, "playgloss-wallpaper." + (blob.type.split("/")[1] || "jpeg"));
+      PGMedia.save({ blob }, "playgloss-wallpaper." + (blob.type.split("/")[1] || "jpeg"));
     }).catch(function () { $("bg-image-msg").textContent = "The wallpaper could not be exported."; });
   };
 
-  // Modes: Default or Extreme, and Infinite. Choosing the mode also moves the look (see modes.js).
   function paintModes() {
     var m = PGMode.get();
     Array.prototype.forEach.call(document.querySelectorAll("[data-mode-set]"), function (b) {
@@ -131,7 +123,7 @@
     translucency.value = icon.translucency;
     $("app-icon-translucency-value").textContent = icon.translucency + "%";
     if (icon.style === "tinted" && !iconPicker) {
-      iconPicker = ColorPicker.create({ value: icon.color, onChange: function (color) { saveIcon({ color: color }); } });
+      iconPicker = ColorPicker.create({ value: icon.color, onChange: function (color) { saveIcon({ color }); } });
       $("app-icon-tint").append(iconPicker.el);
     }
     PGAppIcon.preview($("app-icon-preview")).catch(function () {
@@ -165,7 +157,6 @@
     });
   }
 
-  // Documentation navigation side (kept by docsprefs.js). Phones always use the left, so the choice is greyed out there.
   function paintDocsSide() {
     var phone = PGDocs.isPhone(), side = PGDocs.side();
     Array.prototype.forEach.call(document.querySelectorAll("[data-docs-side-set]"), function (b) {
@@ -176,7 +167,6 @@
     $("docs-side-phone").hidden = !phone;
   }
 
-  // Advanced Mode (kept by advanced.js; off unless the person turns it on)
   function paintAdvanced() {
     var adv = PGAdvanced.enabled();
     Array.prototype.forEach.call(document.querySelectorAll("[data-advanced-set]"), function (b) {
@@ -194,8 +184,6 @@
     });
   }
 
-  // The picture the player chose, made small enough for a screen (and for the browser's storage): the longest side is at most
-  // 1920 pixels, and it is saved as a JPEG. Transparent parts are filled with the page color.
   function shrink(file, done, failed) {
     var msg = $("bg-image-msg");
     if (!/^image\/(png|jpeg|webp|gif)$/.test(file.type)) { msg.textContent = "Please choose a PNG, JPEG, WebP or GIF picture."; failed(); return; }
@@ -260,7 +248,6 @@
     }
   });
 
-  // Text size: the slider and the number box move together (75 to 150 percent)
   document.addEventListener("input", function (e) {
     var id = e.target.id;
     if (id === "font-size-slider") {
@@ -275,7 +262,7 @@
     }
   });
   document.addEventListener("change", function (e) {
-    if (e.target.id === "font-size-input") { // a number outside 75 to 150 snaps back when the box is left
+    if (e.target.id === "font-size-input") {
       var n = parseInt(e.target.value, 10);
       n = isFinite(n) ? Math.max(75, Math.min(150, n)) : 100;
       e.target.value = n; $("font-size-slider").value = n; PGTheme.set({ fontSize: n / 100 });
@@ -293,7 +280,7 @@
         finally { input.disabled = false; input.value = ""; }
       }
       if (PGMedia.fileType(file.name)) {
-        PGMedia.loadClip(file).then(function (clip) { return install({ poster: clip.poster, clip: clip }); }).catch(function (err) {
+        PGMedia.loadClip(file).then(function (clip) { return install({ poster: clip.poster, clip }); }).catch(function (err) {
           msg.textContent = err.message; input.disabled = false; input.value = "";
         });
       } else shrink(file, function (url) { install({ poster: url }); }, function () { input.disabled = false; input.value = ""; });

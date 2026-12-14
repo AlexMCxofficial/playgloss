@@ -1,9 +1,8 @@
-// Play page: setup screen, the wheel, questions, side panels, and online lobby. MIT License (see LICENSE).
 (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var SL = Wheel.slices, CP = ColorPicker, KEY = "playgloss-session-v3";
-  var MODES = [["solo","Solo"],["1v1","1 vs 1"],["2v2","2 vs 2"]]; // Custom is a rules switch (cfg.customOn) on top of these
+  var MODES = [["solo","Solo"],["1v1","1 vs 1"],["2v2","2 vs 2"]];
   var STYLES = [["b","Bold"],["i","Italic"],["u","Underline"]];
   var cfg = defaults(), g = null, sd = null, used = Overlays.used, busy = false, tm = null, tab = "game", pickers = [];
   var onlineArt = null, seatArt = [], roomPassword = "";
@@ -12,16 +11,10 @@
   var gameWasOver = false;
 
   var online = false, oTab = "join", stopScan = null, internetRoom = !window.__TAURI__;
-  var host = null, hosting = false, stopping = false, hostCfg = null, qrModule = null, conn = null; // conn: the Connection box (Wi-Fi type, name and password), memory only
-  // What the host is waiting for right now (a guest's answer, a power-up choice, an Easter egg click or a draw reply),
-  // and what guests are shown. Both are cleared by resetFlow() whenever a game starts or ends.
+  var host = null, hosting = false, stopping = false, hostCfg = null, qrModule = null, conn = null;
   var S = { pu:null, q:null, egg:null, drawOffer:null }, pend = null, drawP = null, offering = false, spinN = 0, qN = 0, timers = [];
 
-  // Global error handler so JS errors show visibly instead of silently breaking buttons
   window.onerror = function (msg, url, line) {
-    // Only report errors from PlayGloss's own script files (everything lives under js/, there are no inline scripts).
-    // Extensions such as crypto wallets inject code into the page and their errors carry the page's own URL, so
-    // checking for the page origin is not enough. Browsers also report anonymous errors as "Script error." at line 0.
     var own = typeof url === "string" && /\/js\/[^?#]+\.js([?#]|$)/.test(url);
     if (!own) { console.warn("Ignored error from outside the page:", msg, url, line); return true; }
     var d = $("err-box");
@@ -47,16 +40,13 @@
   var fill = function (el, parts) { el.textContent = ""; parts.forEach(function (x) { el.appendChild(typeof x === "string" ? h("span", "", x) : x); }); };
   var other = function (ti) { return ti ? 0 : 1; };
 
-  /* ---------- settings (names, text styles and colors) ---------- */
   function defaults() {
     return { mode:"1v1", customOn:false, teams:[
       { name:"Red", fmt:"", color:"#e03131", players:["Player 1", "Player 2"], pfmt:["", ""] },
       { name:"Blue", fmt:"", color:"#2f80ed", players:["Player 3", "Player 4"], pfmt:["", ""] }],
-      run:null, // the mode picked in the Online host form ({ extreme, inf, color }); null means "as in Settings"
+      run:null,
       custom:customOf(null), localPenalty:Game.penalty(), hostPenalty:Game.penalty(), lateJoin:true };
   }
-  // The Custom setup: Game.cleanCustom (hearts, targetScore, time, levelColors) plus extreme, inf and color
-  // (color is what the host puts on the guests' screens; it is only used when hosting).
   function customOf(c) {
     var k = Game.cleanCustom(c);
     k.power = PGPower.clean(c && c.power);
@@ -65,20 +55,17 @@
     k.extreme = !!(c && c.extreme); k.inf = !!(c && c.inf); k.color = c && c.color === "extreme" ? "extreme" : "default";
     return k;
   }
-  // The mode a game is played in. Local games always use Settings. The Online host form can pick its own.
   function settingsRun() { var m = window.PGMode ? PGMode.get() : null; return { extreme:!!(m && m.extreme), inf:!!(m && m.infinite), color:"default" }; }
   function runOf() { return cfg.run ? { extreme:!!cfg.run.extreme, inf:!!cfg.run.inf, color:cfg.run.color || "default" } : settingsRun(); }
-  // The rules of a Custom game, in the shape the lobby, Game.create and the guests use.
   function powerForCustom() {
     return PGAdvanced.enabled() ? cfg.custom.power : PGPower.clean({ colors: cfg.custom.power.colors });
   }
   function customRun() {
     var c = cfg.custom, k = { hearts:c.hearts, targetScore:c.targetScore, time:c.time, levelColors:c.levelColors };
-    var power = powerForCustom(), adv = PGAdvanced.forGame(power); // only while Advanced Mode is on, and only what differs from the standard game
+    var power = powerForCustom(), adv = PGAdvanced.forGame(power);
     if (adv) k.adv = adv;
-    return { extreme:c.extreme, inf:c.inf, color:c.color, custom:k, power:power };
+    return { extreme:c.extreme, inf:c.inf, color:c.color, custom:k, power };
   }
-  // The rules of a game on this device (a Custom game uses its own setup, the others use Settings).
   function localRun() { return cfg.customOn ? customRun() : settingsRun(); }
   function nameFilter() { return cfg.customOn ? Filter.forTerms(cfg.custom.nameFilters, cfg.custom.nameFilterOptions) : Filter; }
   function okName(v, dflt) { v = clean(v); return v && !Filter.bad(v) ? v : dflt; }
@@ -87,7 +74,7 @@
   }
   function fixCfg(c) {
     var d = defaults();
-    var legacy = c && c.mode === "custom"; // saved before Custom became a switch: it was a custom 2 vs 2
+    var legacy = c && c.mode === "custom";
     if (!c || !(legacy || MODES.some(function (m) { return m[0] === c.mode; })) || !c.teams || c.teams.length !== 2) return d;
     d.mode = legacy ? "2v2" : c.mode; d.customOn = legacy || !!c.customOn;
     if (c.run && typeof c.run === "object") d.run = { extreme:!!c.run.extreme, inf:!!c.run.inf, color:c.run.color === "extreme" ? "extreme" : "default" };
@@ -105,10 +92,9 @@
     return d;
   }
 
-  /* ---------- session storage ---------- */
   function save() {
     try { PGConfig.keepCustom(cfg.custom); } catch (e) {}
-    try { sessionStorage.setItem(KEY, JSON.stringify({ v:3, cfg:cfg, g:g, sd:sd, used:used, tab:tab, pending:busy && !S.egg, hosting:hosting })); } catch (e) {}
+    try { sessionStorage.setItem(KEY, JSON.stringify({ v:3, cfg, g, sd, used, tab, pending:busy && !S.egg, hosting })); } catch (e) {}
   }
   function restore() {
     var skipped = false;
@@ -118,7 +104,7 @@
       cfg = fixCfg(s.cfg);
       if (!s.g || !s.g.players || !s.g.teams || !s.g.order) return false;
       g = s.g; sd = s.sd || null; used = s.used || {}; tab = s.tab || "game";
-      hosting = false; // the server and its guests cannot survive a page reload; lan_start replaces the old server
+      hosting = false;
       if (s.pending && !g.over && !sd) {
         g.players[g.turn].armed = null;
         if (Game.endTurn(g) === "sudden") startSudden();
@@ -128,15 +114,10 @@
     return skipped;
   }
 
-  /* ---------- online: check if hosting is available ---------- */
   function onlineEnabled() {
     try { return localStorage.getItem("online") === "1"; } catch (e) { return false; }
   }
 
-  /* ---------- who plays a player ---------- */
-  // Seat number = player number. A player is "remote" while a guest on another device holds that seat: only that
-  // guest may spin, answer, use power-ups, offer or answer a draw and resign for them, never the host's screen.
-  // A seat nobody holds (this device, or its guest was removed) is played from the host's screen.
   function quizOn() { return quizSelected && quizCapacity >= 2 && cfg.customOn && PGQuiz.enabled(internetRoom); }
 
   function remote(pi) { return !!(host && host.session && host.session.phase === "game" && host.session.guestOf(pi)); }
@@ -152,7 +133,6 @@
     Overlays.cancelAsk();
   }
 
-  /* ---------- setup screen ---------- */
   function showSetup() {
     resetFlow();
     g = null; sd = null; busy = false; clearInterval(tm);
@@ -162,13 +142,13 @@
     $("host-invite").hidden = $("game-room").hidden = true;
     $("host-invite").textContent = "";
     roomPassword = "";
-    $("game-room-seats").textContent = ""; conn = null; $("lobby-conn").textContent = ""; // the Wi-Fi password is gone with the lobby
+    $("game-room-seats").textContent = ""; conn = null; $("lobby-conn").textContent = "";
     drawSetup(); save();
   }
 
   function drawSetup() {
     if (stopScan) stopScan();
-    if (online && oTab === "host" && cfg.mode === "solo") cfg.mode = "1v1"; // a hosted game needs two sides
+    if (online && oTab === "host" && cfg.mode === "solo") cfg.mode = "1v1";
     var box = $("setup-body"), solo = cfg.mode === "solo", isCustom = cfg.customOn, modes = h("div", "row"), panels = h("div", "panels");
     if (!solo) apart(cfg);
     pickers = []; box.textContent = "";
@@ -185,7 +165,7 @@
     modes.appendChild(ob);
     box.appendChild(modes);
     if (!online) box.appendChild(customSwitch());
-    $("start").parentNode.hidden = online; // "Start game" is for games on this device
+    $("start").parentNode.hidden = online;
     if (online) return drawOnline(box);
     if (isCustom) return drawCustom(box, false);
     box.appendChild(modeNote());
@@ -193,7 +173,6 @@
     for (var ti = 0; ti < (solo ? 1 : 2); ti++) panels.appendChild(panel(ti));
     box.appendChild(panels);
   }
-  // The Custom rules switch: Off uses Settings, On opens the Custom setup (works with Solo, 1 vs 1 and 2 vs 2).
   function customSwitch() {
     var row = h("div", "row"), b = h("button", "small", "Custom rules: " + (cfg.customOn ? "On" : "Off"));
     b.type = "button"; b.setAttribute("aria-pressed", !!cfg.customOn);
@@ -201,7 +180,6 @@
     row.appendChild(b);
     return row;
   }
-  // Which mode a game on this device will use, with a way to change it.
   function modeNote() {
     var p = h("p", "modeset"), a = h("a", "", "Settings");
     a.href = "settings.html";
@@ -210,10 +188,6 @@
     return p;
   }
 
-  /* ---------- Custom mode configuration ---------- */
-  // The Custom setup, in tabs (General, Time, Colors, Advanced, Teams) so it fits on a phone. The same box is used on this device
-  // (Play > Custom) and in the Online > Host a game form (online = true), where General also has the guests' Color.
-  // Advanced tab only appears when Advanced Mode is ON in Settings.
   function drawCustom(box, online) {
     var tabs = h("div", "ctabs"), views = h("div", "cviews"), btns = {}, vs = {};
     var advMode = PGAdvanced.enabled(), quiz = online && quizOn();
@@ -235,7 +209,7 @@
       var b = h("button", "ctab", t[1]); b.type = "button"; b.id = "ctab-" + t[0];
       b.setAttribute("role", "tab"); b.setAttribute("aria-controls", "cview-" + t[0]);
       b.onclick = function () { show(t[0]); };
-      b.onkeydown = function (e) { // arrow keys move between the tabs
+      b.onkeydown = function (e) {
         var d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
         if (!d) return;
         var n = names[(i + d + names.length) % names.length][0];
@@ -247,7 +221,6 @@
     });
     box.appendChild(tabs); box.appendChild(views);
 
-    // two-button choice (Default / Extreme, Off / On); picking one redraws so the dependent fields update
     function choice(parent, label, list, isOn, pick) {
       var lab = h("span", "setlabel", label), row = h("div", "row");
       lab.id = "cc-" + label.replace(/\W+/g, "-").toLowerCase();
@@ -259,7 +232,6 @@
       });
       parent.appendChild(lab); parent.appendChild(row);
     }
-    // a slider with its value shown next to the label (works with touch, no typing)
     function slider(parent, label, min, max, step, val, unit, set) {
       var w = h("div", "field slider"), top = h("div", "sliderhead"), out = h("output", "sliderval"), r = h("input");
       r.type = "range"; r.min = min; r.max = max; r.step = step; r.value = val; r.setAttribute("aria-label", label);
@@ -269,7 +241,6 @@
       parent.appendChild(w);
     }
 
-    // General: modes, Infinite, hearts (Infinite on) or target score (Infinite off)
     var gen = vs.general;
     if (!quiz) RoomControls.penalty(gen, online ? cfg.hostPenalty : cfg.localPenalty, save);
     choice(gen, "Mode", [["default", "Default"], ["extreme", "Extreme"]], function (k) { return c.extreme === (k === "extreme"); }, function (k) { c.extreme = k === "extreme"; });
@@ -287,7 +258,6 @@
       gen.appendChild(h("p", "note", "Default: guests keep their own theme. Extreme: all guests see the Extreme theme (dark red). Your own theme is never affected, and guests can still switch to light."));
     }
 
-    // Time: how long a question lasts, Very Easy (longest) to Impossible (shortest)
     var tim = vs.time, grid = h("div", "tgrid");
     tim.appendChild(h("h3", "", "Time to answer"));
     tim.appendChild(h("p", "note", "Very Easy gives the most time to answer and Impossible the least. Normal is the standard game."));
@@ -310,7 +280,6 @@
     });
     tt.appendChild(body); tb.appendChild(tt); tim.appendChild(tb);
 
-    // Colors: one color for each level slice of the wheel (looks only; the odds, points and time stay the same)
     var col = vs.colors;
     col.appendChild(h("h3", "", "Difficulty colors"));
     col.appendChild(h("p", "note", "These are the colors of the level slices on the wheel. They change the look only, not the odds, points or time."));
@@ -341,12 +310,10 @@
       col.appendChild(colorReset);
     }
 
-    // The configuration export and import: in the Advanced tab when Advanced Mode is on, at the end of General when it is off
     if (advMode) drawAdvancedTab(vs.advanced, online, quiz);
     else drawConfigBox(gen);
     drawNameFilters(gen, quiz);
 
-    // Teams: the sides of the chosen mode (one for Solo, two for 1 vs 1, two teams of two for 2 vs 2)
     var tm2 = vs.teams, panels = h("div", "panels");
     if (tm2) {
       tm2.appendChild(h("p", "note", "Custom rules are played as " + (cfg.mode === "solo" ? "Solo." : cfg.mode === "1v1" ? "1 vs 1." : "2 vs 2: two teams of two.")));
@@ -361,7 +328,7 @@
     var details = h("details", "lvcolor"), summary = h("summary"), chip = h("span", "cp-chip");
     chip.style.backgroundColor = value;
     summary.append(chip, h("span", "", label));
-    var picker = CP.create({ value: value, onChange: function (hex) {
+    var picker = CP.create({ value, onChange: function (hex) {
       chip.style.backgroundColor = hex; onChange(hex);
     } });
     details.append(summary, picker.el); parent.appendChild(details);
@@ -506,13 +473,11 @@
     box.append(label, input, note, matching, row, status); parent.appendChild(box);
   }
 
-  /* ---------- the Advanced tab (Advanced Mode on in Settings, and Custom rules on) ---------- */
   var advDraft = null;
   function draftTotal() {
     return Object.values(advDraft).reduce(function (sum, weight) { return sum + PGProbabilities.units(weight); }, 0);
   }
 
-  // Label and two or more buttons in one group (no redraw: only the pressed state changes).
   function pair(parent, label, items, current, pick) {
     var lab = h("span", "setlabel", label), row = h("div", "row"), btns = [];
     lab.id = "adv-" + label.replace(/\W+/g, "-").toLowerCase();
@@ -684,7 +649,6 @@
     drawPowerEditor(parent, false);
     drawSurpriseSlice(parent, adv);
 
-    /* Questions */
     parent.appendChild(h("h3", "", "Words and questions"));
     var defNote = h("p", "note", "Default uses the built-in word list, with 1,400 words for every level, so any odds you choose still give fresh words."), box = h("div", "qbox");
     pair(parent, "Questions", [["default", "Default"], ["custom", "Custom"]], adv.questionsMode, function (m) {
@@ -697,7 +661,6 @@
     drawConfigBox(parent);
   }
 
-  // Custom questions: the list, a form to add one, and the word list import and export.
   function drawQuestions(box) {
     var status = h("p", "note"), count = 4, qs = PGAdvanced.get().customQuestions;
     status.setAttribute("role", "status"); status.setAttribute("aria-live", "polite");
@@ -795,9 +758,6 @@
     status.className = "note qstatus"; box.appendChild(status);
   }
 
-  /* ---------- export and import of the Custom setup ---------- */
-  // "Custom Mode Configurations" are the Custom setup (mode, Infinite, hearts, target score, time, wheel colors). With Advanced Mode on
-  // they are "Advanced Custom Mode Configurations": the same plus the probabilities, the "?" switch and the questions.
   var configName = function () { return PGAdvanced.enabled() ? "Advanced Custom Mode Configuration" : "Custom Mode Configuration"; };
   function configObject() {
     var c = cfg.custom, advOn = PGAdvanced.enabled();
@@ -816,11 +776,10 @@
     var advOn = PGAdvanced.enabled();
     PGTransfer.exportFile({
       title: "Export " + configName(), filename: advOn ? "playgloss-advanced-custom-mode.json" : "playgloss-custom-mode.json",
-      mime: "application/json", text: JSON.stringify(configObject(), null, 2), onDone: onDone,
+      mime: "application/json", text: JSON.stringify(configObject(), null, 2), onDone,
       note: "Save this file to use the same setup again, or to share it. Import it later from the same place."
     });
   }
-  // Checks the whole file before anything is changed.
   function importConfigText(text, profile) {
     var d;
     try { d = JSON.parse(text); } catch (e) { return { ok: false, error: "that is not a configuration file." }; }
@@ -834,7 +793,7 @@
     cfg.custom = customOf({ hearts: k.hearts, targetScore: k.targetScore, time: k.time, levelColors: k.levelColors, power: d.custom.power,
       extreme: d.custom.extreme === true, inf: d.custom.inf === true, color: d.custom.color || cfg.custom.color, nameFilters: d.custom.nameFilters, nameFilterOptions: d.custom.nameFilterOptions });
     if (profile) PGAdvanced.setEnabled(d.kind === "advanced-custom-mode");
-    return { ok: true, skipped: skipped };
+    return { ok: true, skipped };
   }
   function importConfig() {
     PGTransfer.importFile({
@@ -887,11 +846,10 @@
     parent.appendChild(sec);
   }
 
-  // The question "Would you like to export this configuration?" before Start game or Host a game in Custom mode.
   function showExportPrompt(onContinue) {
     var dlg = $("dlg"), box = $("dlg-btns"), finished = false;
     $("dlg-text").textContent = "Would you like to export this configuration?";
-    box.textContent = ""; dlg.oncancel = null; // Escape closes the question and the game does not start
+    box.textContent = ""; dlg.oncancel = null;
     var chk = h("label", "xfer-check"), cb = document.createElement("input");
     cb.type = "checkbox"; chk.appendChild(cb); chk.appendChild(document.createTextNode(" Don't show this again"));
     function done(exportIt) {
@@ -906,7 +864,6 @@
     dlg.showModal(); yes.focus();
   }
 
-  // Something in the Advanced tab stops the game from starting: returns the reason, or "".
   function advProblem() {
     if (!cfg.customOn || !PGAdvanced.enabled()) return "";
     if (advDraft && draftTotal() !== 10000) return "The probabilities in the Advanced tab must add up to exactly 100%.";
@@ -917,7 +874,6 @@
   function notice(text) { warn(text); }
 
 
-  /* ---------- the "Online" option: host a game, or join one ---------- */
   function drawOnline(box) {
     var tabs = h("div", "row");
     tabs.setAttribute("role", "group"); tabs.setAttribute("aria-label", "Online");
@@ -974,7 +930,7 @@
     }
     var sides = h("div", "row"), panels = h("div", "panels");
     sides.setAttribute("role", "group"); sides.setAttribute("aria-label", "Game mode");
-    MODES.slice(1).forEach(function (m) { // Solo is not offered online
+    MODES.slice(1).forEach(function (m) {
       var b = h("button", "small", m[1]); b.type = "button";
       b.setAttribute("aria-pressed", cfg.mode === m[0]);
       b.onclick = function () { cfg.mode = m[0]; drawSetup(); save(); };
@@ -982,7 +938,7 @@
     });
     if (!quizOn()) box.appendChild(sides);
     box.appendChild(customSwitch());
-    if (cfg.customOn) drawCustom(box, true); // the Custom setup has its own Modes, Time, Colors and Teams
+    if (cfg.customOn) drawCustom(box, true);
     else {
       box.appendChild(modesBox());
       RoomControls.penalty(box, cfg.hostPenalty, save);
@@ -1023,7 +979,6 @@
     } catch (err) { notice(err.message || "Could not start the room."); }
   }
 
-  // "Modes" in the Host a game tab: Default or Extreme, and the Infinite switch. Guests are told the choice in the lobby.
   function modesBox() {
     var b = h("section", "box"), r = runOf(), row = h("div", "row"), set = h("div", "setrow"), onoff = h("div", "row");
     b.setAttribute("aria-labelledby", "modes-title");
@@ -1046,7 +1001,6 @@
     });
     set.appendChild(lab); set.appendChild(onoff); b.appendChild(set);
 
-    // Color override for guests
     var colorRow = h("div", "row"), colorSet = h("div", "setrow"), colorLab = h("span", "setlabel", "Color (guests)");
     colorRow.setAttribute("role", "group"); colorRow.setAttribute("aria-labelledby", "color-label");
     colorLab.id = "color-label";
@@ -1078,7 +1032,7 @@
       var l = Link.parse(text);
       if (!l) { status.textContent = "That is not a PlayGloss join link. Ask the host to share it again."; return; }
       status.textContent = "Connecting...";
-      location.href = app || l.room ? Link.appUrl(l) : l.url; // the host still has to let you in
+      location.href = app || l.room ? Link.appUrl(l) : l.url;
     }
     var go = h("button", "spin", "Join"); go.type = "button";
     go.onclick = function () { join(input.value); };
@@ -1092,7 +1046,6 @@
       };
       buttons.appendChild(paste);
     }
-    // Scanning needs the camera and the browser's built-in QR reader; where either is missing the button is not shown.
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.BarcodeDetector) {
       var scan = h("button", "small act", "Scan QR code"); scan.type = "button";
       scan.onclick = function () { startScan(box, status, scan, function (text) { input.value = text; join(text); }); };
@@ -1106,7 +1059,6 @@
       : "LAN invites open the host’s join page. Your browser must allow local HTTP links."));
   }
 
-  // Camera preview with live QR reading. Only a valid PlayGloss link is accepted; everything else is ignored.
   function startScan(box, status, btn, done) {
     if (stopScan) return;
     var video = h("video"), cancel = h("button", "small act", "Cancel scan"), cam = h("div", "row"), timer = null, stream = null;
@@ -1203,7 +1155,6 @@
     });
   }
 
-  /* ---------- start local game (non-hosting) ---------- */
   function loadSeatArtwork(game) {
     seatArt = [];
     PGProfile.loadSeats(game.mode === "custom" ? "2v2" : game.mode, game.players.length).then(function (art) {
@@ -1219,14 +1170,14 @@
     for (var ti = 0; ti < (solo ? 1 : 2); ti++) {
       var t = cfg.teams[ti], name = clean(t.name) || D.teams[ti].name;
       var players = two ? t.players.map(function (p, k) { return clean(p) || D.teams[ti].players[k]; }) : [name];
-      teams.push({ name:name, fmt:t.fmt, color:t.color, players:players, pfmt:two ? t.pfmt.slice() : [t.fmt] });
+      teams.push({ name, fmt:t.fmt, color:t.color, players, pfmt:two ? t.pfmt.slice() : [t.fmt] });
     }
     var problem = advProblem();
     if (problem) return notice(problem);
     var go = function (order) {
       resetFlow();
       var run = localRun();
-      g = Game.create(Object.assign({ mode:cfg.mode, teams:teams, extreme:run.extreme, infinite:run.inf, customOn:!!run.custom, custom:run.custom, power:run.power }, cfg.localPenalty), order);
+      g = Game.create(Object.assign({ mode:cfg.mode, teams, extreme:run.extreme, infinite:run.inf, customOn:!!run.custom, custom:run.custom, power:run.power }, cfg.localPenalty), order);
       sd = null; used = {}; busy = false; tab = "game"; say(startNote(g));
       loadSeatArtwork(g);
       $("setup").hidden = true; $("game").hidden = false; render();
@@ -1241,11 +1192,9 @@
       $("order").hidden = false; $("order-go").focus();
       $("order-go").onclick = function () { $("order").hidden = true; go(d.order); };
     };
-    // Custom games ask first whether to export the configuration (unless the player ticked "Don't show this again").
     if (cfg.customOn && !PGAdvanced.get().dontShowExportPrompt) showExportPrompt(begin); else begin();
   }
 
-  /* Room hosting */
   async function startHosting() {
     if (stopping || host) return;
     var profile = await PGProfile.load();
@@ -1254,30 +1203,28 @@
     if (internetRoom ? !server : !onlineEnabled()) return drawSetup();
     if (blockedSetupNames()) return warn();
     onlineArt = profile.local;
-    // Solo and 1v1 seats are named after the side (one player per side); 2v2 and Custom use the individual player names.
     var seats = [], fallback = defaults().teams;
     var teams = cfg.teams.map(function (t, i) {
       return { name: clean(t.name) || fallback[i].name, fmt: t.fmt, color: t.color, pfmt: t.pfmt.slice(),
         players: t.players.map(function (p, j) { return clean(p) || fallback[i].players[j]; }) };
     });
     teams.slice(0, cfg.mode === "solo" ? 1 : 2).forEach(function (t) {
-      (cfg.mode === "2v2" ? t.players : [t.name]).forEach(function (name) { seats.push({ name: name, open: false }); });
+      (cfg.mode === "2v2" ? t.players : [t.name]).forEach(function (name) { seats.push({ name, open: false }); });
     });
     var run = cfg.customOn ? customRun() : runOf();
-    hostCfg = { seats: seats, mode: cfg.mode, teams: teams, run: Object.assign(JSON.parse(JSON.stringify(run)), cfg.hostPenalty),
+    hostCfg = { seats, mode: cfg.mode, teams, run: Object.assign(JSON.parse(JSON.stringify(run)), cfg.hostPenalty),
       profile: profile.shared, nameFilter: nameFilter(), lateJoin: cfg.lateJoin, password: roomPassword, server: server || "" };
     conn = internetRoom ? null : { type:"password", ssid:"", pass:"", show:false, username:"", loginpass:"" };
 
-    // Load the QR module dynamically; the lobby waits for it so the code is drawn on the first try.
     var qrReady = qrModule ? Promise.resolve() : import("./online/lean-qr.js")
       .then(function (mod) { qrModule = mod; })
       .catch(function (e) { console.warn("QR module failed to load", e); qrModule = null; });
 
     host = new Host({
       ui: {
-        onLobbyUpdate: onLobbyUpdate,
-        onGuestRequest: onGuestRequest,
-        onGameStart: onGameStart,
+        onLobbyUpdate,
+        onGuestRequest,
+        onGameStart,
         onAction: onGuestAction,
         canTake: function (seat) { return !g || (!g.over && (seat !== g.turn || idle() && !sd)); },
         hasFinished: function () { return !!(g && g.over); },
@@ -1285,8 +1232,8 @@
         onStop: onHostStop
       },
       cfg: hostCfg,
-      Proto: Proto,
-      Filter: Filter,
+      Proto,
+      Filter,
       K: Proto.newKey(),
       rnd: function () { return nacl.randomBytes(12); }
     });
@@ -1306,15 +1253,11 @@
     });
   }
 
-  /* ---------- Connection: which kind of Wi-Fi everybody is on ---------- */
-  // Shown in the lobby once hosting has started. It helps guests get onto the same network as the host. Nothing here
-  // is sent to guests or saved: the Wi-Fi name and password only live in this box and in the QR code on this screen.
   var CONN = [
     ["open", "No password", "An open network. Guests connect to the Wi-Fi without a password, then open your link or scan the join QR code. Open networks are not private, so only use one you trust."],
     ["password", "Password", "A normal Wi-Fi with a password (WPA2 or WPA3), like most homes. Guests join the Wi-Fi with the password first, then open your link. You can show a Wi-Fi QR code below so they can connect with their camera."],
     ["portal", "Login page", "A network that shows a login or accept page in the browser, such as school, hotel or cafe Wi-Fi."]
   ];
-  // The text a Wi-Fi QR code carries (the standard WIFI: format that phone cameras understand).
   function wifiText(type, ssid, pass) {
     var esc = function (v) { return String(v).replace(/([\\;,:"])/g, "\\$1"); };
     if (!ssid || (type === "password" && !pass)) return "";
@@ -1345,9 +1288,6 @@
        "If it does not work, switch on your phone's hotspot (Wi-Fi sharing), connect everybody to it, then press Stop hosting and host again."].forEach(function (x) { ol.appendChild(h("li", "", x)); });
       box.appendChild(ol);
 
-      // Optional login helper: the Wi-Fi name and the username and password of the login page, so the host can read
-      // them off this screen (they are often different from a home Wi-Fi: at a school the username can be an ID such
-      // as ss12345). Memory only. They are not sent to guests and not part of any QR code or link.
       var loginWrap = h("div", "box inner");
       loginWrap.appendChild(h("h4", "", "Login helper (optional)"));
       var lfield = function (label, key, max, type) {
@@ -1368,7 +1308,6 @@
       return;
     }
 
-    // Open or password: an optional Wi-Fi QR code
     var qr = h("canvas", "wifi-qr"), hint = h("p", "note"), wrap = h("div", "field");
     var field = function (label, key, max, type) {
       var w = h("div", "field"), i = h("input");
@@ -1423,7 +1362,6 @@
     $("lobby-mode").textContent = "Mode: " + View.runText(hostCfg.run);
     box.textContent = "";
     seats.forEach(function (s, i) {
-      // Session seats have no "taken" flag (that only exists in the message sent to guests), so ask the session.
       var p = h("section", "panel"), taken = !!sess.guestOf(i);
       var away = taken && sess.conns[s.guest] && sess.conns[s.guest].away;
       var ti = i < 2 ? 0 : 1, pi = i % 2;
@@ -1447,7 +1385,6 @@
           p.appendChild(takeBtn);
         }
       } else {
-        // This device controls it
         var openBtn = h("button", "small act", "Open for guest"); openBtn.type = "button";
         openBtn.onclick = function () { try { setSeatControl(i, true); } catch (e) { console.error("setSeatControl error:", e); } };
         p.appendChild(openBtn);
@@ -1455,7 +1392,6 @@
       box.appendChild(p);
     });
 
-    // Everyone connected, including guests who have no seat yet, so the host can remove anyone.
     var guests = Object.keys(sess.conns).filter(function (id) { return sess.conns[id].state === "ok"; });
     if (guests.length) {
       var gp = h("section", "panel");
@@ -1474,7 +1410,6 @@
       box.appendChild(gp);
     }
 
-    // Start game button (only if all seats have a controller)
     var allControlled = seats.every(function (s, i) { return !s.open || !!sess.guestOf(i); });
     $("lobby-start").hidden = !allControlled || phase !== "lobby";
     $("lobby-start").onclick = function () { try { startHostedGame(); } catch (e) { console.error("startHostedGame error:", e); } };
@@ -1502,7 +1437,6 @@
     var sess = host.session, names = {};
     sess.seats.forEach(function (st, i) { if (st.guest === id) names[i] = true; });
     host.kick(id);
-    // Put the seat's original name back now that its guest is gone.
     Object.keys(names).forEach(function (i) { if (sess.seats[i] && hostCfg.seats[i]) sess.seats[i].name = hostCfg.seats[i].name; });
     sess.lobby();
   }
@@ -1512,11 +1446,9 @@
     if (g && g.turn === seatIndex && (!idle() || sd)) return notice("Wait until this turn ends to change this seat.");
     try {
       hostCfg.seats[seatIndex].open = open;
-      // Start from the session's seats so names that guests picked are kept; a seat taken back by this device
-      // gets its original name again.
       var list = host.session.seats.map(function (s, i) {
         if (i !== seatIndex) return { name: s.name, open: s.open };
-        return { name: open ? s.name : hostCfg.seats[i].name, open: open };
+        return { name: open ? s.name : hostCfg.seats[i].name, open };
       });
       host.session.setSeats(list);
     } catch (e) {
@@ -1546,11 +1478,9 @@
     }
     var choices = art ? ["Approve", "Approve without artwork", "Refuse"] : ["Approve", "Refuse"];
     Overlays.ask(name + " wants to join. Approve?", choices, preview).then(function (k) {
-      if (!host || host.session !== session) return; // hosting stopped while the question was open
+      if (!host || host.session !== session) return;
       if (k >= 0 && k < choices.length && choices[k] !== "Refuse") {
         if (k === 1) session.hideArt(id, true);
-        // Seat the guest in the first free open seat. If none is open yet, let them in anyway: they wait in the
-        // lobby and can take a seat as soon as the host opens one.
         var seats = host.session.seats, seat = -1;
         for (var i = 0; i < seats.length; i++) {
           if (session.canTake(i)) { seat = i; break; }
@@ -1564,7 +1494,6 @@
 
   function startHostedGame() {
     try {
-    // Build teams from current session seats (which have updated names from guests)
     var session = host.session, sessionSeats = session.seats;
     var guests = sessionSeats.map(function (_, i) { return session.conns[session.guestOf(i)]; });
     var nameOf = function (i, dflt) { return sessionSeats[i] ? sessionSeats[i].name : dflt; };
@@ -1573,16 +1502,15 @@
         return { name: t.name, fmt: t.fmt, color: t.color,
           players: [nameOf(ti * 2, t.players[0]), nameOf(ti * 2 + 1, t.players[1])], pfmt: t.pfmt.slice() };
       }
-      var nm = nameOf(ti, t.name); // solo / 1v1: one player per side, named after the side
+      var nm = nameOf(ti, t.name);
       return { name: nm, fmt: t.fmt, color: t.color, players: [nm], pfmt: [t.fmt] };
     });
     if (hostCfg.mode === "solo") teams = teams.slice(0, 1);
-    // Determine turn order (draw)
     var solo = hostCfg.mode === "solo", two = hostCfg.mode === "2v2" || hostCfg.mode === "custom";
     var go = function (order) {
       if (!host || host.session !== session || session.phase !== "lobby") return;
       resetFlow();
-      g = Game.create(Object.assign({ mode: hostCfg.mode, teams: teams, infinite: hostCfg.run.inf, customOn: !!hostCfg.run.custom }, hostCfg.run), order);
+      g = Game.create(Object.assign({ mode: hostCfg.mode, teams, infinite: hostCfg.run.inf, customOn: !!hostCfg.run.custom }, hostCfg.run), order);
       g.players.forEach(function (p, i) {
         var guest = guests[i];
         if (!guest) return;
@@ -1612,11 +1540,8 @@
   }
 
   function onGameStart() {
-    // Game started, UI will handle rendering
   }
 
-  // A guest asked for something. The host decides: it must be that guest's own player, and the game must be
-  // waiting for exactly that. Anything else is ignored.
   function onGuestAction(seat, a) {
     if (!g || !host || !remote(seat)) return;
     var A = a.a, fn;
@@ -1625,14 +1550,13 @@
     if (A === "spin") { if (idle() && !g.players[seat].out) spin(); return; }
     if (A === "resign") { if (idle() && !sd) doResign(true); return; }
     if (A === "draw") { if (idle() && !sd && !g.offered) doDraw(); return; }
-    fn = pend && pend.seat === seat ? pend[A] : null; // arm, go, ans, next, ok
+    fn = pend && pend.seat === seat ? pend[A] : null;
     if (typeof fn === "function") fn(a);
   }
 
-  // Sends the game picture to the guests. Player overlays go only to the guest whose turn it is.
   function broadcastSnap(extra) {
     if (!host || !host.session || host.session.phase !== "game" || !g) return;
-    var data = { g: g, sd: !!sd, msg: $("msg").textContent, busy: !idle(), egg: S.egg, drawOffer: S.drawOffer, pu: S.pu, q: S.q };
+    var data = { g, sd: !!sd, msg: $("msg").textContent, busy: !idle(), egg: S.egg, drawOffer: S.drawOffer, pu: S.pu, q: S.q };
     if (extra) for (var k in extra) data[k] = extra[k];
     host.broadcastSnap(data, g.turn);
   }
@@ -1669,13 +1593,12 @@
     showSetup();
   }
 
-  /* ---------- drawing the game (uses View.paint) ---------- */
   function render() {
-    $("mtabs").hidden = false; // render() only runs while the game is on screen
+    $("mtabs").hidden = false;
     Wheel.draw($("wheel"), Wheel.getSlices(g.custom && g.custom.levelColors, g.power));
     var acts = function (pi) { return idle() && !g.over && !sd && g.turn === pi && !g.players[pi].out && !remote(pi); };
     var sess = host && host.session;
-    var shownTab = View.paint(g, Game, { tab: tab, sd: !!sd, acts: acts,
+    var shownTab = View.paint(g, Game, { tab, sd: !!sd, acts,
       art: function (pi) { return sess ? hostArt(pi) : seatArt[pi]; },
       moderate: sess ? function (pi) { return artworkButton(sess.conns[sess.guestOf(pi)]); } : null });
     tab = shownTab;
@@ -1687,10 +1610,7 @@
     broadcastSnap();
   }
 
-  /* ---------- dialogs (use Overlays) ---------- */
-  // Overlays.ask, Overlays.egg are used directly
 
-  /* ---------- a turn ---------- */
   function spin() {
     if (!idle() || g.over) return;
     busy = true; say(""); render();
@@ -1700,7 +1620,6 @@
     later(function () { landed(res); }, duration ? duration + 100 : 250);
   }
 
-  // The level as it is played in this game: the same, with the seconds of the Custom "Time to answer" (if any).
   function withTime(lv) { return Object.assign({}, lv, { time: Game.seconds(g, lv) }); }
 
   function landed(res) {
@@ -1714,7 +1633,6 @@
     finish();
   }
 
-  // The Easter egg only displays the odds. The current player spins again after dismissing it.
   function eggFlow() {
     var seat = g.turn, done = false, t = null;
     var odds = Wheel.eggOdds(g.custom && g.custom.adv);
@@ -1725,13 +1643,12 @@
       say("");
       render();
     };
-    S.egg = { odds: odds }; pend = { seat: seat, ok: fin };
+    S.egg = { odds }; pend = { seat, ok: fin };
     if (!remote(seat)) Overlays.egg(odds, fin); else t = later(fin, 30000);
     save();
     broadcastSnap();
   }
 
-  // Power-up choice: after the level is known, before the word. A guest's choice is made on the guest's screen.
   function reveal(lv) {
     var seat = g.turn, p = g.players[seat], i = p.inv;
     if (!PGPower.armed.some(function (id) { return i[id] > 0; })) return askQuestion(lv);
@@ -1739,21 +1656,19 @@
     var done = false, t = null, options = [];
     Overlays.PU.forEach(function (b) { if (i[b[0]]) options.push({ id: b[0], name: b[1], count: i[b[0]] }); });
     var go = function () { if (done) return; done = true; clearTimeout(t); pend = null; S.pu = null; askQuestion(lv); };
-    S.pu = { level: lv.name, points: lv.points, time: lv.time, options: options };
-    pend = { seat: seat, arm: function (a) { Game.arm(g, a.p); render(); }, go: go };
-    t = later(go, 90000); // the guest went away: carry on without a power-up choice
+    S.pu = { level: lv.name, points: lv.points, time: lv.time, options };
+    pend = { seat, arm: function (a) { Game.arm(g, a.p); render(); }, go };
+    t = later(go, 90000);
     say(p.name + " is choosing a power-up...");
     render();
   }
 
-  // The question. The host picks the word once. If a guest plays this turn, only that guest sees the words and
-  // answers; the host's screen shows a status line and judges the answer. Otherwise the host's screen asks.
   function askQuestion(lv) {
     var seat = g.turn, p = g.players[seat], pre = Overlays.pick(lv, g.extreme, g);
     var announce = function (ok, k, pts) {
       PGAudio.play(ok ? "answer_correct" : "answer_incorrect");
       say((k === null ? "Time is up. " : ok ? "Correct. " : "Wrong. ") + p.name + (pts < 0 ? " loses " : " gets ") + pl(Math.abs(pts), "point") + "." +
-        (g.inf && !ok ? " " + p.name + " loses a heart (" + p.hearts + " left)." : "")); // the heart is already taken off when this runs
+        (g.inf && !ok ? " " + p.name + " loses a heart (" + p.hearts + " left)." : ""));
     };
     say(p.name + " is answering...");
     PGAudio.play("question_open");
@@ -1771,22 +1686,22 @@
     var ans = function (a) {
       if (stage !== 0) return;
       var k = typeof a.i === "number" && a.i >= 0 && a.i < pre.opts.length ? a.i : null;
-      if (a.i !== -1 && k === null) return; // not a valid choice: ignore it
+      if (a.i !== -1 && k === null) return;
       stage = 1; clearTimeout(t);
       var ok = k !== null && pre.opts[k].ok, pts = Game.answer(g, lv, ok, k !== null);
-      q.res = { k: k === null ? -1 : k, right: pre.right, ok: ok, pts: pts };
+      q.res = { k: k === null ? -1 : k, right: pre.right, ok, pts };
       announce(ok, k, pts);
-      pend = { seat: seat, next: next };
+      pend = { seat, next };
       t = later(next, 30000);
       render();
     };
-    S.q = q; pend = { seat: seat, ans: ans };
-    t = later(function () { ans({ i: -1 }); }, lv.time * 1000 + 6000); // the guest went away: counts as time up
+    S.q = q; pend = { seat, ans };
+    t = later(function () { ans({ i: -1 }); }, lv.time * 1000 + 6000);
     render();
   }
 
   function finish() {
-    var p = g.players[g.turn], dying = g.inf && p.hearts <= 0 && !p.out; // Infinite: that was the last heart
+    var p = g.players[g.turn], dying = g.inf && p.hearts <= 0 && !p.out;
     var r = Game.endTurn(g); busy = false;
     if (dying) say(p.name + " is out of hearts.");
     after(r);
@@ -1807,9 +1722,7 @@
     say("Tied again. Each team spins once more."); sd.who = 0; turnOf(0); render();
   }
 
-  /* ---------- resign and draw ---------- */
   var teamsOfTwo = function () { return g.mode === "2v2" || g.mode === "custom"; };
-  // skipAsk: a guest already confirmed on their own screen.
   function doResign(skipAsk) {
     var p = g.players[g.turn];
     var go = function () {
@@ -1820,11 +1733,9 @@
     if (skipAsk) return go();
     Overlays.ask(p.name + ", resign the game?" + (teamsOfTwo() ? " Your teammate can keep playing." : ""), ["Resign", "Cancel"]).then(function (k) { if (k === 0) go(); });
   }
-  // The offer goes to the other side only: a dialog on this screen if the host plays that player, otherwise on the
-  // guest's own screen. Nothing else can be pressed while it is open.
   function doDraw() {
     var p = g.players[g.turn], o = g.teams[other(p.team)], target = Game.rep(g, other(p.team)), done = false, t = null;
-    if (target < 0) return; // Infinite: the other side is out of hearts, nobody is left to answer
+    if (target < 0) return;
     var reply = function (accept) {
       if (done) return; done = true; clearTimeout(t);
       drawP = null; S.drawOffer = null; offering = false;
@@ -1843,12 +1754,10 @@
     }
   }
 
-  /* ---------- New game: returns to lobby if hosting, else setup ---------- */
   function newGame() {
     try {
     if (g.over) {
       if (hosting) {
-        // Return to lobby with same guests
         resetFlow();
         host.session.setPhase("lobby");
         $("game").hidden = true; $("lobby").hidden = false; $("mtabs").hidden = true;
@@ -1864,7 +1773,6 @@
     }
   }
 
-  /* ---------- event wiring ---------- */
   $("spin").onclick = function () { if (g && !remote(g.turn)) spin(); };
   $("start").onclick = start;
   $("warn-ok").onclick = function () { $("warn").close(); };
@@ -1894,12 +1802,10 @@
   });
   document.addEventListener("visibilitychange", function () { if (document.hidden) save(); });
 
-  /* ---------- init ---------- */
   var savedRules = PGConfig.savedCustom();
   var skipped = restore();
   if (savedRules) cfg.custom = customOf(savedRules);
   if (!savedRules || !savedRules.power) {
-    // Keep appearance and Shield preferences from the first 0.2.4 build.
     try {
       var previousPower = JSON.parse(localStorage.getItem("playgloss-power-ups"));
       if (previousPower) cfg.custom.power = PGPower.clean({ colors: previousPower.colors, shield: previousPower.shield });

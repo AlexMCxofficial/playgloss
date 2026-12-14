@@ -1,4 +1,3 @@
-// WebRTC data channels carry the existing encrypted game protocol.
 var PGInternet = (function () {
   "use strict";
 
@@ -19,7 +18,7 @@ var PGInternet = (function () {
   function invite(page, key, room, server) {
     var base = window.__TAURI__ ? website : location.href;
     var url = new URL(page, base);
-    url.search = new URLSearchParams({ room: room, server: server });
+    url.search = new URLSearchParams({ room, server });
     url.hash = Proto.b64e(key);
     return url.href;
   }
@@ -37,7 +36,7 @@ var PGInternet = (function () {
     if (secret) headers.Authorization = "Bearer " + secret;
     if (data) headers["Content-Type"] = "application/json";
     try {
-      var response = await fetch(url, { method: method, headers: headers, signal: controller.signal,
+      var response = await fetch(url, { method, headers, signal: controller.signal,
         body: data && JSON.stringify(data), cache: "no-store", redirect: "error", keepalive: method === "DELETE" });
       var value = await response.json();
       if (!response.ok) throw Object.assign(new Error(value.error || "Signaling failed."), { status: response.status });
@@ -53,7 +52,7 @@ var PGInternet = (function () {
 
   function connection(iceServers, abort) {
     if (abort.aborted) throw new Error("Connection closed.");
-    var pc = new RTCPeerConnection({ iceServers: iceServers });
+    var pc = new RTCPeerConnection({ iceServers });
     abort.addEventListener("abort", function () { pc.close(); }, { once: true });
     return pc;
   }
@@ -126,7 +125,7 @@ var PGInternet = (function () {
       }
       var controller = new AbortController(), peerAbort = controller.signal;
       var pc = connection(created.iceServers, peerAbort);
-      var peer = { controller: controller, timer: setTimeout(function () { drop(id, true); }, 25000) };
+      var peer = { controller, timer: setTimeout(function () { drop(id, true); }, 25000) };
       peers.set(id, peer);
       pc.ondatachannel = function (event) {
         var channel = event.channel;
@@ -144,7 +143,7 @@ var PGInternet = (function () {
         await pc.setRemoteDescription({ type: signal.type, sdp: signal.sdp });
         var local = await description(pc, await pc.createAnswer(), peerAbort);
         await request(url + "/" + id, "POST", secret, { signal: Proto.seal(options.key,
-          { id: id, type: local.type, sdp: local.sdp }) }, peerAbort);
+          { id, type: local.type, sdp: local.sdp }) }, peerAbort);
       } catch (err) {
         drop(id, true);
         await request(url + "/" + id, "DELETE", secret).catch(function () {});
@@ -188,8 +187,8 @@ var PGInternet = (function () {
         else try { channel.send(text); } catch (err) { drop(id, true); }
       },
       drop: function (id) { setTimeout(function () { drop(id, true); }, 500); },
-      status: function () { return Array.from(peers.keys(), function (id) { return { id: id, idle: 0 }; }); },
-      stop: stop
+      status: function () { return Array.from(peers.keys(), function (id) { return { id, idle: 0 }; }); },
+      stop
     };
   }
 
@@ -209,7 +208,7 @@ var PGInternet = (function () {
       close();
       if (!supported()) throw new Error("This runtime does not support WebRTC. Open the invite in a browser.");
       var controller = new AbortController(), abort = controller.signal;
-      var peer = { controller: controller, url: url + "/" + id };
+      var peer = { controller, url: url + "/" + id };
       active = peer;
       var timedOut = false, timer = setTimeout(function () { timedOut = true; controller.abort(); }, 33000);
       try {
@@ -235,7 +234,7 @@ var PGInternet = (function () {
         opened.catch(function () {});
         var local = await description(pc, await pc.createOffer(), abort);
         await request(peer.url, "POST", peer.secret, { signal: Proto.seal(key,
-          { id: id, type: local.type, sdp: local.sdp }) }, abort);
+          { id, type: local.type, sdp: local.sdp }) }, abort);
         while (!abort.aborted) {
           var value = await request(peer.url, "GET", peer.secret, null, abort);
           if (value.answer) {
@@ -266,9 +265,9 @@ var PGInternet = (function () {
       channel.send(data);
     }
 
-    return { connect: connect, send: send, close: close };
+    return { connect, send, close };
   }
 
-  return { supported: supported, endpoint: endpoint, defaultEndpoint: defaultEndpoint, storage: STORAGE, website: website, publicPage: publicPage,
-    host: host, guest: guest };
+  return { supported, endpoint, defaultEndpoint, storage: STORAGE, website, publicPage,
+    host, guest };
 })();

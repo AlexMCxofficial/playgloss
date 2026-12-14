@@ -1,4 +1,3 @@
-// Marketplace controls. No network requests are made until a wallpaper link is opened.
 (function () {
   "use strict";
   var el = PGConfig.el, button = PGConfig.button;
@@ -56,7 +55,7 @@
     if (previous && previous.g && !previous.g.over &&
       !window.confirm("Apply this configuration and end the current game?")) return;
     var id = add ? await PGConfig.savePreset(scope, entry.name, entry.description, entry.config) : null;
-    sessionStorage.setItem("playgloss-market-custom", JSON.stringify({ config: entry.config, id: id }));
+    sessionStorage.setItem("playgloss-market-custom", JSON.stringify({ config: entry.config, id }));
     location.href = "play.html?setup=market";
   }
   PGMarketPresets.forEach(function (entry) {

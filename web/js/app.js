@@ -1,4 +1,3 @@
-// Installed app window controls and external link handling.
 var PGWindow = (function () {
   var T = window.__TAURI__;
   if (!T) return;
@@ -26,17 +25,13 @@ var PGWindow = (function () {
       var outer = await appWindow.outerSize(), inner = await appWindow.innerSize();
       var margin = Math.round(16 * scale);
       var frameWidth = Math.max(0, outer.width - inner.width);
-      // Some compositors omit the title bar from the reported outer size.
       var frameHeight = Math.max(Math.round(32 * scale), outer.height - inner.height);
       var verticalMargin = margin;
       if (/Linux/i.test(navigator.userAgent) && monitor.size && area.size.height === monitor.size.height) {
-        // GTK can report the whole display when the compositor doesn't expose panel insets.
         verticalMargin = Math.max(margin, Math.round(Math.min(48 * scale, area.size.height / 16)));
       }
       var maxWidth = area.size.width - frameWidth - 2 * margin;
       var maxHeight = area.size.height - frameHeight - 2 * verticalMargin;
-      // Keep the desktop's initial size and placement whenever they fit.
-      // Growing from that position can clip the far edge if a move is ignored.
       var width = Math.min(inner.width, maxWidth);
       var height = Math.min(inner.height, maxHeight);
       if (width < 1 || height < 1) return;
@@ -54,7 +49,6 @@ var PGWindow = (function () {
       if (x !== pos.x || y !== pos.y) await appWindow.setPosition(new T.window.PhysicalPosition(x, y));
     }
     async function waitForWindow(check, wanted) {
-      // Native fullscreen and maximize transitions can finish after Tauri returns.
       for (var attempt = 0; attempt < 20; attempt++) {
         if (await check.call(appWindow) === wanted) return;
         await new Promise(function (resolve) { setTimeout(resolve, 50); });
@@ -120,7 +114,6 @@ var PGWindow = (function () {
   }
 })();
 
-// The icon preference also changes the browser tab and the artwork in the installed app's splash.
 var PGAppIcon = (function () {
   var key = "playgloss-app-icon";
   var native = window.__TAURI__;
@@ -166,14 +159,13 @@ var PGAppIcon = (function () {
         } else {
           var light = (pixels.data[i] * .2126 + pixels.data[i + 1] * .7152 + pixels.data[i + 2] * .0722) / 255;
           for (var channel = 0; channel < 3; channel++) {
-            // Dark outlines and the light lettering stay distinct at every tint.
             var value = color[channel];
             pixels.data[i + channel] = light < .68 ? value * light / .68 : value + (255 - value) * (light - .68) / .32;
           }
         }
       }
       context.putImageData(pixels, 0, 0);
-      return { pixels: pixels, url: canvas.toDataURL("image/png") };
+      return { pixels, url: canvas.toDataURL("image/png") };
     });
     return rendered;
   }
@@ -223,11 +215,10 @@ var PGAppIcon = (function () {
   }
 
   window.addEventListener("DOMContentLoaded", function () {
-    // Settings reloads after a profile is applied or reset.
     var nativeIcon = !!document.getElementById("startup-splash") || !!document.getElementById("app-icon-preview");
     if (nativeIcon || get().style !== "default") refresh(nativeIcon).catch(function (err) {
       console.warn("Could not update the PlayGloss icon.", err);
     });
   });
-  return { get: get, set: set, preview: preview };
+  return { get, set, preview };
 })();

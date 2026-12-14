@@ -1,4 +1,3 @@
-// Traditional room controller. MIT License (see LICENSE).
 var Host = (function () {
   "use strict";
   function Host(o) {
@@ -11,7 +10,7 @@ var Host = (function () {
     var me = this;
     me.K = me.o.K || Proto.newKey();
     me.session = new Session.Host({
-      Proto: Proto, Filter: me.o.cfg.nameFilter, profiles: PGProfile, profile: me.o.cfg.profile,
+      Proto, Filter: me.o.cfg.nameFilter, profiles: PGProfile, profile: me.o.cfg.profile,
       password: me.o.cfg.password, lateJoin: me.o.cfg.lateJoin, canTake: me.o.ui.canTake,
       hasFinished: me.o.ui.hasFinished, K: me.K,
       send: function (id, text) { me.transport.send(id, text); },
@@ -100,8 +99,6 @@ var Host = (function () {
     this.o.ui.onGameStart();
   };
 
-  // Called by the UI whenever the game changes. data = { g, sd, msg, busy, spin, egg, drawOffer, pu, q }.
-  // The player's overlays go only to the guest in the active seat.
   var PRIVATE = ["pu", "q", "egg"];
   Host.prototype.broadcastSnap = function (data, privSeat) {
     var s = this.session;

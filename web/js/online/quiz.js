@@ -1,4 +1,3 @@
-// Rules and file format for spectator-host games. MIT License (see LICENSE).
 var PGQuiz = (function () {
   "use strict";
 
@@ -101,7 +100,6 @@ var PGQuiz = (function () {
       }
     }
     toggles.forEach(function (key) {
-      // Older Gold Hunt and Fish Catching exports may still contain power-ups.
       if (key === "powerUps" && mode !== "kahoot") return;
       if ((key === "partial" || key === "powerUps") && data[key] === undefined) return;
       if (typeof data[key] !== "boolean") throw new Error("Invalid on/off setting for " + key + ".");
@@ -137,7 +135,7 @@ var PGQuiz = (function () {
       total += cents;
     });
     if (total !== 10000) throw new Error("The difficulty probabilities must add up to 100%.");
-    return { extreme: rules.extreme, time: rules.time, levelColors: Game.cleanCustom(rules).levelColors, weights: weights };
+    return { extreme: rules.extreme, time: rules.time, levelColors: Game.cleanCustom(rules).levelColors, weights };
   }
 
   function tierWeights() {
@@ -169,7 +167,7 @@ var PGQuiz = (function () {
   }
 
   function file(kind, data) {
-    return JSON.stringify({ app: "PlayGloss", kind: kind, version: 1, data: data });
+    return JSON.stringify({ app: "PlayGloss", kind, version: 1, data });
   }
 
   function readFile(text, kind, capacity) {
@@ -218,7 +216,7 @@ var PGQuiz = (function () {
 
   function match(prompt, pairs, points, random) {
     var order = shuffle(pairs.map(function (_, i) { return i; }), random);
-    return { prompt: prompt, format: "pairs", points: points,
+    return { prompt, format: "pairs", points,
       left: pairs.map(function (p) { return p[0]; }),
       options: order.map(function (i) { return pairs[i][1]; }),
       correct: pairs.map(function (_, i) { return order.indexOf(i); }) };
@@ -227,7 +225,7 @@ var PGQuiz = (function () {
   function customQuestion(q, random) {
     var points = q.points * q.multiplier;
     if (q.format === "pairs") return match(q.prompt, q.pairs, points, random);
-    return { prompt: q.prompt, format: q.format, points: points, options: q.options, correct: q.correct };
+    return { prompt: q.prompt, format: q.format, points, options: q.options, correct: q.correct };
   }
 
   function wordQuestion(words, settings, level, random) {
@@ -241,7 +239,7 @@ var PGQuiz = (function () {
     ), random);
     return { prompt: words.length === 1 ? "What does “" + words[0].word + "” mean?"
       : "Select the meanings of “" + words[0].word + "” and “" + words[1].word + "”.",
-      format: settings.format, points: level.points, options: options,
+      format: settings.format, points: level.points, options,
       correct: words.map(function (word) { return options.indexOf(word.meaning); }) };
   }
 
@@ -275,7 +273,7 @@ var PGQuiz = (function () {
     }
     if (words.length !== count) return assignWords([0], bank, level, settings, extreme, random).get(0);
     var q = wordQuestion(words, settings, level, random);
-    q.wordIds = { level: level.id, ids: ids };
+    q.wordIds = { level: level.id, ids };
     return q;
   }
 
@@ -308,7 +306,7 @@ var PGQuiz = (function () {
       share = Math.max(0, hits - mistakes) / q.correct.length;
     }
     var used = Math.max(0, Math.min(1, elapsed / duration));
-    return { correct: correct, points: Math.round(q.points * share * (timed ? 1 - used / 2 : 1)) };
+    return { correct, points: Math.round(q.points * share * (timed ? 1 - used / 2 : 1)) };
   }
 
   function standings(players, previous, streaks, random, limit) {
@@ -316,7 +314,7 @@ var PGQuiz = (function () {
     var ranks = new Map(), rows = ordered.map(function (p, i) {
       var rank = i + 1, old = previous.get(p.id);
       ranks.set(p.id, rank);
-      var row = { name: p.name, rank: rank, score: p.score, streak: streaks ? p.streak : 0,
+      var row = { name: p.name, rank, score: p.score, streak: streaks ? p.streak : 0,
         move: old == null ? 0 : Math.sign(old - rank) };
       if (p.fmt) row.fmt = p.fmt;
       return row;
@@ -326,12 +324,12 @@ var PGQuiz = (function () {
     var leader = tied.length ? tied[Math.floor(random() * tied.length)] : null;
     var highest = leader ? { name: leader.name, streak: max } : null;
     if (leader && leader.fmt) highest.fmt = leader.fmt;
-    return { rows: rows.slice(0, limit === undefined ? 5 : limit), ranks: ranks, highest: highest };
+    return { rows: rows.slice(0, limit === undefined ? 5 : limit), ranks, highest };
   }
 
-  return { FORMATS: FORMATS, LAUNCH: LAUNCH, MAX_QUESTIONS: MAX_QUESTIONS, CUSTOM_SECONDS: CUSTOM_SECONDS, MAX_PLAYERS: MAX_PLAYERS,
-    defaults: defaults, config: config, load: load, save: save, question: question, file: file, readFile: readFile, readConfig: readConfig,
-    deviceCapacity: deviceCapacity, enabled: enabled, tierWeights: tierWeights, customQuestion: customQuestion, assignWords: assignWords,
-    drawWord: drawWord, publicQuestion: publicQuestion, validAnswer: validAnswer, grade: grade, standings: standings };
+  return { FORMATS, LAUNCH, MAX_QUESTIONS, CUSTOM_SECONDS, MAX_PLAYERS,
+    defaults, config, load, save, question, file, readFile, readConfig,
+    deviceCapacity, enabled, tierWeights, customQuestion, assignWords,
+    drawWord, publicQuestion, validAnswer, grade, standings };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGQuiz;

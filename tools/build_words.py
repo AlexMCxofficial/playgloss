@@ -32,8 +32,6 @@ from functools import lru_cache
 
 PER_LEVEL = 1400
 TIERS = [(tid, PER_LEVEL) for tid in ("very-easy", "easy", "normal", "hard", "very-hard", "extremely-hard", "insanely-hard", "impossible")]
-# Rank windows (0-based, in the cleaned list ordered by frequency) each tier samples from. Every window holds well over
-# 1,400 usable words. They scale down automatically if the cleaned list is shorter than the last window.
 WINDOWS = [(200, 2800), (2800, 5600), (5600, 8800), (8800, 12400),
            (12400, 16400), (16400, 20400), (20400, 24400), (24400, 27700)]
 
@@ -45,7 +43,6 @@ OFFENSIVE = re.compile(r"offensive|vulgar|derogatory|disparaging|obscene|slur|co
                        r"sexually|obscenity|pejorative|insulting|taboo", re.I)
 BAD_DEF = re.compile(r"plural of|past tense|past participle|variant|abbreviation|short for|alternative|"
                      r"informal|slang|used (?:as|in|of|with)|\bsee\b|\bhttp", re.I)
-# Words that are not offensive but do not belong in a family word game (checked on the word itself, not its meanings).
 SENSITIVE = {"faeces", "feces", "faecal", "fecal", "abortionist", "sexuality"}
 WORD = re.compile(r"^[a-z]{3,}$")
 
@@ -88,7 +85,7 @@ def candidates(words, wn, bad=None, limit=None):
         if not d:
             continue
         if bad and (bad(w) or any(bad(x.definition()) for x in syns)):
-            continue  # profanity filter: the word itself or any of its senses
+            continue
         out.append({"word": w, "pos": pos, "meaning": d, "lex": s.lexname(),
                     "syn": {l.name().lower() for l in s.lemmas()}})
     return out
@@ -124,7 +121,6 @@ def build(words, wn, seed=1, log=print, bad=None, tiers=TIERS):
     if scale < 1:
         log(f"WARNING: only {n} usable words; windows scaled by {scale:.2f}. Use a longer frequency list.")
     rnd = random.Random(seed)
-    # Pass 1: shuffle the window of every level and keep the first `count` plus a reserve for words that find no wrong meanings.
     RESERVE = 1200
     chosen = []
     for (tid, count), (lo, hi) in zip(tiers, WINDOWS):
@@ -133,7 +129,6 @@ def build(words, wn, seed=1, log=print, bad=None, tiers=TIERS):
         if len(window) < count:
             log(f"WARNING: {tid} has only {len(window)} candidates for {count} words")
         chosen.append((tid, count, window[:count + RESERVE]))
-    # Pass 2: the wrong meanings come from the meanings of the chosen words, so every sentence is stored once.
     bypos, allpos = {}, {}
     for _, _, items in chosen:
         for c in items:
@@ -142,7 +137,7 @@ def build(words, wn, seed=1, log=print, bad=None, tiers=TIERS):
         allpos.setdefault(c["pos"], []).append(c)
 
     def wrongs(t):
-        for pool in (bypos[t["pos"]], allpos[t["pos"]]):  # the whole cleaned list only if the chosen words do not offer enough
+        for pool in (bypos[t["pos"]], allpos[t["pos"]]):
             wrong = []
             for _ in range(600):
                 c = rnd.choice(pool)
@@ -196,7 +191,7 @@ def main():
         try:
             from better_profanity import profanity
             profanity.load_censor_words()
-            check = lru_cache(maxsize=None)(profanity.contains_profanity)  # each distinct word is checked once
+            check = lru_cache(maxsize=None)(profanity.contains_profanity)
             bad = lambda text: any(check(t) for t in set(re.findall(r"[a-z]+", text.lower())))
         except ImportError:
             sys.exit("Profanity filter missing. Run: pip install better-profanity")
@@ -204,7 +199,7 @@ def main():
     if a.blocklist:
         block = {l.strip().lower() for l in open(a.blocklist, encoding="utf-8") if l.strip()}
     if a.freq:
-        raw = [l.split()[0] for l in open(a.freq, encoding="utf-8-sig") if l.split()]  # utf-8-sig: also reads a file saved with a BOM
+        raw = [l.split()[0] for l in open(a.freq, encoding="utf-8-sig") if l.split()]
     else:
         raw = freq_from_wordfreq(a.wordfreq_size)
     words = [w.lower() for w in raw if w.lower() not in block]

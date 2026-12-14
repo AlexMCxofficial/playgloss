@@ -1,4 +1,3 @@
-// Browser and native guest transport for the LAN relay. MIT License (see LICENSE).
 var QuizTransport = (function () {
   "use strict";
 
@@ -9,8 +8,8 @@ var QuizTransport = (function () {
     function request(peer, post, data) {
       if (invoke) {
         return invoke(post ? "guest_post" : "guest_poll", post
-          ? { host: host, id: peer.id, data: data }
-          : { host: host, id: peer.id, ack: peer.ack }).then(function (res) {
+          ? { host, id: peer.id, data }
+          : { host, id: peer.id, ack: peer.ack }).then(function (res) {
           return post ? null : JSON.parse(res);
         }).catch(function (err) { throw new Error(String(err)); });
       }
@@ -51,7 +50,7 @@ var QuizTransport = (function () {
 
     function connect(id, hello) {
       close();
-      var peer = { id: id, ack: 0, failures: 0, abort: new AbortController(), send: Promise.resolve() };
+      var peer = { id, ack: 0, failures: 0, abort: new AbortController(), send: Promise.resolve() };
       active = peer;
       return request(peer, true, hello).then(function () { poll(peer); });
     }
@@ -67,8 +66,8 @@ var QuizTransport = (function () {
       return next;
     }
 
-    return { connect: connect, send: send, close: close };
+    return { connect, send, close };
   }
 
-  return { create: create };
+  return { create };
 })();

@@ -1,4 +1,3 @@
-// Read and write the OpenDocument tables and paragraphs used for PlayGloss imports. MIT License (see LICENSE).
 var PGOpenDocument = (function () {
   "use strict";
   var MIME = {
@@ -28,7 +27,6 @@ var PGOpenDocument = (function () {
 
   function view(bytes) { return new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength); }
 
-  // The first entry is the uncompressed ODF media type. The small XML entries are also stored.
   function pack(entries) {
     var files = [], directory = [], offset = 0, centralSize = 0;
     entries.forEach(function (pair) {
@@ -79,7 +77,6 @@ var PGOpenDocument = (function () {
       var nameSize = get16(at + 28), next = at + 46 + nameSize + get16(at + 30) + get16(at + 32);
       if (next > finish) invalid();
       var nameBytes = bytes.subarray(at + 46, at + 46 + nameSize);
-      // Only the two ASCII names we use matter. Other entries, including images, are never decompressed.
       var name = nameSize < 16 ? String.fromCharCode.apply(null, nameBytes) : "";
       if (name === "content.xml" || name === "mimetype") {
         if (files.has(name)) invalid();
@@ -234,6 +231,6 @@ var PGOpenDocument = (function () {
     return paragraphs;
   }
 
-  return { MIME: MIME, MAX_ARCHIVE: MAX_XML, read: read, write: write };
+  return { MIME, MAX_ARCHIVE: MAX_XML, read, write };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGOpenDocument;

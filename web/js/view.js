@@ -1,7 +1,3 @@
-// Drawing the game (cards, scores, leaderboard, turn order, turn banner). MIT License (see LICENSE).
-// Shared by the host's play page (ui.js) and the guests' join page, so both look exactly the same.
-// It only draws what it is given and uses textContent for every name (never innerHTML), so a name from
-// another device can never run code. It does not know the rules and keeps no state of its own.
 var View = (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
@@ -10,7 +6,6 @@ var View = (function () {
   var h = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   var fmt = PGPower.format;
   var pl = function (n, w) { return fmt(n) + " " + w + (n === 1 ? "" : "s"); };
-  // A name with the player's bold / italic / underline choices.
   var nm = function (name, f) { return h("span", "nm" + (f ? f.replace(/./g, " $&") : ""), name); };
   var fill = function (el, parts) { el.textContent = ""; parts.forEach(function (x) { el.appendChild(typeof x === "string" ? h("span", "", x) : x); }); };
   var tint = function (g, e, ti, color) { e.style.setProperty("--team", color || g.teams[ti].color); return e; };
@@ -31,15 +26,12 @@ var View = (function () {
   function inv(i) {
     return PU.filter(function (b) { return i[b[0]]; }).map(function (b) { return b[1] + " ×" + i[b[0]]; }).join("  ") || "No power-ups";
   }
-  // out: the player left the game. dead: they left because their hearts ran out (Infinite mode), not because they resigned.
   var gone = function (p) { return p.dead ? " (out of hearts)" : " (resigned)"; };
   function pname(name, f, out, dead) {
     var p = h("p", "pname"); p.appendChild(nm(name, f));
     if (out) p.appendChild(h("span", "", dead ? " (out of hearts)" : " (resigned)"));
     return p;
   }
-  // Infinite mode: one picture per heart (3, or up to 10 in a Custom game), the lost ones grey. The picture is from the
-  // Minecraft Wiki (see CREDITS.md).
   function hearts(n, max) {
     max = Math.max(1, Math.min(10, Math.floor(Number(max)) || 3));
     n = Math.max(0, Math.min(max, Math.floor(Number(n)) || 0));
@@ -55,11 +47,6 @@ var View = (function () {
   var maxHearts = function (g) { return g.custom && g.custom.hearts ? g.custom.hearts : 3; };
   var target = function (g) { return g.custom && g.custom.targetScore ? g.custom.targetScore : 100; };
 
-  // How full the progress bar of a side is, from 0 to 1. ids: the player numbers the bar is about.
-  //  - Default and Extreme (and Custom without Infinite): points toward the goal, 0 empty and the goal (100, or the
-  //    Custom target score) full.
-  //  - Infinite: the other way round. The bar starts full and every lost heart takes away one share of it
-  //    (a third with 3 hearts, a tenth with 10).
   function progress(g, ids) {
     if (!ids.length) return 0;
     var f;
@@ -72,7 +59,6 @@ var View = (function () {
     }
     return Math.max(0, Math.min(1, f));
   }
-  // The bar above a name: a track in the side's color that fills from left to right. It shows no number.
   function stripe(g, ids) {
     var f = progress(g, ids), bar = h("div", "stripe"), fill = h("div", "fill");
     bar.setAttribute("role", "progressbar"); bar.setAttribute("aria-label", g.inf ? "Hearts left" : "Progress toward the goal");
@@ -81,7 +67,6 @@ var View = (function () {
     bar.appendChild(fill);
     return bar;
   }
-  // The rules of a game in words, for the lobby and the setup page. r is { extreme, inf, custom? } (see Session.cleanRules).
   function runText(r) {
     if (!r) return "";
     var c = r.custom, parts = [r.extreme ? "Extreme" : "Default"];
@@ -95,7 +80,6 @@ var View = (function () {
     if (r.color === "extreme") parts.push("Extreme look for guests");
     return (c ? "Custom - " : "") + parts.join(", ");
   }
-  // The small line above the turn banner: which mode this game is played in.
   function modeLine(g) {
     var el = $("modeline");
     if (!el) return;
@@ -106,10 +90,8 @@ var View = (function () {
     el.textContent = parts.join(" - ");
     el.hidden = !parts.length;
   }
-  // o.acts(pi): true if the buttons of player pi may be used right now (by this device).
   function card(g, pi, btns, o) {
     var p = g.players[pi], on = !g.over && g.turn === pi, c = tint(g, h("div", "pcard" + (on ? " on" : "") + (p.out ? " out" : "")), p.team, p.color);
-    // Infinite: the bar is this player's own hearts. Otherwise it is the whole side's progress toward the goal.
     c.appendChild(stripe(g, g.inf ? [pi] : g.teams[p.team].players));
     var art = o && o.art ? o.art(pi) : null;
     var stats = art && art.avatar ? h("div") : c;
@@ -125,7 +107,7 @@ var View = (function () {
       var can = !!(o && o.acts && o.acts(pi)), r = h("div", "row"), d = h("button", "small", "Offer draw"), z = h("button", "small", "Resign");
       d.type = z.type = "button"; d.dataset.act = "draw"; z.dataset.act = "resign"; d.dataset.p = z.dataset.p = pi;
       var foe = g.teams[1 - p.team];
-      d.disabled = !can || g.offered || !!(foe && foe.out); z.disabled = !can; // nobody is left to answer a draw offer
+      d.disabled = !can || g.offered || !!(foe && foe.out); z.disabled = !can;
       r.appendChild(d); r.appendChild(z); c.appendChild(r);
     }
     var moderation = o && o.moderate ? o.moderate(pi) : null;
@@ -137,7 +119,6 @@ var View = (function () {
     d.appendChild(stripe(g, t.players)); d.appendChild(pname(t.name, t.fmt)); d.appendChild(h("p", "score", fmt(Game.teamScore(g, ti))));
     return d;
   }
-  // 2 vs 2: how much each player adds to the team score.
   function board(g, ti, Game) {
     var t = g.teams[ti], tot = t.players.reduce(function (sum, i) { return sum + Math.max(0, g.players[i].score); }, 0), box = h("div"), ol = h("ol"), hd = h("h3");
     fill(hd, [nm(t.name, t.fmt), " leaderboard"]); box.appendChild(hd);
@@ -150,7 +131,6 @@ var View = (function () {
     box.appendChild(ol);
     return box;
   }
-  // The play order decided by the draw. It never changes during the game.
   function orderList(g, box) {
     box.textContent = "";
     if (g.mode === "solo") return;
@@ -164,7 +144,6 @@ var View = (function () {
     });
     box.appendChild(ol);
   }
-  // The line above the wheel ("Ann (Reds)'s turn", "Reds wins: ...").
   function banner(g, sd, el) {
     var solo = g.mode === "solo", two = g.mode === "2v2" || g.mode === "custom", p = g.players[g.turn], team = g.teams[p.team];
     fill(el, g.over
@@ -173,8 +152,6 @@ var View = (function () {
       : two ? [nm(p.name, p.fmt), " (", nm(team.name, team.fmt), ")'s turn"] : [nm(p.name, p.fmt), "'s turn"]);
   }
 
-  // Draws the whole game screen into the page. Game is the rules object (only teamScore is used).
-  // o: { tab, sd (true during sudden death), acts(pi) }. Returns the tab that is really shown.
   function paint(g, Game, o) {
     var solo = g.mode === "solo", two = g.mode === "2v2", isCustom = g.mode === "custom", sb = $("sb"), mini = $("mini"), tabs = $("mtabs").children, tab = o.tab;
     var hasTeams = two || isCustom;
@@ -207,5 +184,5 @@ var View = (function () {
     return tab;
   }
 
-  return { PU:PU, runText:runText, hearts:hearts, progress:progress, stripe:stripe, h:h, fmt:fmt, pl:pl, nm:nm, fill:fill, tint:tint, paint:paint, card:card, tbox:tbox, board:board, orderList:orderList, banner:banner, lobbyName:lobbyName };
+  return { PU, runText, hearts, progress, stripe, h, fmt, pl, nm, fill, tint, paint, card, tbox, board, orderList, banner, lobbyName };
 })();

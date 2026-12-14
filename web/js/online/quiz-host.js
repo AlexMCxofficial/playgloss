@@ -1,4 +1,3 @@
-// Spectator host page and room lifecycle. MIT License (see LICENSE).
 (function () {
   "use strict";
 
@@ -310,12 +309,12 @@
       var password = typeof requested.password === "string" ? requested.password.slice(0, 64) : "";
       title.textContent = QuizLoot.modes[settings.mode];
       back.href = "play.html?setup=" + (settings.mode === "kahoot" ? "quiz" : settings.mode) + (server ? "&connection=internet" : "");
-      room = new Room({ password: password, settings: settings, rules: rules, power: settings.power || PGPower.clean(), profiles: PGProfile, levels: levels, words: Words, eggRules: PGAdvanced.forEgg(),
+      room = new Room({ password, settings, rules, power: settings.power || PGPower.clean(), profiles: PGProfile, levels, words: Words, eggRules: PGAdvanced.forEgg(),
         seconds: function (level) { return Game.seconds({ custom: { time: rules.time } }, level); },
-        spinMs: reduce ? 350 : Wheel.quizMs + 100, change: render, send: send, drop: drop });
+        spinMs: reduce ? 350 : Wheel.quizMs + 100, change: render, send, drop });
       var qr = import("./lean-qr.js").then(function (module) { qrModule = module; }).catch(function () {});
       relay = await PGHostTransport.start({
-        key: room.key, page: "quiz-join.html", server: server, maxPlayers: settings.maxPlayers,
+        key: room.key, page: "quiz-join.html", server, maxPlayers: settings.maxPlayers,
         limit: settings.maxPlayers * 2 + 8,
         receive: function (id, text) { if (room && relay && !stopping) room.receive(id, text); },
         onClosed: function (message) {

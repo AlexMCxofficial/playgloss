@@ -1,7 +1,5 @@
-// PlayGloss service worker. MIT License (see LICENSE).
-// Keeps a copy of the game on the device so it works offline.
 // When you change any file in web/, change the number in CACHE so devices fetch the new version.
-var CACHE = "playgloss-v47";
+var CACHE = "playgloss-v48";
 var FILES = [
   "./", "startup.html", "marketplace.html", "index.html", "play.html", "join.html", "quiz-host.html", "quiz-join.html", "docs.html", "settings.html", "manifest.json", "logo.svg",
   "css/style.css",
@@ -47,7 +45,6 @@ async function offlineNavigation(request, hit) {
   return new Response(hit.body, { status: hit.status, headers: hit.headers });
 }
 
-// Show the saved copy at once unless the browser needs to follow a page redirect.
 self.addEventListener("fetch", function (e) {
   var req = e.request;
   if (req.method !== "GET" || req.cache === "no-store" || new URL(req.url).origin !== self.location.origin) return;

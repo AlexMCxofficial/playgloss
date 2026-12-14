@@ -1,4 +1,3 @@
-// Shared Easter egg screen for traditional and Quiz games. MIT License.
 var PGEgg = (function () {
   "use strict";
   function el(tag, text, className) {
@@ -23,5 +22,5 @@ var PGEgg = (function () {
     screen.append(title, result, el("p", "As always, PlayGloss never collects your data!", "egg-privacy"), signoff);
     return screen;
   }
-  return { render: render };
+  return { render };
 })();

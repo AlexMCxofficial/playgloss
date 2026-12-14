@@ -1,4 +1,3 @@
-// Installed app startup preference. Kept on this device. MIT License (see LICENSE).
 var PGSplash = (function () {
   "use strict";
   var app = !!window.__TAURI__;
@@ -35,5 +34,5 @@ var PGSplash = (function () {
     } else openHome();
   }
 
-  return { enabled: enabled, setEnabled: setEnabled };
+  return { enabled, setEnabled };
 })();

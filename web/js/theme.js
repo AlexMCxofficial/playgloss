@@ -1,6 +1,3 @@
-// Look of the site: dark, light or wallpaper theme, color scheme and custom accent color.
-// Fonts: family and size. Background: the scheme's own, a solid color, or the player's own picture (with fit and blur).
-// Saved only on this device (localStorage) and never sent anywhere. MIT License (see LICENSE).
 var PGTheme = (function () {
   var root = document.documentElement, SCHEMES = ["playgloss", "oled", "yaru", "extreme", "custom"], subs = [];
   var FONT_STACKS = {
@@ -14,7 +11,6 @@ var PGTheme = (function () {
     "jetbrains-mono": '"JetBrains Mono","Fira Code",Consolas,"Courier New",monospace'
   };
   var FONTS = Object.keys(FONT_STACKS), THEMES = ["dark", "light", "image"];
-  // A picture is only kept when it is a small, plain image data URL (the settings page makes one from the file the player picks).
   var IMAGE = /^data:image\/(?:jpeg|png|webp|gif);base64,[A-Za-z0-9+\/]+={0,2}$/, MAX_IMAGE = 4500000;
   var HEX = /^#[0-9a-f]{6}$/;
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -32,7 +28,6 @@ var PGTheme = (function () {
     bgFit: read("bg-fit"),
     bgBlur: parseFloat(read("bg-blur"))
   };
-  // A look that a host has put on this page for the length of a game (see force()). It is never saved.
   var forced = null, ignoreForced = false, wallpaperPoster = null, sampledPoster = null, palette = null;
   var shortcut, appliedScheme;
   var extremePreviousKey = "playgloss-extreme-previous";
@@ -72,7 +67,6 @@ var PGTheme = (function () {
     var ctx = canvas.getContext("2d");
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
     var pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    // Group similar pixels so we can use the image's dominant color, weighting transparent pixels by alpha.
     var buckets = new Map();
     for (var i = 0; i < pixels.length; i += 4) {
       var r = pixels[i], g = pixels[i + 1], b = pixels[i + 2], alpha = pixels[i + 3];
@@ -88,11 +82,10 @@ var PGTheme = (function () {
     var color = hex(best.slice(0, 3).map(function (sum) { return sum / best[3]; }));
     var bg = mix(color, "#101216", .82), surface = mix(bg, "#ffffff", .14);
     var accent = color;
-    // Lighten the accent until it is readable against the background and stands out on cards.
     for (var step = 1; ratio(accent, bg) < 4.5 || ratio(accent, surface) < 3; step++) {
       accent = mix(color, "#ffffff", step / 20);
     }
-    return { bg: bg, accent: accent };
+    return { bg, accent };
   }
   function sampleWallpaper(poster) {
     if (poster === sampledPoster) return;
@@ -128,11 +121,9 @@ var PGTheme = (function () {
     if (meta) meta.setAttribute("content", imageLook ? imageLook.bg : scheme === "extreme" ? "#2a0505" : theme === "light" ? "#ffffff" : "#000000");
     var s = root.style;
     if (scheme === "custom" || imageLook) {
-      // text on the accent color is black or white, whichever is easier to read
       var accent = imageLook ? imageLook.accent : st.accent;
       s.setProperty("--accent", accent);
       s.setProperty("--on-accent", ratio(accent, "#ffffff") >= ratio(accent, "#000000") ? "#ffffff" : "#000000");
-      // an accent that is nearly the page color gets an outline so buttons stay visible
       s.setProperty("--edge", ratio(accent, imageLook ? imageLook.bg : theme === "light" ? "#ffffff" : "#000000") < 3 ? "var(--fg)" : "transparent");
     } else {
       ["--accent", "--on-accent", "--edge"].forEach(function (k) { s.removeProperty(k); });
@@ -142,8 +133,6 @@ var PGTheme = (function () {
     applyBackground(s, imageLook);
   }
 
-  // Background. "scheme" leaves the scheme's own colors alone. "color" paints the page with the chosen color and picks the
-  // text, card and border colors from it so everything stays readable. "image" shows the picture behind a light veil.
   function applyBackground(s, imageLook) {
     COLOR_VARS.forEach(function (k) { s.removeProperty(k); });
     s.removeProperty("color-scheme");
@@ -177,16 +166,12 @@ var PGTheme = (function () {
     };
   }
 
-  // The guest can override the host's Extreme look with Light or the Extreme shortcut.
-  // Nothing is saved, and force(null) restores the guest's own look.
   function force(scheme) {
     var next = scheme === "extreme" ? "extreme" : null;
     if (forced !== next) ignoreForced = false;
     forced = next;
     apply();
   }
-  // OLED and Extreme are dark-only looks: choosing one switches to Dark, and choosing Light leaves it.
-  // Returns { ok:false } only when the picture could not be saved on this device (it is too big for the browser's storage).
   function set(p) {
     var ok = true, wasExtreme = st.scheme === "extreme";
     if (THEMES.includes(p.theme)) st.theme = p.theme;
@@ -220,7 +205,7 @@ var PGTheme = (function () {
     if (!ok) { st.bgImage = null; if (st.bgType === "image") st.bgType = "scheme"; save("bg-type", st.bgType); }
     apply();
     subs.forEach(function (f) { f(get()); });
-    return { ok: ok };
+    return { ok };
   }
 
   function toggleExtreme() {
@@ -253,6 +238,6 @@ var PGTheme = (function () {
       });
     }
   });
-  return { get: get, set: set, force: force, apply: apply, setWallpaperPoster: setWallpaperPoster,
-    subscribe: function (f) { subs.push(f); }, MAX_IMAGE: MAX_IMAGE };
+  return { get, set, force, apply, setWallpaperPoster,
+    subscribe: function (f) { subs.push(f); }, MAX_IMAGE };
 })();

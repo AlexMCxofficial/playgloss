@@ -1,5 +1,3 @@
-// Runs every test in tests/ in its own Node process and stops at the first failure. MIT License (see LICENSE).
-// Used by `npm test` and by every GitHub workflow, so the website and the apps are checked the same way.
 const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");

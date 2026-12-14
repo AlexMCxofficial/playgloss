@@ -1,4 +1,3 @@
-// CSV rows shared by word lists and name filters. MIT License (see LICENSE).
 var PGTable = (function () {
   "use strict";
   var formula = /^[\s']*[=+\-@]/;
@@ -45,6 +44,6 @@ var PGTable = (function () {
     return rows;
   }
 
-  return { csv: csv, readCsv: readCsv };
+  return { csv, readCsv };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGTable;

@@ -1,4 +1,3 @@
-// 0.1.4 mode rules: the level odds flip, the specials stay identical, and Infinite uses hearts instead of 100 points.
 "use strict";
 const fs = require("fs"), vm = require("vm"), assert = require("assert");
 const ctx = {}; vm.createContext(ctx);
@@ -42,7 +41,7 @@ assert.strictEqual(oneVsOne.winner,1);
 console.log("ok  Online-style Infinite game removes the out player and ends when the other side is ahead");
 
 const teamGame = ctx.Game.create({ mode:"2v2", infinite:true, teams:[team("A",["A1","A2"]),team("B",["B1","B2"])] });
-teamGame.players[0].score = 150; // Infinite has no 100-point win condition
+teamGame.players[0].score = 150;
 assert.strictEqual(ctx.Game.endTurn(teamGame),"next");
 assert.strictEqual(teamGame.over,false);
 console.log("ok  Infinite does not trigger a score goal or sudden death");
@@ -52,7 +51,6 @@ assert(snap && snap.inf && snap.players[0].hearts === 0 && snap.players[0].dead)
 assert.strictEqual(JSON.stringify(ctx.Session.cleanRules({ extreme:true, inf:true })), JSON.stringify({ extreme:true, inf:true, color:"default" }));
 console.log("ok  Online game snapshots preserve modes and hearts");
 
-// Settings: mode automatically follows Extreme's look, but a separately chosen Extreme color stays independent.
 const style = { values:{}, setProperty(k,v){this.values[k]=v;}, removeProperty(k){delete this.values[k];} };
 const root = { attrs:{}, style, setAttribute(k,v){this.attrs[k]=v;} };
 const data = {};

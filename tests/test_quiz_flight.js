@@ -1,4 +1,3 @@
-// Gloss Flight scoring and terminal states. Run: node tests/test_quiz_flight.js
 const assert = require("node:assert/strict");
 const Flight = require("../web/js/online/quiz-flight");
 

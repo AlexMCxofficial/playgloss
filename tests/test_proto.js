@@ -1,6 +1,3 @@
-// Tests for the online play encryption. Run:  node tests/test_proto.js
-// Everything here must pass before the online play code is used: forged, changed, replayed, reflected and
-// eavesdropped messages must all fail, and a normal join and chat must work.
 "use strict";
 const assert = require("assert");
 global.nacl = require("../web/js/vendor/nacl-fast.min.js");
@@ -52,7 +49,6 @@ test("channel: order, replay, old, gaps and reflection", () => {
   assert.strictEqual(host.recv(guest.send({ t:"g1" })).t, "g1");
   const stranger = Proto.channel(Proto.newKey(), "g");
   assert.strictEqual(stranger.recv(Proto.channel(S, "h").send({ t:"z" })), null);
-  // a message with no direction or a made-up one
   assert.strictEqual(guest.recv(Proto.seal(S, { s:99, t:"q" })), null);
   assert.strictEqual(guest.recv(Proto.seal(S, { s:99, d:"x", t:"q" })), null);
   assert.strictEqual(guest.recv(Proto.seal(S, { s:"100", d:"h", t:"q" })), null);
@@ -87,8 +83,8 @@ test("handshake: refusal, wrong lobby key, tampering, bad keys", () => {
 test("another guest who knows the lobby key cannot read or forge a session", () => {
   const K = Proto.newKey();
   const g1 = Proto.guestHello(K, []), h1 = Proto.hostReadHello(K, g1.text), acc1 = Proto.hostAccept(K, h1), a1 = Proto.guestAnswer(K, g1.pair, acc1.text);
-  const spy = Proto.guestHello(K, []);               // knows K, saw every message on the network
-  const answer = Proto.open(K, acc1.text);            // can even read the host's answer to guest 1
+  const spy = Proto.guestHello(K, []);
+  const answer = Proto.open(K, acc1.text);
   const guessed = Proto.channel(nacl.box.before(Proto.b64d(answer.pk), spy.pair.secretKey), "g");
   const secret = acc1.chan.send({ t:"snap", answer:"B" });
   assert.strictEqual(guessed.recv(secret), null, "cannot read guest 1's session");

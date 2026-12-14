@@ -1,4 +1,3 @@
-// Marketplace configurations supplied with PlayGloss.
 var PGMarketPresets = [
   {
     "name": "Challenging",

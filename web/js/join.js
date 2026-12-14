@@ -1,10 +1,8 @@
-// Join page logic: transport, guest session, and UI. MIT License (see LICENSE).
 (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
   var h = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-  // Read the lobby key from the URL hash
   var hash = location.hash.slice(1);
   if (!hash) { $("join-status").textContent = "Invalid link: missing game code."; $("join").hidden = false; return; }
   var K;
@@ -23,15 +21,14 @@
   function lost(message) { handleEvent({ t: "lost", why: message }); }
   var transport = link.room ? PGInternet.guest(link, K, receive, lost) : QuizTransport.create(link.host, receive, lost);
 
-  // Resume token from sessionStorage
   var resumeToken = null;
   try { resumeToken = sessionStorage.getItem("pg-resume-" + hash); } catch (e) {}
 
   var guest = new Guest({
-    Proto: Proto,
-    Filter: Filter,
-    K: K,
-    transport: transport,
+    Proto,
+    Filter,
+    K,
+    transport,
     sendConnect: function (text, id) {
       transport.connect(id, text).then(function () {
         if (guest.session.state === "waiting") handleEvent({ t: "sent" });
@@ -52,7 +49,7 @@
 
   function show(id) {
     ["join", "lobby", "game"].forEach(function (x) { $(x).hidden = x !== id; });
-    $("mtabs").hidden = id !== "game"; // the phone tabs belong to a running game only
+    $("mtabs").hidden = id !== "game";
   }
 
   function backToJoin(text) {
@@ -64,9 +61,6 @@
     $("join-status").textContent = text;
   }
 
-  // The host can put the Extreme look on every guest. It is only shown here and never saved on this device: PGTheme.force
-  // keeps it for as long as the theme is dark (Light shows the light look, Dark brings Extreme back).
-  // Leaving the host's game gives the guest's own look back.
   function applyGuestColor(on) {
     if (typeof PGTheme !== "undefined" && PGTheme.force) PGTheme.force(on && rules.color === "extreme" ? "extreme" : null);
   }
@@ -113,7 +107,7 @@
       phase = e.phase;
       if (typeof e.you === "number") mySeat = e.you;
       rules = Session.cleanRules(e.rules);
-      applyGuestColor(true); // the host's color for guests (Default or Extreme)
+      applyGuestColor(true);
       renderLobby(e.seats, e.you);
       if (phase === "game") show(mySeat >= 0 ? "game" : "lobby");
       else { clearGame(); show("lobby"); }
@@ -160,7 +154,7 @@
     ml.textContent = "Mode: " + View.runText(rules);
     ml.hidden = false;
     seats.forEach(function (s, i) {
-      var p = h("div", "panel"), taken = !!s.taken && you !== i; // the host sends name, open, taken and mine
+      var p = h("div", "panel"), taken = !!s.taken && you !== i;
       p.appendChild(h("h3", "", "Seat " + (i + 1) + (s.open ? " (open)" : "")));
       PGProfile.decorate(p, artwork[i]);
       p.appendChild(PGProfile.identity(View.lobbyName(s.name, s.fmt, s.color), artwork[i]));
@@ -191,11 +185,8 @@
     }
   }
 
-  // Game rendering. The host sends the whole picture with every message, so drawing is always from scratch and
-  // sending the same message twice does no harm. The host decides everything; this page only shows what it is
-  // told and asks for things. Only the player whose turn it is gets the power-up choice and the question.
   function acts(pi) { return !!g && pi === mySeat && g.turn === pi && !busy && !sd && !g.over && !g.players[pi].out; }
-  function paint() { View.paint(g, Game, { tab: tab, sd: sd, acts: acts, art: function (pi) { return artwork[pi]; } }); }
+  function paint() { View.paint(g, Game, { tab, sd, acts, art: function (pi) { return artwork[pi]; } }); }
   function canSpin() { return !!g && mySeat >= 0 && g.turn === mySeat && !busy && !g.over && !g.players[mySeat].out; }
 
   function renderGame(x) {
@@ -213,13 +204,11 @@
   }
   $("spin").onclick = function () { if (canSpin()) { $("spin").disabled = true; guest.sendAction("spin"); } };
 
-  // Leaving the game screen (the host went back to the lobby): nothing may stay open.
   function clearGame() {
     if (g) PGAudio.stop();
     $("pu").hidden = true; hideEgg(); hideQuestion(); closeDlg(); busy = false; g = null;
   }
 
-  // One dialog (#dlg) is shared by the draw offer and the resign question. dlgKind says which one is open.
   function openDlg(kind, text, btns, cb) {
     var d = $("dlg"), box = $("dlg-btns");
     $("dlg-text").textContent = text; box.textContent = "";
@@ -234,7 +223,6 @@
   }
   function closeDlg() { var d = $("dlg"); dlgKind = null; if (d.open) d.close(); }
 
-  // Power-up choice: pick 2x, 3x or Shield (pick again to take it back), then ask for the word.
   function showPowerUp(pu) {
     var p = g.players[mySeat], box = $("pu-btns"), first = $("pu").hidden;
     $("pu-title").textContent = p.name + ": " + pu.level;
@@ -252,8 +240,6 @@
     $("pu").hidden = false; if (first) $("pu-go").focus();
   }
 
-  // Question: shown again with the result once the host has judged the answer. The right answer is only in
-  // that second message.
   function showQuestion(q) {
     var box = $("q-opts"), first = $("q").hidden;
     if (qNow !== q.n) {
@@ -312,13 +298,11 @@
     $("egg-content").replaceChildren();
   }
 
-  // A draw offer for this player (the host only sends it to the player it is meant for).
   function showDrawOffer(offer) {
     if (dlgKind === "draw") return;
     openDlg("draw", offer.fromName + " offers a draw. Accept?", ["Accept draw", "Decline"], function (k) { guest.sendAction(k === 0 ? "yes" : "no"); });
   }
 
-  // Offer draw and Resign on this player's own card (View draws them; they are only enabled on this player's turn).
   $("game").addEventListener("click", function (ev) {
     var b = ev.target.closest && ev.target.closest("button[data-act]");
     if (!b || b.disabled || !g || +b.dataset.p !== mySeat || !acts(mySeat)) return;
@@ -329,20 +313,17 @@
   var fmt = PGPower.format;
   var pl = function (n, w) { return fmt(n) + " " + w + (n === 1 ? "" : "s"); };
 
-  // Tab switching
   $("mtabs").addEventListener("click", function (e) {
     var b = e.target.closest("button[data-tab]");
     if (b) { tab = b.dataset.tab; if (g) paint(); }
   });
 
-  // Reconnection handling: resume token when page regains focus
   window.addEventListener("focus", function () {
-    if (mySeat >= 0 && myToken && phase === "lobby") { // in a running game the host refuses a new "take"
+    if (mySeat >= 0 && myToken && phase === "lobby") {
       guest.session.say({ t: "take", seat: mySeat, name: myName, resume: myToken });
     }
   });
 
-  // Detect when tab becomes hidden (phone sleeps, app switches away)
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) {
       away = true;
@@ -352,7 +333,6 @@
     }
   });
 
-  // Initial state
   try {
     show("join");
     $("name-box").hidden = false;
@@ -364,6 +344,5 @@
     $("join-status").textContent = "Error loading join page. Please refresh.";
   }
 
-  // Cleanup on leave
   window.addEventListener("pagehide", function () { transport.close(); });
 })();

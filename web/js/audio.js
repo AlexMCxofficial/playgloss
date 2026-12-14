@@ -1,4 +1,3 @@
-// Local sound preferences and Web Audio playback. MIT License (see LICENSE).
 var PGAudio = (function () {
   "use strict";
 
@@ -36,7 +35,7 @@ var PGAudio = (function () {
         master.connect(context.destination);
       }
       if (context.state !== "running") return Promise.resolve(context.resume()).catch(function () {});
-    } catch (err) { /* Audio may be unavailable on this device. */ }
+    } catch (err) {   }
   }
 
   function load(cue) {
@@ -84,7 +83,7 @@ var PGAudio = (function () {
 
   function stopSources(group) {
     group.forEach(function (player) {
-      try { player.stop(); } catch (err) { /* already stopped */ }
+      try { player.stop(); } catch (err) {   }
       sources.delete(player);
     });
     group.clear();
@@ -121,13 +120,10 @@ var PGAudio = (function () {
       start(buffer, context.currentTime);
     }
     context.addEventListener("statechange", cue);
-    // The splash sound is only wanted right away; stop listening once it can no longer play.
     setTimeout(function () { context.removeEventListener("statechange", cue); }, 400);
     load("splash_screen").then(function (clip) { buffer = clip; cue(); });
   }
 
-  // Find each slice crossing on the CSS transition's timing curve. Very close ticks
-  // share one sound, keeping the fastest part of the spin from turning into a buzz.
   function bezier(p, a, b) {
     var q = 1 - p;
     return 3 * q * q * p * a + 3 * q * p * p * b + p * p * p;
@@ -145,7 +141,7 @@ var PGAudio = (function () {
   function spin(from, to, slices, seconds, curve) {
     stopSpin();
     if (!audible() || !context) return;
-    if (!curve) { play("wheel_tick"); return; } // reduced motion: a single tap
+    if (!curve) { play("wheel_tick"); return; }
     var id = spinId, requested = now();
     Promise.all([load("wheel_spin"), load("wheel_tick")]).then(function (clips) {
       if (id !== spinId || !audible() || context.state !== "running") return;
@@ -155,7 +151,7 @@ var PGAudio = (function () {
       var roll = clips[0], tick = clips[1];
       if (roll) {
         var rate = Math.min(1, roll.duration / seconds);
-        start(roll, current, { wheel: true, rate: rate, offset: elapsed * rate, end: beginning + seconds });
+        start(roll, current, { wheel: true, rate, offset: elapsed * rate, end: beginning + seconds });
       }
       if (!tick) return;
       var step = 360 / slices, last = -1;
@@ -222,7 +218,6 @@ var PGAudio = (function () {
     paint();
   }
 
-  // Keep trying to unlock on genuine input, including after a mobile webview is interrupted.
   ["keydown", "pointerup", "touchend", "click"].forEach(function (event) {
     document.addEventListener(event, function (e) { if (e.isTrusted) unlock(); }, { capture: true, passive: true });
   });
@@ -233,7 +228,6 @@ var PGAudio = (function () {
   document.addEventListener("DOMContentLoaded", function () {
     Array.prototype.forEach.call(document.querySelectorAll("[data-audio-controls]"), mount);
   });
-  // A hidden page plays nothing, so the audio device is released (suspend) until the page is shown again.
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) {
       stop();
@@ -248,5 +242,5 @@ var PGAudio = (function () {
     if (e.key === ENABLED || e.key === VOLUME || e.key === null) { readPreferences(); update(); }
   });
 
-  return { play: play, spin: spin, startup: startup, stop: stop };
+  return { play, spin, startup, stop };
 })();

@@ -1,4 +1,3 @@
-// Settings exchange, saved profiles and Custom rules. MIT License.
 var PGConfig = (function () {
   "use strict";
   var settingsKeys = ["theme", "scheme", "accent", "font-family", "font-size", "bg-type", "bg-color",
@@ -39,7 +38,7 @@ var PGConfig = (function () {
     });
     return Promise.all([PGProfile.referenceArtwork(), PGWallpaper.reference()]).then(function (references) {
       if (references[1]) settings["playgloss-wallpaper"] = references[1];
-      return { app: "PlayGloss", kind: "settings", version: 1, settings: settings, artwork: references[0] };
+      return { app: "PlayGloss", kind: "settings", version: 1, settings, artwork: references[0] };
     });
   }
   function readSettings(value) {
@@ -82,7 +81,7 @@ var PGConfig = (function () {
     var entries = await updateList(scope, function (current) {
       var previous = current.find(function (entry) { return entry.preset === key; });
       if (previous) return current.map(function (entry) {
-        return entry === previous ? Object.assign({}, entry, { description: description, value: value }) : entry;
+        return entry === previous ? Object.assign({}, entry, { description, value }) : entry;
       });
       if (current.length >= 30) throw new Error("You can save up to 30 profiles. Delete a profile before adding this preset.");
       var label = name, suffix = 1;
@@ -90,7 +89,7 @@ var PGConfig = (function () {
         label = name + " (Preset" + (suffix === 1 ? "" : " " + suffix) + ")";
         suffix++;
       }
-      return current.concat({ id: PGMedia.id(), name: label, description: description, preset: key, value: value });
+      return current.concat({ id: PGMedia.id(), name: label, description, preset: key, value });
     });
     return entries.find(function (entry) { return entry.preset === key; }).id;
   }
@@ -148,7 +147,7 @@ var PGConfig = (function () {
             var value = await options.capture();
             await persist(function (current) {
               if (!current.some(function (item) { return item.id === entry.id; })) throw new Error("That profile was deleted.");
-              return current.map(function (item) { return item.id === entry.id ? Object.assign({}, item, { value: value }) : item; });
+              return current.map(function (item) { return item.id === entry.id ? Object.assign({}, item, { value }) : item; });
             });
             return "Updated " + entry.name + ".";
           });
@@ -196,7 +195,7 @@ var PGConfig = (function () {
         await persist(function (current) {
           if (current.length >= 30) throw new Error("You can save up to 30 profiles.");
           if (current.some(function (entry) { return entry.name.toLowerCase() === label.toLowerCase(); })) throw new Error("A profile with that name already exists.");
-          return current.concat({ id: id, name: label, description: desc.value.trim(), value: value });
+          return current.concat({ id, name: label, description: desc.value.trim(), value });
         });
         localStorage.setItem("playgloss-active-" + options.scope, id);
         name.value = desc.value = "";
@@ -238,6 +237,6 @@ var PGConfig = (function () {
     root.append(el("p", "note", warning), controls, status);
     settingsProfiles(root);
   }
-  return { savedCustom: savedCustom, keepCustom: keepCustom, resetCustom: resetCustom,
-    profiles: profiles, quizScope: quizScope, savePreset: savePreset, applySettingsPreset: applySettingsPreset, settingsProfiles: settingsProfiles, setupSettings: setupSettings, el: el, button: button };
+  return { savedCustom, keepCustom, resetCustom,
+    profiles, quizScope, savePreset, applySettingsPreset, settingsProfiles, setupSettings, el, button };
 })();

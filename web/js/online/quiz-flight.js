@@ -1,4 +1,3 @@
-// Guest-only lobby game. All state lives in this page. MIT License (see LICENSE).
 var QuizFlight = (function () {
   "use strict";
 
@@ -16,10 +15,10 @@ var QuizFlight = (function () {
 
   function createRun(random) {
     var gates = [], center = HEIGHT / 2;
-    var run = { y: center, velocity: 0, score: 0, gates: gates, ended: false };
+    var run = { y: center, velocity: 0, score: 0, gates, ended: false };
     function addGate(x) {
       center = Math.max(71, Math.min(HEIGHT - 71, center + (random() - 0.5) * 76));
-      gates.push({ x: x, center: center, cleared: false });
+      gates.push({ x, center, cleared: false });
     }
     addGate(FIRST_GATE);
     addGate(FIRST_GATE + GATE_SPACING);
@@ -228,6 +227,6 @@ var QuizFlight = (function () {
     };
   }
 
-  return { create: create, createRun: createRun, outcome: outcome };
+  return { create, createRun, outcome };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = QuizFlight;

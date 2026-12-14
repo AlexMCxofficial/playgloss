@@ -1,6 +1,3 @@
-// The game itself is the web/ folder. This opens a window around it, lets links to other sites open in the
-// system browser, joins a game from inside the app (see guest.rs), and (only when the player turns it on and presses "Host a game") runs the small network
-// server for online play on the same network. See lan.rs. memory.rs keeps the web view's memory use low.
 mod guest;
 mod lan;
 mod memory;
@@ -44,7 +41,6 @@ async fn set_dock_icon(app: tauri::AppHandle, png: Option<Vec<u8>>) -> Result<()
 pub fn run() {
     let context = tauri::generate_context!();
     #[cfg(target_os = "linux")]
-    // Wayland resolves the window icon using the app ID and the bundled desktop file name.
     gtk::glib::set_prgname(context.config().product_name.as_deref());
 
     tauri::Builder::default()

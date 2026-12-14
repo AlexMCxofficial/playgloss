@@ -1,6 +1,3 @@
-// Documentation page: tabs (groups) and sub-tabs (pages) in a sidebar or drawer, search, and previous/next links.
-// The text lives in docs.html as <section data-doc="group/page" data-group="..." data-title="...">, so it still reads fine
-// without this script. The side and the open/closed state come from docsprefs.js. MIT License (see LICENSE).
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -10,17 +7,15 @@
   var groups = [], pages = [], byId = {}, current = null, drawerOpen = false, pendingTerms = null, expanded = {};
   var SVG_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 
-  // ---------- read the pages from the HTML ----------
   Array.prototype.forEach.call(article.querySelectorAll("section[data-doc]"), function (el) {
     var id = el.getAttribute("data-doc"), gid = id.split("/")[0], g = groups.filter(function (x) { return x.id === gid; })[0];
     if (!g) { g = { id: gid, title: el.getAttribute("data-group"), pages: [] }; groups.push(g); }
-    var page = { id: id, title: el.getAttribute("data-title"), group: g, el: el, index: pages.length,
+    var page = { id, title: el.getAttribute("data-title"), group: g, el, index: pages.length,
       text: (el.textContent || "").replace(/\s+/g, " ").trim() };
     g.pages.push(page); pages.push(page); byId[id] = page;
   });
   if (!pages.length) return;
 
-  // ---------- navigation tree ----------
   function buildNav() {
     groups.forEach(function (g) {
       var wrap = document.createElement("div"); wrap.className = "docs-group";
@@ -49,7 +44,6 @@
     });
   }
 
-  // ---------- showing one page ----------
   function clearMarks() {
     Array.prototype.forEach.call(article.querySelectorAll("mark.docs-hit"), function (m) {
       var parent = m.parentNode; parent.replaceChild(document.createTextNode(m.textContent), m); parent.normalize();
@@ -111,7 +105,6 @@
     if (!P.isWide()) setDrawer(false);
   }
 
-  // ---------- search ----------
   function terms(q) { return q.toLowerCase().split(/\s+/).filter(Boolean); }
   function find(q) {
     var ts = terms(q), out = [];
@@ -122,7 +115,7 @@
         if (!inTitle && !inGroup && at < 0) { ok = false; return; }
         score += (inTitle ? 10 : 0) + (inGroup ? 3 : 0) + (at >= 0 ? 1 + Math.min(4, text.split(t).length - 2) : 0);
       });
-      if (ok) out.push({ page: p, score: score });
+      if (ok) out.push({ page: p, score });
     });
     out.sort(function (a, b) { return b.score - a.score || a.page.index - b.page.index; });
     return out;
@@ -177,10 +170,9 @@
     else if (e.key === "ArrowUp") { e.preventDefault(); (i ? shown[i - 1] : input).focus(); }
   });
 
-  // ---------- sidebar (large screens) and drawer (tablets and phones) ----------
   function layout() {
     var wide = P.isWide();
-    if (wide) drawerOpen = false; // the drawer only exists on narrow screens
+    if (wide) drawerOpen = false;
     var open = wide ? P.open() : drawerOpen;
     sidebar.classList.toggle("is-open", open);
     backdrop.hidden = wide || !drawerOpen;
@@ -204,7 +196,7 @@
 
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && drawerOpen) { setDrawer(false, true); return; }
-    if (e.key === "Tab" && drawerOpen) { // keep the keyboard inside the open drawer
+    if (e.key === "Tab" && drawerOpen) {
       var f = Array.prototype.filter.call(sidebar.querySelectorAll("a[href],button,input"), function (x) { return !x.closest("[hidden]") && !x.disabled; });
       if (!f.length) return;
       var first = f[0], last = f[f.length - 1];

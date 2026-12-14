@@ -1,4 +1,3 @@
-// Shared spectator-game presentation. Only the guest page renders answer controls. MIT License (see LICENSE).
 var QuizView = (function () {
   "use strict";
 
@@ -205,7 +204,6 @@ var QuizView = (function () {
   }
 
   function fishArt(id, label) {
-    // Older hosts supply the loot's display name only.
     var loot = QuizLoot.tables.fish.find(function (item) { return item[0] === id || item[1] === label; });
     var fish = el("img", "quiz-fish-icon");
     fish.src = loot ? "img/fish/" + loot[0] + ".webp" : "img/quiz-fish.webp";
@@ -245,6 +243,6 @@ var QuizView = (function () {
     return section;
   }
 
-  return { el: el, button: button, clock: clock, question: question, distribution: distribution, roundSummary: roundSummary,
-    leaderboard: leaderboard, scoreText: scoreText, fishArt: fishArt, catchFeed: catchFeed, podium: podium };
+  return { el, button, clock, question, distribution, roundSummary,
+    leaderboard, scoreText, fishArt, catchFeed, podium };
 })();

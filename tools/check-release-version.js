@@ -1,5 +1,3 @@
-// Keep the About screen, installers and package metadata on the same release version.
-// The root package.json holds the release version; everything else must match it.
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -36,7 +34,6 @@ if (bad.length) {
   for (const [file, v] of Object.entries(found)) problems.push("  " + file + ": " + (v || "NOT FOUND"));
 }
 
-// Every Android release needs a new versionCode, and F-Droid shows the store changelog with the same number.
 const code = tauri.bundle && tauri.bundle.android && tauri.bundle.android.versionCode;
 const changelog = "fastlane/metadata/android/en-US/changelogs/" + code + ".txt";
 if (!Number.isInteger(code)) problems.push("native/src-tauri/tauri.conf.json: bundle.android.versionCode is missing.");

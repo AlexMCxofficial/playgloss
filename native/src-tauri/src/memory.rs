@@ -1,14 +1,3 @@
-// Keeps the app window's memory use low. MIT License (see LICENSE).
-//
-// PlayGloss is a small game, but the system web view that shows it is a full browser engine. Most of its memory is
-// caches and helper processes the game never needs. The command-line switches in tauri.conf.json
-// (additionalBrowserArgs) turn the unneeded parts of WebView2 off on Windows; this file does the rest:
-//   Windows  while the window is minimized, WebView2 is asked to use as little memory as it can
-//            (MemoryUsageTargetLevel = Low). Restoring the window sets it back to Normal. Online play keeps working.
-//   Linux    WebKitGTK uses its "document viewer" cache model: no back/forward page cache and small memory caches,
-//            which suits an app that moves between a few local pages.
-// macOS and Android already trim their web views when the system needs memory, so nothing is changed there.
-
 use tauri::{App, Manager};
 
 pub fn install(app: &App) {
@@ -39,7 +28,6 @@ pub fn install(app: &App) {
                 return;
             }
             let minimized = target.is_minimized().unwrap_or(false);
-            // Only tell WebView2 when the state really changes (Resized fires many times while dragging).
             if low.swap(minimized, Ordering::SeqCst) != minimized {
                 windows_target::set(&target, minimized);
             }

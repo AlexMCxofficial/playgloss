@@ -1,4 +1,3 @@
-// Shared room controls for Traditional and spectator games. MIT License (see LICENSE).
 var RoomControls = (function () {
   "use strict";
 
@@ -86,7 +85,6 @@ var RoomControls = (function () {
     return dialog;
   }
 
-  // Render whole-pixel modules with a four-module white border, regardless of the active theme.
   function drawQR(text, canvas, qrModule) {
     canvas.hidden = true;
     if (!qrModule) return;
@@ -178,5 +176,5 @@ var RoomControls = (function () {
     } else status.append("Use a browser with WebRTC support.");
   }
 
-  return { checkbox: checkbox, penalty: penalty, password: password, askPassword: askPassword, drawQR: drawQR, invite: invite, browserFallback: browserFallback };
+  return { checkbox, penalty, password, askPassword, drawQR, invite, browserFallback };
 })();

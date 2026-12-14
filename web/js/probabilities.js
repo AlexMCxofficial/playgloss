@@ -57,7 +57,7 @@ var PGProbabilities = (function () {
         if (Number.isFinite(units(draft[id]))) input.value = pct(units(draft[id]));
       };
       name.append(label); cell.append(input); row.append(name, cell, max); body.append(row);
-      fields.push({ id: id, input: input, max: max });
+      fields.push({ id, input, max });
     });
     var resetRow = el("div", "row"), reset = el("button", "small", "Back to the standard odds");
     reset.type = "button";
@@ -71,6 +71,6 @@ var PGProbabilities = (function () {
     refresh();
   }
 
-  return { draw: draw, units: units };
+  return { draw, units };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGProbabilities;

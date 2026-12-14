@@ -1,4 +1,3 @@
-// Desktop startup preference and F11 regression checks. Run: node tests/test_027.js
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");

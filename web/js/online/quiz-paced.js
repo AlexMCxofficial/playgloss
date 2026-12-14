@@ -1,4 +1,3 @@
-// Host-owned, self-paced rounds for Gold Hunt and Fish Catching. MIT License (see LICENSE).
 var QuizPaced = (function () {
   "use strict";
 
@@ -205,7 +204,6 @@ var QuizPaced = (function () {
     var pace = player.pace, room = this, loot = this.settings.loot;
     function draw() { return Loot.pick("fish", loot, room.random, room.settings.distractions); }
     var fish = draw();
-    // Better lures get a chance to replace a regular catch with a heavier one.
     if (pace.lure && fish[0] !== "frenzy" && fish[0] !== "jelly" && this.random() < pace.lure / 4) {
       var extra = draw();
       if (extra[0] !== "frenzy" && extra[0] !== "jelly" && extra[3] > fish[3]) fish = extra;
@@ -222,7 +220,7 @@ var QuizPaced = (function () {
     if (fish[0] === "jelly") this.players.forEach(function (other) {
       if (other !== player && other.peer) room.tell(other.peer, { t: "pace-distraction", name: player.name });
     });
-    this.notices.push({ name: player.name, fish: fish[1], fishId: fish[0], weight: weight, frenzy: fish[0] === "frenzy" });
+    this.notices.push({ name: player.name, fish: fish[1], fishId: fish[0], weight, frenzy: fish[0] === "frenzy" });
     this.changed();
   };
 
@@ -238,7 +236,7 @@ var QuizPaced = (function () {
         room.players.forEach(function (player) {
           if (!player.peer) return;
           player.peer.lastFeed = room.feed;
-          room.tell(player.peer, { t: "pace-feed", feed: room.feed, frenzyMs: frenzyMs });
+          room.tell(player.peer, { t: "pace-feed", feed: room.feed, frenzyMs });
         });
       }
       room.o.change();

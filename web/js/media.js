@@ -1,4 +1,3 @@
-// Local artwork storage and playback. MIT License.
 var PGMedia = (function () {
   "use strict";
   var LIMIT = 15, MAX = 32 * 1024 * 1024, PREVIEW_FRAMES = 6, PREVIEW_SECONDS = 1.5;
@@ -11,7 +10,7 @@ var PGMedia = (function () {
       var request = indexedDB.open("playgloss-media", 1);
       request.onupgradeneeded = function () { request.result.createObjectStore("files"); };
       request.onsuccess = function () { resolve(request.result); };
-      request.onerror = function () { database = null; reject(request.error); }; // let the next call try again
+      request.onerror = function () { database = null; reject(request.error); };
     });
     return database.then(function (db) {
       return new Promise(function (resolve, reject) {
@@ -45,7 +44,6 @@ var PGMedia = (function () {
 
   function fileType(name) { return types[String(name).toLowerCase().split(".").pop()] || null; }
   function fileId() {
-    // LAN guests can be on plain HTTP, where randomUUID is unavailable.
     return Array.from(crypto.getRandomValues(new Uint8Array(12)), function (n) { return n.toString(16).padStart(2, "0"); }).join("");
   }
   function validId(id) { return typeof id === "string" && /^[a-f0-9]{24}$/.test(id); }
@@ -65,7 +63,6 @@ var PGMedia = (function () {
     });
   }
 
-  // Rewrite only GIF timing blocks and drop frames outside the loop window.
   async function clipGif(blob) {
     var bytes = new Uint8Array(await blob.arrayBuffer()), size = bytes.length;
     if (size < 14 || !/^GIF8[79]a$/.test(String.fromCharCode.apply(null, bytes.subarray(0, 6)))) throw new Error("That file is not a GIF.");
@@ -127,11 +124,10 @@ var PGMedia = (function () {
   async function loadClip(file) {
     var type = fileType(file.name);
     if (!type || !file.size || file.size > MAX) throw new Error("Choose a supported media file up to 32 MB.");
-    var clip = { original: file.slice(0, file.size, type), name: file.name, type: type };
+    var clip = { original: file.slice(0, file.size, type), name: file.name, type };
     clip.blob = clip.original;
     if (type === types.gif) Object.assign(clip, await clipGif(clip.blob));
     if (type === types.mkv) {
-      // The same Matroska stream can be accepted under different MIME labels by different webviews.
       clip.blob = file.slice(0, file.size, "video/webm");
     }
     var url = URL.createObjectURL(clip.blob), node;
@@ -235,7 +231,6 @@ var PGMedia = (function () {
     el.src = url;
     container.replaceChildren(el);
     if (!gif) el.play().catch(function () {});
-    // Moving pictures stop decoding while the page is hidden (minimized app, other tab) and carry on when it is back.
     var resume = false;
     function visibility() {
       if (gif || disposed) return;
@@ -251,7 +246,7 @@ var PGMedia = (function () {
       el.remove(); URL.revokeObjectURL(url);
     };
   }
-  return { data: data, update: update, id: fileId, validId: validId, fileType: fileType, loadClip: loadClip, clipGif: clipGif,
-    samples: samples, save: save, mount: mount, ACCEPT: ACCEPT, HELP: HELP };
+  return { data, update, id: fileId, validId, fileType, loadClip, clipGif,
+    samples, save, mount, ACCEPT, HELP };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGMedia;

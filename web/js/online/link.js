@@ -22,7 +22,7 @@ var Link = (function () {
 
   function internet(params) {
     var room = params.get("room"), server = signaling(params.get("server"));
-    return /^[a-f0-9]{32}$/.test(room || "") && server && !params.has("h") ? { room: room, server: server } : null;
+    return /^[a-f0-9]{32}$/.test(room || "") && server && !params.has("h") ? { room, server } : null;
   }
 
   function parse(text) {
@@ -38,7 +38,7 @@ var Link = (function () {
       var page = url.pathname.split("/").pop(), hash = url.hash.slice(1);
       var secure = url.protocol === "https:" || url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
       if (secure && !url.username && !url.password && room && ["join.html", "quiz-join.html"].includes(page) && /^[A-Za-z0-9_-]{43}$/.test(hash)) {
-        return Object.assign(room, { page: page, key: hash, url: url.href });
+        return Object.assign(room, { page, key: hash, url: url.href });
       }
     } catch (err) {}
     return null;
@@ -54,10 +54,10 @@ var Link = (function () {
     var params = new URLSearchParams(location.search);
     if (params.has("room") || params.has("server")) return internet(params);
     var host = params.get("h");
-    if (host !== null) return native && hostOk(host) ? { host: host } : null;
+    if (host !== null) return native && hostOk(host) ? { host } : null;
     return location.protocol === "http:" && hostOk(location.host) ? { host: null } : null;
   }
 
-  return { hostOk: hostOk, parse: parse, appUrl: appUrl, signaling: signaling, locationInfo: locationInfo };
+  return { hostOk, parse, appUrl, signaling, locationInfo };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Link;

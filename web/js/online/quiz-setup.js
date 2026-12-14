@@ -1,4 +1,3 @@
-// Spectator-host setup, custom question editor and file transfer. MIT License (see LICENSE).
 var PGQuizSetup = (function () {
   "use strict";
 
@@ -225,7 +224,7 @@ var PGQuizSetup = (function () {
     parent.append(el("h3", "", "Difficulty probabilities"),
       el("p", "note", "Set the odds for the eight difficulty tiers. Extreme mode reverses the tier odds."));
     PGProbabilities.draw(parent, {
-      prefix: settings.mode + "-tier-", heading: "Difficulty tier", draft: draft,
+      prefix: settings.mode + "-tier-", heading: "Difficulty tier", draft,
       items: PGAdvanced.LEVEL_IDS.map(function (id) { return [id, PGAdvanced.LEVEL_NAMES[id]]; }),
       defaults: PGQuiz.tierWeights,
       save: function (value) { settings.rules.weights = value; commit(); }
@@ -236,7 +235,7 @@ var PGQuizSetup = (function () {
     var mode = settings.mode, draft = lootDrafts.get(settings) || Object.assign({}, settings.loot);
     lootDrafts.set(settings, draft);
     PGProbabilities.draw(parent, {
-      prefix: mode + "-loot-", heading: mode === "gold" ? "Chest reward" : "Catch", draft: draft,
+      prefix: mode + "-loot-", heading: mode === "gold" ? "Chest reward" : "Catch", draft,
       items: QuizLoot.tables[mode].map(function (item) {
         var label = item[1] + (mode === "fish" && item[3] ? " (" + item[3] + " lb)" : "");
         return [item[0], label];
@@ -334,7 +333,7 @@ var PGQuizSetup = (function () {
           changed(value, true);
         }, capacity);
         PGConfig.profiles(body, {
-          title: QuizLoot.modes[mode] + " profiles", scope: PGConfig.quizScope(mode), capture: capture,
+          title: QuizLoot.modes[mode] + " profiles", scope: PGConfig.quizScope(mode), capture,
           apply: function (value) { return PGQuiz.readConfig(value, mode, capacity, true); },
           after: function (value) { changed(value, true); }
         });
@@ -381,5 +380,5 @@ var PGQuizSetup = (function () {
     show(currentTab);
   }
 
-  return { draw: draw, validate: validate };
+  return { draw, validate };
 })();

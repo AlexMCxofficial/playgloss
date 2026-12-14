@@ -1,4 +1,3 @@
-// Retire a local worker previously registered at the source root.
 self.addEventListener("install", function (event) { event.waitUntil(self.skipWaiting()); });
 self.addEventListener("activate", function (event) {
   event.waitUntil((async function () {

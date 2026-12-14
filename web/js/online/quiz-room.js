@@ -1,4 +1,3 @@
-// The desktop host owns admission, round transitions, deadlines and scoring. MIT License (see LICENSE).
 var QuizRoom = (function () {
   "use strict";
   var NameStyle = typeof module !== "undefined" && module.exports ? require("../name-style") : PGNameStyle;
@@ -37,7 +36,7 @@ var QuizRoom = (function () {
   };
 
   Room.prototype.drop = function (peer, why) {
-    this.tell(peer, { t: "closed", why: why });
+    this.tell(peer, { t: "closed", why });
     this.peers.delete(peer.id);
     this.pending.delete(peer.id);
     this.o.drop(peer.id);
@@ -55,7 +54,7 @@ var QuizRoom = (function () {
         return;
       }
       var accepted = Proto.hostAccept(this.key, hello);
-      this.peers.set(id, { id: id, channel: accepted.chan, created: this.now() });
+      this.peers.set(id, { id, channel: accepted.chan, created: this.now() });
       this.o.send(id, accepted.text);
       return;
     }
@@ -143,7 +142,7 @@ var QuizRoom = (function () {
     var unavailable = this.admissionError();
     if (unavailable) { this.drop(peer, unavailable); this.lobbyChanged(); return; }
     this.pending.delete(id);
-    var player = { id: id, name: peer.name, fmt: peer.fmt, token: Proto.hexId(), score: 0, streak: 0, inventory: {}, order: this.order++, away: false,
+    var player = { id, name: peer.name, fmt: peer.fmt, token: Proto.hexId(), score: 0, streak: 0, inventory: {}, order: this.order++, away: false,
       profile: peer.profile, artHidden: !!hideArt };
     peer.profile = null;
     this.players.set(id, player);
@@ -194,8 +193,7 @@ var QuizRoom = (function () {
       if (art) peer.artSent.set(name, art);
       else peer.artSent.delete(name);
     });
-    if (removed.length) this.tell(peer, { t: "profiles", removed: removed });
-    // Three larger profiles fit the 24 KiB relay limit after encryption and base64 encoding.
+    if (removed.length) this.tell(peer, { t: "profiles", removed });
     for (var i = 0; i < changes.length; i += 3) this.tell(peer, { t: "profiles", art: changes.slice(i, i + 3) });
   };
 
@@ -230,7 +228,7 @@ var QuizRoom = (function () {
   Room.prototype.sendState = function (player) {
     if (!player.peer) return;
     var phase = this.phase, q = this.questions.get(player.id);
-    var state = { t: "state", phase: phase, round: this.round, total: this.total, score: player.score,
+    var state = { t: "state", phase, round: this.round, total: this.total, score: player.score,
       mode: this.settings.mode || "kahoot" };
     if (phase === "lobby") {
       var roster = Array.from(this.players.values());
@@ -251,7 +249,7 @@ var QuizRoom = (function () {
       if (this.power && phase === "question" && !state.submitted) {
         state.power = this.power;
         state.powerOptions = PGPower.armed.filter(function (id) { return player.inventory[id] > 0; })
-          .map(function (id) { return { id: id, count: player.inventory[id] }; });
+          .map(function (id) { return { id, count: player.inventory[id] }; });
         state.reward = this.reward;
       }
       if (phase === "reveal") {
@@ -390,7 +388,7 @@ var QuizRoom = (function () {
     grade.partial = !grade.correct && grade.points > 0;
     grade.power = this.usePower(player, q, grade, powerId, now - this.opened, this.duration);
     if (!grade.correct && this.settings.penalty) grade.points -= this.settings.penaltyPoints;
-    this.answers.set(player.id, { answer: answer, correct: grade.correct, partial: grade.partial, power: grade.power, points: grade.points });
+    this.answers.set(player.id, { answer, correct: grade.correct, partial: grade.partial, power: grade.power, points: grade.points });
     if (this.answers.size === this.questions.size) this.reveal();
     else {
       this.tell(player.peer, { t: "recorded", round: this.round });
@@ -450,7 +448,7 @@ var QuizRoom = (function () {
         else counts[i]++;
       });
     });
-    return { counts: counts, matches: matches, assigned: assigned, summary: summary };
+    return { counts, matches, assigned, summary };
   };
 
   Room.prototype.stop = function () {

@@ -50,7 +50,6 @@ export class SignalingRoom extends DurableObject {
     const response = await storage.transaction(async tx => {
       const now = Date.now(), meta = await tx.get("room");
       if (!meta || meta.expires <= now) return failure(404, "The room has closed or the invite has expired.");
-      // Reservations need the outstanding count. Offer, answer, and cleanup requests for a peer only need that peer's record.
       const reserving = method === "POST" && !auth;
       const stored = await readPeers(tx, reserving ? null : path.peerId);
       const peers = new Map(Array.from(stored, ([key, value]) => [key.slice(peerPrefix.length), value]));

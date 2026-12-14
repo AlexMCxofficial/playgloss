@@ -1,4 +1,3 @@
-// Regression checks for shared scoring, LAN power-ups and the media loop. Run: node tests/test_024.js
 "use strict";
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

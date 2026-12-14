@@ -1,10 +1,7 @@
-// Guest controller: runs in the browser on the join page. MIT License (see LICENSE).
 var Guest = (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
 
-  // o: { Proto, Filter, K, ui }
-  // ui: { onApproved(seat, token), onRefused(why), onSeated(seat, token), onKick(why), onLobby(seats, phase, you), onSnap(g, sd, msg, spin), onError(why) }
   function Guest(o) {
     this.o = o;
     this.session = new Session.Guest({

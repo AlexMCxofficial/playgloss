@@ -44,9 +44,9 @@ var PGHostTransport = (function () {
 
     return {
       invite: info.ips && info.ips[0] ? "http://" + info.ips[0] + ":" + info.port + "/" + options.page + "#" + Proto.b64e(options.key) : "",
-      send: function (id, data) { if (!stopped) queue(id, "lan_send", { id: id, data: data }); },
+      send: function (id, data) { if (!stopped) queue(id, "lan_send", { id, data }); },
       drop: function (id) {
-        setTimeout(function () { if (!stopped) queue(id, "lan_close", { id: id }); }, 2500);
+        setTimeout(function () { if (!stopped) queue(id, "lan_close", { id }); }, 2500);
       },
       status: async function () {
         var result = await invoke("lan_status"), value = typeof result === "string" ? JSON.parse(result) : result;
@@ -61,5 +61,5 @@ var PGHostTransport = (function () {
       }
     };
   }
-  return { start: start };
+  return { start };
 })();

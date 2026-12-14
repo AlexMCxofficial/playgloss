@@ -1,4 +1,3 @@
-// Run: node tests/test_filter_files.js
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");

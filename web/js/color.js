@@ -1,14 +1,10 @@
-// Color picker: 16 presets, hex, RGB sliders and a color wheel. MIT License (see LICENSE).
-// Used for team colors on the play page and accent and background colors in Settings.
 var ColorPicker = (function () {
   var PRESETS = [["White","#ffffff"],["Light Gray","#c8c8c8"],["Gray","#808080"],["Black","#000000"],
     ["Brown","#8b5a2b"],["Red","#e03131"],["Orange","#f28c1c"],["Yellow","#f2d024"],
     ["Lime","#84cc16"],["Green","#2e9e44"],["Cyan","#17c3d4"],["Light Blue","#74c0fc"],
     ["Blue","#2f80ed"],["Purple","#8e44c9"],["Magenta","#e6199b"],["Pink","#ff9ecb"]];
-  var CLOSE = 14;   // two colors with a Lab distance below this look the same side by side
+  var CLOSE = 14;
 
-  /* ---------- color math ---------- */
-  // "#abc", "abc", "#AABBCC" ... -> "#aabbcc", or null if it is not a color
   function norm(s) {
     s = String(s == null ? "" : s).trim().toLowerCase().replace(/^#/, "");
     if (/^[0-9a-f]{3}$/.test(s)) s = s.replace(/./g, "$&$&");
@@ -18,7 +14,6 @@ var ColorPicker = (function () {
   function toHex(r, g, b) {
     return "#" + [r, g, b].map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? "0" : "") + v.toString(16); }).join("");
   }
-  // h 0-360, s and v 0-1
   function toHsv(r, g, b) {
     r /= 255; g /= 255; b /= 255;
     var mx = Math.max(r, g, b), d = mx - Math.min(r, g, b), h = 0;
@@ -47,10 +42,8 @@ var ColorPicker = (function () {
     return p ? p[0] : c.toUpperCase();
   }
 
-  /* ---------- the widget ---------- */
   var mk = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
-  // o: { value, accept(hex) -> true/false, refuse (text), onChange(hex) }
   function create(o) {
     var cur = norm(o.value) || "#2f80ed", st = { h:0, s:0, v:0 };
     var root = mk("div", "cp"), head = mk("div", "cp-head"), chip = mk("span", "cp-chip"), label = mk("span", "cp-name");
@@ -58,7 +51,7 @@ var ColorPicker = (function () {
     head.appendChild(chip); head.appendChild(label);
     tabs.setAttribute("role", "tablist"); msg.setAttribute("role", "status");
 
-    function adopt(c) {   // keep the old hue when the new color has none (gray, black)
+    function adopt(c) {
       var t = toHsv.apply(null, rgb(c));
       if (t.v > 0) { st.s = t.s; if (t.s > 0) st.h = t.h; }
       st.v = t.v;
@@ -77,7 +70,6 @@ var ColorPicker = (function () {
       st.h = h; st.s = s; st.v = v; commit(c); return true;
     }
 
-    /* presets */
     var vPre = mk("div", "swatches"), sws = [];
     PRESETS.forEach(function (p) {
       var b = mk("button", "sw"); b.type = "button"; b.style.backgroundColor = p[1]; b.dataset.c = p[1];
@@ -85,14 +77,12 @@ var ColorPicker = (function () {
       vPre.appendChild(b); sws.push(b);
     });
 
-    /* hex */
     var vHex = mk("div", "cp-hex"), hexIn = mk("input");
     hexIn.type = "text"; hexIn.maxLength = 7; hexIn.autocomplete = "off"; hexIn.spellcheck = false; hexIn.setAttribute("aria-label", "Hex color");
     hexIn.addEventListener("input", function () { if (/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(hexIn.value.trim())) fromHex(norm(hexIn.value)); });
     hexIn.addEventListener("change", function () { hexIn.value = cur.toUpperCase(); msg.textContent = ""; });
     vHex.appendChild(mk("span", "", "Hex")); vHex.appendChild(hexIn);
 
-    /* RGB */
     var vRgb = mk("div", "cp-rgb"), rng = [], num = [];
     ["R", "G", "B"].forEach(function (ch, k) {
       var row = mk("div", "cp-row"), r = mk("input"), n = mk("input");
@@ -112,7 +102,6 @@ var ColorPicker = (function () {
       vRgb.appendChild(row); rng.push(r); num.push(n);
     });
 
-    /* wheel */
     var SIZE = 168, K = Math.min(2, (typeof window !== "undefined" && window.devicePixelRatio) || 1);
     var vWheel = mk("div", "cp-wheelbox"), cv = mk("canvas", "cp-wheel"), ctx = null, base = null, down = false;
     cv.width = cv.height = Math.round(SIZE * K); cv.style.width = cv.style.height = SIZE + "px";
@@ -128,7 +117,6 @@ var ColorPicker = (function () {
       if (!ctx) ctx = cv.getContext && cv.getContext("2d");
       if (!ctx) return;
       var n = cv.width, R = n / 2;
-      // Brightness belongs to the slider. Keep every hue visible even when the selected value is black.
       if (!base) {
         base = ctx.createImageData(n, n);
         var d = base.data;
@@ -153,7 +141,6 @@ var ColorPicker = (function () {
     cv.addEventListener("pointermove", function (e) { if (down) at(e); });
     ["pointerup", "pointercancel"].forEach(function (t) { cv.addEventListener(t, function () { down = false; if (document.activeElement !== cv) paint(true); }); });
 
-    /* show the current color everywhere (force: also the box being typed in) */
     function paint(force) {
       chip.style.backgroundColor = cur; label.textContent = name(cur);
       sws.forEach(function (b) {
@@ -191,5 +178,5 @@ var ColorPicker = (function () {
       set:function (c) { c = norm(c); if (c && c !== cur) { adopt(c); cur = c; paint(true); } } };
   }
 
-  return { PRESETS:PRESETS, norm:norm, name:name, close:close, diff:diff, rgb:rgb, create:create };
+  return { PRESETS, norm, name, close, diff, rgb, create };
 })();

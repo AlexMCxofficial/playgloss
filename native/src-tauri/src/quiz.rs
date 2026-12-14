@@ -1,4 +1,3 @@
-// Spectator hosting is a desktop feature. Estimate the relay's room limit from physical RAM.
 #[tauri::command]
 pub fn quiz_capacity() -> usize {
     if cfg!(any(target_os = "windows", target_os = "macos", target_os = "linux")) {
@@ -9,7 +8,6 @@ pub fn quiz_capacity() -> usize {
 }
 
 fn estimate(bytes: Option<u64>) -> usize {
-    // Approximately twelve players per GiB, with a bounded server and a fallback if the OS query fails.
     bytes.map_or(24, |n| (n.saturating_mul(12) / (1024 * 1024 * 1024)).clamp(2, 128) as usize)
 }
 
@@ -32,7 +30,6 @@ fn physical_memory() -> Option<u64> {
 
 #[cfg(target_os = "windows")]
 fn physical_memory() -> Option<u64> {
-    // MEMORYSTATUSEX as defined by Windows. All seven memory counters are 64 bit.
     #[repr(C)]
     struct MemoryStatus {
         length: u32,

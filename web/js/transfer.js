@@ -1,6 +1,3 @@
-// Saving and loading configurations, lists and OpenDocument files. MIT License (see LICENSE).
-// Windows, macOS, Linux, Android and the website do not all let a web page write a file the same way, so every export has three ways
-// out in one box: Save file (a download, or the share sheet on phones), and for text files, Copy and a preview.
 var PGTransfer = (function () {
   "use strict";
   var MAX_TEXT = 2 * 1024 * 1024, SHOW = 40000;
@@ -16,7 +13,7 @@ var PGTransfer = (function () {
     close.onclick = function () { dlg.close(); };
     dlg.addEventListener("close", function () { if (dlg.parentNode) dlg.parentNode.removeChild(dlg); });
     document.body.appendChild(dlg);
-    return { dlg: dlg, body: body, msg: msg, row: row, close: close, open: function () { row.appendChild(close); dlg.showModal(); } };
+    return { dlg, body, msg, row, close, open: function () { row.appendChild(close); dlg.showModal(); } };
   }
 
   function download(name, payload, mime) {
@@ -37,7 +34,6 @@ var PGTransfer = (function () {
     });
   }
 
-  // Pass a single file or a list of selectable formats. A file uses either text or a Blob builder.
   function exportFile(o) {
     var m = modal(o.title, "Close"), area = h("textarea", "xfer-text");
     var formats = o.formats || [o], current = formats[0];
@@ -98,7 +94,6 @@ var PGTransfer = (function () {
     m.open(); area.scrollTop = 0; save.focus();
   }
 
-  // o: { title, note, accept, onText(text) -> { ok, error?, message? } }. The box stays open until the text is accepted.
   function importFile(o) {
     var limit = o.maxText || MAX_TEXT;
     var m = modal(o.title, "Cancel"), area = h("textarea", "xfer-text"), pick = h("input"), go = h("button", "spin", "Import");
@@ -154,5 +149,5 @@ var PGTransfer = (function () {
     m.open();
   }
 
-  return { exportFile: exportFile, importFile: importFile, MAX_TEXT: MAX_TEXT };
+  return { exportFile, importFile, MAX_TEXT };
 })();

@@ -1,4 +1,3 @@
-// Profile payload bounds, name filtering, and room-wide moderation. Run: node tests/test_profiles.js
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -19,7 +18,6 @@ const Profile = require("../web/js/profile");
 const Session = require("../web/js/online/session");
 const QuizRoom = require("../web/js/online/quiz-room");
 
-// Valid JPEG thumbnails generated from solid colors.
 const jpeg = "data:image/jpeg;base64,";
 const avatar = jpeg + "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAgACADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAP/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAYH/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AgAnGgAAAAAAP/9k=";
 const banner = jpeg + "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAgAEADASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAX/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFgEBAQEAAAAAAAAAAAAAAAAAAAUG/8QAFBEBAAAAAAAAAAAAAAAAAAAAAP/aAAwDAQACEQMRAD8AigNGhAAAAAAAAAAAAAAP/9k=";
@@ -39,7 +37,6 @@ const wideBanner = jpeg +
   "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA" +
   "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB//9k=";
 
-// Insert an application segment to exercise the LAN limits with valid, near-max previews.
 function padJpeg(src, limit) {
   const bytes = Buffer.from(src.slice(jpeg.length), "base64");
   const segment = Buffer.alloc(Math.floor((limit - jpeg.length) / 4) * 3 - bytes.length);
@@ -126,7 +123,6 @@ assert.deepEqual(importedConfig.nameFilterOptions, Filter.options(nameFilterOpti
   }
   assert.match(join("ＲÉSERVÉ").read()[0].why, /suitable name/);
   assert.match(join("F.R1ck").read()[0].why, /suitable name/);
-  // Fill the room with differently named players whose preview shows in the roster.
   for (let i = 1; i < 128; i++) {
     const name = "Player " + i;
     room.players.set(name, { id: name, name, profile: quizArt, score: 0 });

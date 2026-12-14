@@ -1,4 +1,3 @@
-// Name formatting controls shared by both guest join forms. MIT License (see LICENSE).
 var PGNameStyle = (function () {
   "use strict";
   var styles = [["b", "Bold"], ["i", "Italic"], ["u", "Underline"]];
@@ -36,6 +35,6 @@ var PGNameStyle = (function () {
     return span;
   }
 
-  return { clean: clean, controls: controls, name: name };
+  return { clean, controls, name };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGNameStyle;

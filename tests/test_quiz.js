@@ -1,4 +1,3 @@
-// Spectator-mode game rules and encrypted room flow. Run: node tests/test_quiz.js
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");

@@ -1,11 +1,7 @@
-// Plays a whole hosted game between the real host page (ui.js + host.js) and a real guest page (join.js).
-// Nothing touches the network or a browser: both pages run in their own sandbox with a small fake page (DOM),
-// a fake clock and an in-memory relay. Run:  node tests/test_game_flow.js
 "use strict";
 const vm = require("vm"), fs = require("fs"), path = require("path"), assert = require("assert");
 const WEB = path.join(__dirname, "../web"), read = (f) => fs.readFileSync(path.join(WEB, f), "utf8");
 
-/* ---------- fake clock ---------- */
 const clock = { now: 1e9, timers: [], seq: 0 };
 const setT = (fn, ms, rep) => { const id = ++clock.seq; clock.timers.push({ id, at: clock.now + (ms || 0), fn, rep: rep ? Math.max(ms, 1) : 0 }); return id; };
 const clearT = (id) => { clock.timers = clock.timers.filter((t) => t.id !== id); };
@@ -22,7 +18,6 @@ async function advance(ms) {
   }
 }
 
-/* ---------- fake page ---------- */
 function makePage(html) {
   const byId = {};
   const match = (n, sel) => { const m = /^(\w+)\[data-(\w+)\]$/.exec(sel); return !!m && n.tagName === m[1] && n.dataset[m[2]] !== undefined; };
@@ -55,7 +50,6 @@ function makePage(html) {
   const createTextNode = (text) => { const node = mk("#text"); node.textContent = text; return node; };
   return { byId, mk, doc: { getElementById: (id) => byId[id] || null, createElement: mk, createTextNode, body: mk("body"), hidden: false, addEventListener() {}, querySelectorAll() { return []; } } };
 }
-// every button below an element (or the whole page) whose text matches
 function buttons(el, out) { out = out || []; if (el.tagName === "button") out.push(el); el.children.forEach((c) => buttons(c, out)); return out; }
 const btn = (root, text) => buttons(root).find((b) => b.textContent === text);
 function find(root, predicate) {
@@ -65,7 +59,7 @@ function find(root, predicate) {
     if (result) return result;
   }
 }
-function click(page, b) { // like a finger: disabled buttons do nothing; a button without its own handler goes to the page's delegated listener
+function click(page, b) {
   assert(b, "button not found");
   if (b.disabled) return false;
   if (b.onclick) b.onclick({ target: b, preventDefault() {} });
@@ -73,7 +67,6 @@ function click(page, b) { // like a finger: disabled buttons do nothing; a butto
   return true;
 }
 
-/* ---------- in-memory relay between the two pages ---------- */
 function newRelay() {
   const boxes = {}, hostIn = { cb: null };
   const box = (id) => boxes[id] || (boxes[id] = { msgs: [], n: 0, wait: null });
@@ -85,7 +78,6 @@ function newRelay() {
   };
 }
 
-/* ---------- a page sandbox ---------- */
 function sandbox(htmlFile, extra) {
   const page = makePage(read(htmlFile)), store = {};
   const ctx = Object.assign({
@@ -108,7 +100,6 @@ function sandbox(htmlFile, extra) {
   const relay = newRelay();
   const SHARED = ["js/core/power.js", "js/audio.js", "js/vendor/nacl-fast.min.js", "js/core/wheel.js", "js/core/game.js", "js/core/filter.js", "js/profile.js", "js/config.js"];
 
-  /* the host page (the app) */
   const tauri = {
     core: { invoke: (cmd, a) => {
       if (cmd === "lan_start") return Promise.resolve(JSON.stringify({ port: 4000, ips: ["192.168.0.2"] }));
@@ -394,12 +385,12 @@ function sandbox(htmlFile, extra) {
 
   await test("host opens a lobby; the iPad joins, is approved and takes seat 2", async () => {
     click(hp, btn($h("setup-body"), "Online")); await settle();
-    click(hp, btn($h("setup-body"), "Host a game")); await settle();   // the tab
+    click(hp, btn($h("setup-body"), "Host a game")); await settle();
     click(hp, btn($h("setup-body"), "Custom rules: Off")); await settle();
-    click(hp, buttons($h("setup-body")).filter((b) => b.textContent === "Host a game").pop()); await settle(); // the button
+    click(hp, buttons($h("setup-body")).filter((b) => b.textContent === "Host a game").pop()); await settle();
     assert.strictEqual($h("lobby").hidden, false, "lobby is shown");
     assert.strictEqual($h("mtabs").hidden, true, "phone game tabs stay hidden in the host lobby");
-    click(hp, buttons($h("lobby-seats")).filter((b) => b.textContent === "Open for guest")[1]); await settle(); // seat 2 is for the iPad
+    click(hp, buttons($h("lobby-seats")).filter((b) => b.textContent === "Open for guest")[1]); await settle();
     const key = find($h("host-invite"), node => node.attrs["aria-label"] === "Secure invite link").value.split("#")[1]; assert(key, "the lobby shows the join link");
     G = sandbox("join.html", {
       location: { hash: "#" + key, search: "", origin: "http://192.168.0.2:4000", protocol: "http:", host: "192.168.0.2:4000" },
@@ -428,7 +419,7 @@ function sandbox(htmlFile, extra) {
   });
 
   const startGame = async (hostFirst) => {
-    H.ctx.__rq = hostFirst ? [0.95, 0.05] : [0.05, 0.95]; // the turn draw: 9 against 0, or 0 against 9
+    H.ctx.__rq = hostFirst ? [0.95, 0.05] : [0.05, 0.95];
     click(hp, $h("lobby-start")); await settle();
     click(hp, $h("order-go")); await advance(300);
   };
@@ -480,7 +471,7 @@ function sandbox(htmlFile, extra) {
   });
 
   await test("power-ups: the guest chooses on their own screen, the host sees nothing", async () => {
-    pick("x10"); click(gp, $g("spin")); await advance(4300);         // the guest wins a configured 10x
+    pick("x10"); click(gp, $g("spin")); await advance(4300);
     assert.strictEqual($g("spin").disabled, true);
     pick("very-easy"); click(hp, $h("spin")); await advance(4300); await finishQuestionOnHost(0);
     pick("hard"); click(gp, $g("spin")); await advance(4300);
@@ -514,7 +505,7 @@ function sandbox(htmlFile, extra) {
   await test("after the game both go back to the lobby, then a new game: the guest offers a draw, only the host is asked", async () => {
     click(hp, $h("new")); await advance(300);
     assert.strictEqual($h("lobby").hidden, false); assert.strictEqual($g("lobby").hidden, false, "the guest is back in the lobby");
-    await startGame(false);                                     // the guest goes first
+    await startGame(false);
     const mine = [].concat($g("cards-0").children, $g("cards-1").children).map((c) => act(c, "draw")).filter((b) => !b.disabled);
     assert.strictEqual(mine.length, 1, "the guest can offer for their own player only");
     click(gp, mine[0]); await advance(300);
@@ -559,7 +550,7 @@ function sandbox(htmlFile, extra) {
   await test("a guest who does not answer in time gets time up and the game carries on", async () => {
     pick("easy"); click(gp, $g("spin")); await advance(4300);
     assert.strictEqual($g("q").hidden, false);
-    await advance(16000);                                          // Easy: 15 seconds
+    await advance(16000);
     assert(/Time is up/.test($h("msg").textContent), $h("msg").textContent);
     assert.strictEqual($g("q-next").hidden, false);
     click(gp, $g("q-next")); await advance(400);

@@ -1,4 +1,3 @@
-// Guest page for spectator-mode games, in a browser or inside PlayGloss. MIT License (see LICENSE).
 (function () {
   "use strict";
 
@@ -128,7 +127,7 @@
     } else if (msg.t === "joined") {
       token = msg.token;
       name = msg.name;
-      try { sessionStorage.setItem(storage, JSON.stringify({ token: token, name: name })); } catch (err) {}
+      try { sessionStorage.setItem(storage, JSON.stringify({ token, name })); } catch (err) {}
     } else if (msg.t === "profiles") {
       if (Array.isArray(msg.removed)) msg.removed.slice(0, 128).forEach(function (name) { artwork.delete(name); });
       if (!Array.isArray(msg.art)) return;
@@ -158,7 +157,7 @@
   function joinRequest(password) {
     clearTimeout(timeout);
     timeout = setTimeout(function () { disconnected("The host did not answer. Try again."); }, 15000);
-    send({ t: "join", name: name, fmt: fmt, token: token || null, profile: profile.shared, password: password }).catch(function () {
+    send({ t: "join", name, fmt, token: token || null, profile: profile.shared, password }).catch(function () {
       disconnected("Could not send your join request. Try again.");
     });
   }
@@ -240,7 +239,7 @@
     }
     if (state.stage === "question") {
       panel.append(QuizView.question(state.question, null, function (answer) {
-        return send({ t: "answer", round: state.round, answer: answer });
+        return send({ t: "answer", round: state.round, answer });
       }, "quiz points", true));
     } else if (state.stage === "incorrect") {
       var feedback = el("p", "quiz-paced-result quiz-wrong", "✗ " + state.feedback);
@@ -405,7 +404,7 @@
       } else if (phase === "question") {
         var selectedPower = renderPowers(panel, state);
         panel.append(QuizView.question(state.question, null, function (answer) {
-          return send({ t: "answer", round: state.round, answer: answer, power: selectedPower() });
+          return send({ t: "answer", round: state.round, answer, power: selectedPower() });
         }));
       } else {
         panel.append(QuizView.question(state.question, state.result));

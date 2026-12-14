@@ -1,4 +1,3 @@
-// Original PlayGloss loot tables. Probabilities are stored as percentages. MIT License (see LICENSE).
 var QuizLoot = (function () {
   "use strict";
 
@@ -47,6 +46,6 @@ var QuizLoot = (function () {
     });
   }
 
-  return { modes: modes, tables: tables, defaults: defaults, total: total, clean: clean, pick: pick };
+  return { modes, tables, defaults, total, clean, pick };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = QuizLoot;

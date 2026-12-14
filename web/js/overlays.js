@@ -1,5 +1,3 @@
-// Shared overlays: power-up choice, question, egg, and ask dialog. MIT License (see LICENSE).
-// Used by both host (ui.js) and guest (join.js). Never sends the right answer to a guest.
 var Overlays = (function () {
   "use strict";
   var $ = function (i) { return document.getElementById(i); };
@@ -8,7 +6,6 @@ var Overlays = (function () {
   var pl = function (n, w) { return fmt(n) + " " + w + (n === 1 ? "" : "s"); };
   var PU = PGPower.armed.map(function (id) { return [id, PGPower.label(id)]; });
 
-  // Power-up choice: shown after difficulty, before word. Returns a Promise that resolves with the chosen power-up (or null).
   function powerUp(g, lv) {
     return new Promise(function (resolve) {
       var p = g.players[g.turn], i = p.inv;
@@ -32,12 +29,6 @@ var Overlays = (function () {
     });
   }
 
-  // Picks the next word of a level and shuffles its answers. The host calls this once per question, so the screen
-  // that shows the question and the screen that judges it always agree.
-  // Since 0.1.6 every level has its own 1,400 words and Extreme mode uses the same list (words.js still reads an Extreme list
-  // when a pack has one). Only the picked word is read out of the pack; no list is kept in memory.
-  // In a Custom game with Advanced Mode and "Questions: Custom" (g.custom.adv.questions) the player's own questions are
-  // asked instead, whatever the level; the level only decides the points and the seconds.
   function pick(lv, extreme, g) {
     var adv = g && g.custom && g.custom.adv;
     if (adv && adv.questions === "custom" && typeof PGAdvanced !== "undefined") {
@@ -51,7 +42,6 @@ var Overlays = (function () {
     var w = Words.get(lv.id, extreme, pool[Math.floor(Math.random() * pool.length)]); u.push(w.word);
     return build(w.word, w.meaning, w.wrong);
   }
-  // The player's own questions: every one comes up once before any comes up again.
   function pickOwn(list) {
     var u = used.own || (used.own = []), pool = [], k;
     for (k = 0; k < list.length; k++) if (u.indexOf(k) < 0) pool.push(k);
@@ -61,13 +51,10 @@ var Overlays = (function () {
     return build(q.word, q.meaning, q.wrong.slice(0, q.choices - 1));
   }
   function build(word, meaning, wrong) {
-    var opts = shuffle([meaning].concat(wrong).map(function (t, k) { return { t: t, ok: k === 0 }; }));
-    return { word: word, opts: opts, right: opts.findIndex(function (o) { return o.ok; }) };
+    var opts = shuffle([meaning].concat(wrong).map(function (t, k) { return { t, ok: k === 0 }; }));
+    return { word, opts, right: opts.findIndex(function (o) { return o.ok; }) };
   }
 
-  // Question overlay on this screen: shows word and shuffled options. pre is a question made by pick() (a new one
-  // is picked when it is missing). lv.time is the number of seconds in this game (ui.js has already applied a Custom game's Time to answer).
-  // Returns a Promise that resolves with the result.
   function question(g, lv, pre) {
     return new Promise(function (resolve) {
       var q = pre || pick(lv, g.extreme, g), w = { word: q.word }, opts = q.opts;
@@ -91,12 +78,11 @@ var Overlays = (function () {
         var kids = box.children;
         for (var j = 0; j < kids.length; j++) { kids[j].disabled = true; if (opts[j].ok) kids[j].classList.add("right"); else if (j === k) kids[j].classList.add("wrong"); }
         var ok = k !== null && opts[k].ok, pts = Game.answer(g, lv, ok, k !== null);
-        resolve({ ok: ok, pts: pts, k: k, word: w.word, right: opts.findIndex(function (o) { return o.ok; }) });
+        resolve({ ok, pts, k, word: w.word, right: opts.findIndex(function (o) { return o.ok; }) });
       }
     });
   }
 
-  // Egg overlay
   function egg(odds, cb) {
     $("egg-content").replaceChildren(PGEgg.render(odds || Wheel.eggOdds(), "egg-title"));
     $("egg").hidden = false; $("egg-ok").focus();
@@ -108,7 +94,6 @@ var Overlays = (function () {
     $("egg-content").replaceChildren();
   }
 
-  // Generic ask dialog. Questions wait their turn, so a second one never tries to open over the first.
   var askQueue = Promise.resolve();
   function ask(text, btns, preview) {
     var p = askQueue.then(function () {
@@ -124,15 +109,13 @@ var Overlays = (function () {
     askQueue = p.catch(function () {});
     return p;
   }
-  // Drops every open or waiting question (the game they belong to is over). Their answers never arrive.
   function cancelAsk() { askQueue = Promise.resolve(); $("dlg-preview").replaceChildren(); var d = $("dlg"); if (d.open) d.close(); }
 
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
-  // These need to be available globally for the host game loop
   var used = {};
 
-  return { powerUp: powerUp, pick: pick, question: question, egg: egg, hideEgg: hideEgg,
-    ask: ask, cancelAsk: cancelAsk, shuffle: shuffle, PU: PU, used: used };
+  return { powerUp, pick, question, egg, hideEgg,
+    ask, cancelAsk, shuffle, PU, used };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Overlays;

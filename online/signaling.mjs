@@ -94,7 +94,6 @@ export function apply(room, { method, auth, peerId, payload }, options, now) {
   const peer = room.peers.get(peerId);
   if (method === "POST" && !auth) {
     if (peer) return failure(409, "That connection already exists.");
-    // Leave room for reconnects while existing negotiations finish.
     if (room.peers.size >= (options.maxPeers ?? maxRoomPlayers) * 2 + 8) return failure(503, "The room is busy. Try again shortly.");
     const secret = token();
     room.peers.set(peerId, { secret, expires: now + negotiationLease });

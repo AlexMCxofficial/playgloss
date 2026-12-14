@@ -1,6 +1,3 @@
-// Advanced Mode: the switch, the chance of every level and power-up, the Easter egg switch and the player's own questions.
-// Saved only on this device (localStorage) and never sent anywhere. MIT License (see LICENSE).
-// Everything that comes in (storage, an imported file) is checked here before it is used; nothing is trusted as it came.
 var PGAdvanced = (function () {
   "use strict";
   var subs = [];
@@ -8,7 +5,6 @@ var PGAdvanced = (function () {
   var save = function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 
   var LEVEL_IDS = ["very-easy", "easy", "normal", "hard", "very-hard", "extremely-hard", "insanely-hard", "impossible"];
-  // The Easter egg ("?") is configured separately from the twelve regular slices.
   var POWER_IDS = ["x2", "x3", "shield", "free"];
   var ALL_IDS = LEVEL_IDS.concat(POWER_IDS);
   var Power = typeof module !== "undefined" && module.exports ? require("./core/power") : PGPower;
@@ -19,7 +15,6 @@ var PGAdvanced = (function () {
     "very-hard": "Very Hard", "extremely-hard": "Extremely Hard", "insanely-hard": "Insanely Hard", "impossible": "Impossible"
   };
   var POWER_NAMES = { "x2": "2x", "x3": "3x", "shield": "Shield", "free": "Free 5" };
-  // The standard odds of the game as percentages with two decimals (they add up to exactly 100.00).
   var DEFAULT_WEIGHTS = {
     "very-easy": 34.08, "easy": 20.44, "normal": 13.63, "hard": 10.22,
     "very-hard": 6.81, "extremely-hard": 5.11, "insanely-hard": 3.41, "impossible": 1.70,
@@ -34,7 +29,6 @@ var PGAdvanced = (function () {
   var hundredths = function (v) { return Math.round(v * 100); };
   var st = { weights: copy(DEFAULT_WEIGHTS), eggEnabled: true, questionsMode: "default", customQuestions: [], dontShowExportPrompt: false };
 
-  // Percentages for the twelve items -> { ok, total (in %), error }. Each is a number from 0 to 100 with at most 2 decimals.
   function checkWeights(w) {
     if (!w || typeof w !== "object") return { ok: false, total: 0, error: "No probabilities found." };
     var sum = 0, bad = null;
@@ -63,7 +57,6 @@ var PGAdvanced = (function () {
     return w;
   }
 
-  // One question -> { q } (a clean copy) or { error }. choices is 2, 3 or 4 (the right meaning plus choices - 1 wrong ones).
   function cleanText(v, max) { return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max); }
   function cleanQuestion(q) {
     if (!q || typeof q !== "object") return { error: "not a question" };
@@ -79,7 +72,7 @@ var PGAdvanced = (function () {
       if (seen[w.toLowerCase()]) return { error: "the meanings must all be different" };
       seen[w.toLowerCase()] = 1; wrong.push(w);
     }
-    return { q: { word: word, meaning: meaning, wrong: wrong, choices: choices } };
+    return { q: { word, meaning, wrong, choices } };
   }
   function cleanQuestions(list) {
     if (!Array.isArray(list)) return { error: "no questions found" };
@@ -97,7 +90,7 @@ var PGAdvanced = (function () {
     try {
       var w = JSON.parse(read("adv-weights") || "null");
       if (w && checkWeights(w).ok) st.weights = pickWeights(w);
-    } catch (e) { /* keep the defaults */ }
+    } catch (e) {   }
     st.eggEnabled = read("adv-egg-enabled") !== "0";
     st.questionsMode = read("adv-questions-mode") === "custom" ? "custom" : "default";
     try {
@@ -109,7 +102,7 @@ var PGAdvanced = (function () {
   load();
 
   var enabled = function () { return read("advanced-mode") === "1"; };
-  function notify() { subs.forEach(function (f) { try { f(get()); } catch (e) { /* a listener must not stop the others */ } }); }
+  function notify() { subs.forEach(function (f) { try { f(get()); } catch (e) {   } }); }
   function setEnabled(on) { save("advanced-mode", on ? "1" : "0"); notify(); }
   function hiddenUnlocked() { return read(HIDDEN_UNLOCKED) === "1"; }
   function hiddenRateEnabled() { return hiddenUnlocked() && read(HIDDEN_RATE) === "1"; }
@@ -153,7 +146,6 @@ var PGAdvanced = (function () {
     };
   }
 
-  // Saves the parts that are given and valid. Returns { ok, error }; nothing is saved when something is wrong.
   function set(p) {
     p = p || {};
     if (p.eggMultiplier !== undefined && !validMultiplier(p.eggMultiplier)) {
@@ -181,7 +173,6 @@ var PGAdvanced = (function () {
   }
   function resetWeights() { return set({ weights: DEFAULT_WEIGHTS }); }
 
-  // What a Custom game takes from Advanced Mode: null when Advanced Mode is off or nothing differs from the standard game.
   function forGame(power) {
     if (!enabled()) return null;
     var a = forEgg(), w = gameWeights(power);
@@ -189,17 +180,14 @@ var PGAdvanced = (function () {
     if (st.questionsMode === "custom" && st.customQuestions.length) a.questions = "custom";
     return Object.keys(a).length ? a : null;
   }
-  // The player's own questions; the host reads them while a game with adv.questions === "custom" is played.
   function questions() { return copy(st.customQuestions); }
 
-  /* ---------- the whole advanced setup as data (the file itself is made and read in ui.js) ---------- */
   function exportData() {
     var data = { weights: copy(st.weights), eggEnabled: st.eggEnabled, questionsMode: st.questionsMode, customQuestions: copy(st.customQuestions) };
     if (enabled() && hiddenRateEnabled()) data.eggMultiplier = eggMultiplier();
     else if (validMultiplier(Number(read(PRESET_RATE)))) data.eggMultiplier = Number(read(PRESET_RATE));
     return data;
   }
-  // Checks everything first, then saves it all or nothing.
   function importData(d, preset) {
     if (!d || typeof d !== "object") return { ok: false, error: "The advanced part of the file is missing." };
     var p = {};
@@ -207,7 +195,7 @@ var PGAdvanced = (function () {
     if (d.customQuestions !== undefined) p.customQuestions = d.customQuestions;
     if (typeof d.eggEnabled === "boolean") p.eggEnabled = d.eggEnabled;
     if (enabled() && hiddenRateEnabled() && d.eggMultiplier !== undefined) {
-      p.eggMultiplier = d.eggMultiplier === 0 ? 1 : d.eggMultiplier; // Older files used 0 for the standard chance.
+      p.eggMultiplier = d.eggMultiplier === 0 ? 1 : d.eggMultiplier;
     }
     if (d.questionsMode === "default" || d.questionsMode === "custom") p.questionsMode = d.questionsMode;
     if (preset && d.eggMultiplier !== undefined && !validMultiplier(d.eggMultiplier)) return { ok:false, error:"Invalid Easter Egg multiplier." };
@@ -220,7 +208,6 @@ var PGAdvanced = (function () {
     return set({ weights: DEFAULT_WEIGHTS, eggEnabled: true, questionsMode: "default", customQuestions: [], dontShowExportPrompt: false });
   }
 
-  /* ---------- word list ---------- */
   function wordlistRows() {
     return [WORDLIST_FORMAT.split(",")].concat(st.customQuestions.map(function (q) {
       return [q.word, q.meaning, q.wrong[0] || "", q.wrong[1] || "", q.wrong[2] || "", String(q.choices)];
@@ -241,7 +228,6 @@ var PGAdvanced = (function () {
     catch (err) { return { ok: false, error: err.message }; }
   }
 
-  // Replaces the questions after every row has been validated.
   function importWordlistRows(rows) {
     if (rows.length < 2) return { ok: false, error: "The file is empty or only has the header line. Expected: " + WORDLIST_FORMAT };
     if (rows.length > MAX_QUESTIONS + 1) return { ok: false, error: "At most " + MAX_QUESTIONS + " questions are allowed." };
@@ -260,16 +246,16 @@ var PGAdvanced = (function () {
   }
 
   return {
-    enabled: enabled, setEnabled: setEnabled, get: get, set: set, resetWeights: resetWeights, checkWeights: checkWeights,
-    forGame: forGame, forEgg: forEgg, reset: reset, gameWeights: gameWeights, questions: questions, cleanQuestion: cleanQuestion,
-    hiddenUnlocked: hiddenUnlocked, hiddenRateEnabled: hiddenRateEnabled, unlockHiddenRate: unlockHiddenRate,
-    disableHiddenRate: disableHiddenRate, setHiddenRate: setHiddenRate,
-    HIDDEN_RATE: HIDDEN_RATE, HIDDEN_UNLOCKED: HIDDEN_UNLOCKED, MAX_EGG_MULTIPLIER: MAX_EGG_MULTIPLIER,
-    exportData: exportData, importData: importData, wordlistRows: wordlistRows, exportWordlist: exportWordlist, importWordlist: importWordlist,
+    enabled, setEnabled, get, set, resetWeights, checkWeights,
+    forGame, forEgg, reset, gameWeights, questions, cleanQuestion,
+    hiddenUnlocked, hiddenRateEnabled, unlockHiddenRate,
+    disableHiddenRate, setHiddenRate,
+    HIDDEN_RATE, HIDDEN_UNLOCKED, MAX_EGG_MULTIPLIER,
+    exportData, importData, wordlistRows, exportWordlist, importWordlist,
     subscribe: function (f) { subs.push(f); },
-    LEVEL_IDS: LEVEL_IDS, POWER_IDS: POWER_IDS, ALL_IDS: ALL_IDS, LEVEL_NAMES: LEVEL_NAMES, POWER_NAMES: POWER_NAMES,
-    DEFAULT_WEIGHTS: DEFAULT_WEIGHTS, WORDLIST_FORMAT: WORDLIST_FORMAT, MAX_QUESTIONS: MAX_QUESTIONS, MAX_FILE: MAX_FILE,
-    MAX_WORD: MAX_WORD, MAX_TEXT: MAX_TEXT
+    LEVEL_IDS, POWER_IDS, ALL_IDS, LEVEL_NAMES, POWER_NAMES,
+    DEFAULT_WEIGHTS, WORDLIST_FORMAT, MAX_QUESTIONS, MAX_FILE,
+    MAX_WORD, MAX_TEXT
   };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGAdvanced;

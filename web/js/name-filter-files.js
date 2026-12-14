@@ -1,4 +1,3 @@
-// Portable Custom Name Filter lists. Matching options travel with the full game configuration. MIT License (see LICENSE).
 var PGNameFilterFiles = (function () {
   "use strict";
   var ACCEPT = ".txt,.md,.odt,.csv,.ods,text/plain,text/markdown,text/csv,application/vnd.oasis.opendocument.text,application/vnd.oasis.opendocument.spreadsheet";
@@ -33,7 +32,7 @@ var PGNameFilterFiles = (function () {
       return { ok: false, error: "One or more terms exceed " + Filter.MAX_TERM + " characters." };
     }
     var terms = Filter.custom(lines, options);
-    return terms.length ? { ok: true, terms: terms } : { ok: false, error: "No filter terms found." };
+    return terms.length ? { ok: true, terms } : { ok: false, error: "No filter terms found." };
   }
 
   async function readFile(file) {
@@ -58,6 +57,6 @@ var PGNameFilterFiles = (function () {
     ];
   }
 
-  return { ACCEPT: ACCEPT, formats: formats, readFile: readFile, parse: parse };
+  return { ACCEPT, formats, readFile, parse };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGNameFilterFiles;

@@ -20,7 +20,6 @@ tauri-plugin-opener = "2"
 [target.'cfg(target_os = "android")'.dependencies]
 libc = "0.2"
 
-# Desktop crates are already built by Tauri for each platform.
 [target.'cfg(target_os = "linux")'.dependencies]
 gtk = "0.18"
 webkit2gtk = "2.0"
@@ -34,8 +33,6 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["NSD
 webview2-com = "0.39"
 windows-core = "0.62"
 
-# Smallest native code: this is the size profile recommended in the Tauri docs. It only changes how the Rust code is
-# compiled (smaller file, a bit more build time); the app behaves the same.
 [profile.release]
 codegen-units = 1
 lto = true

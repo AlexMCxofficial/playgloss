@@ -1,4 +1,3 @@
-// Device-local profile artwork and bounded previews for LAN rooms. MIT License (see LICENSE).
 var PGProfile = (function () {
   "use strict";
   var avatarSizes = [128, 256, 512], bannerSizes = [512, 1024, 2048];
@@ -7,7 +6,6 @@ var PGProfile = (function () {
     avatar: { label: "Profile picture", sizes: avatarSizes, ratio: 1, previewWidth: 48, minWidth: 16, limit: 1400 },
     banner: { label: "Banner", sizes: bannerSizes, ratio: 2, previewWidth: 96, minWidth: 24, limit: 2100 }
   };
-  // Keep the banner and avatar under the relay's 8 KiB encrypted join limit.
   var quizBanner = { ratio: 2, previewWidth: 320, minWidth: kinds.banner.minWidth, limit: 4400,
     step: 32, qualities: [0.86, 0.66, 0.46] };
   var database, pending = new Set();
@@ -70,7 +68,6 @@ var PGProfile = (function () {
     return null;
   }
 
-  // Only accept small JPEGs with the expected dimensions. SVG imports are rasterized on the sending device.
   function motionPreview(frames, kind) {
     if (!frames || frames.length < 2) return null;
     var sheet = node("canvas"), frame = node("canvas");
@@ -81,7 +78,6 @@ var PGProfile = (function () {
     for (var count of variants) {
       var sample = Array.from({ length: count }, function (_, i) { return frames[Math.floor(i * frames.length / count)]; });
       for (var width = ideal; width >= kind.minWidth; width -= 8) {
-        // Keep multiple readable frames when available. Use fewer frames for detailed artwork.
         if (count > 2 && width < Math.max(kind.minWidth, ideal / 2)) break;
         var height = width / kind.ratio;
         sheet.width = width * count; sheet.height = height;
@@ -92,7 +88,7 @@ var PGProfile = (function () {
         });
         for (var quality of [0.78, 0.58, 0.4, 0.28]) {
           var src = sheet.toDataURL("image/jpeg", quality);
-          if (jpegPreview(src, kind, count)) return { src: src, frames: count };
+          if (jpegPreview(src, kind, count)) return { src, frames: count };
         }
       }
     }
@@ -125,7 +121,7 @@ var PGProfile = (function () {
     var af = frames("avatarFrames"), bf = frames("bannerFrames");
     var avatar = jpegPreview(value.avatar, kinds.avatar, af), banner = jpegPreview(value.banner, bannerKind, bf);
     if (!(avatar || banner)) return null;
-    var out = { avatar: avatar, banner: banner, shape: value.shape === "square" ? "square" : "circle" };
+    var out = { avatar, banner, shape: value.shape === "square" ? "square" : "circle" };
     if (avatar && af > 1) out.avatarFrames = af;
     if (banner && bf > 1) out.bannerFrames = bf;
     return out;
@@ -141,7 +137,6 @@ var PGProfile = (function () {
     var banner = b.preview;
     if (quiz && b.src && !b.motion) {
       try {
-        // Re-encode the saved crop so existing profiles also get the sharper preview.
         banner = thumbnail(node("canvas"), await image(b.src), quizBanner) || banner;
       } catch (err) {}
     }
@@ -293,7 +288,6 @@ var PGProfile = (function () {
 
     if (format === "svg") {
       mime = "image/svg+xml";
-      // The saved crop is raster artwork. Wrap its PNG so every input format exports at the exact size.
       payload = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' +
         'width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">' +
         '<image width="' + width + '" height="' + height + '" xlink:href="' + src + '"/></svg>';
@@ -431,7 +425,7 @@ var PGProfile = (function () {
         if (PGMedia.fileType(chosen.name)) {
           var clip = await PGMedia.loadClip(chosen);
           var frames = scope ? [] : await PGMedia.samples(clip);
-          var result = await resize({ width: state.width, shape: state.shape, clip: clip }, await image(clip.poster), [0.5, 0.5, 1]);
+          var result = await resize({ width: state.width, shape: state.shape, clip }, await image(clip.poster), [0.5, 0.5, 1]);
           if (frames.length) {
             var motion = motionPreview(frames, kind), quizMotion = key === "banner" && motionPreview(frames, quizBanner);
             if (motion) { result.frames = motion.frames; result.motion = motion.src; }
@@ -511,7 +505,7 @@ var PGProfile = (function () {
     refs = refs && typeof refs === "object" ? refs : {};
     var values = await Promise.all(Object.keys(kinds).map(async function (kind) {
       var id = refs[kind], state = PGMedia.validId(id) ? await PGMedia.data("artwork/" + id) : null;
-      return { kind: kind, missing: !!id && !state, state: state || { width: kinds[kind].sizes[0], shape: "circle" } };
+      return { kind, missing: !!id && !state, state: state || { width: kinds[kind].sizes[0], shape: "circle" } };
     }));
     var db = await open();
     await new Promise(function (resolve, reject) {
@@ -521,7 +515,7 @@ var PGProfile = (function () {
     });
     return !values.some(function (v) { return v.missing; });
   }
-  return { load: load, referenceArtwork: referenceArtwork, restoreArtwork: restoreArtwork, bannerPreview: bannerPreview, loadSeats: loadSeats, editSeat: editSeat, sanitize: sanitize, sanitizeQuiz: sanitizeQuiz,
-    avatar: avatar, identity: identity, decorate: decorate };
+  return { load, referenceArtwork, restoreArtwork, bannerPreview, loadSeats, editSeat, sanitize, sanitizeQuiz,
+    avatar, identity, decorate };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGProfile;

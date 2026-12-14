@@ -1,4 +1,3 @@
-// Wallpaper references and local playback. MIT License.
 var PGWallpaper = (function () {
   "use strict";
   var key = "playgloss-wallpaper", current, cleanup, displayed;
@@ -67,6 +66,6 @@ var PGWallpaper = (function () {
   window.addEventListener("pageshow", function (event) {
     if (event.persisted && document.documentElement.dataset.bg === "image") paint();
   });
-  return { exists: function (id) { return read(id).then(Boolean); }, reference: reference, set: set, clear: clear,
-    get: function () { return current; }, has: function () { return !!(current || activeId()); }, ready: ready };
+  return { exists: function (id) { return read(id).then(Boolean); }, reference, set, clear,
+    get: function () { return current; }, has: function () { return !!(current || activeId()); }, ready };
 })();

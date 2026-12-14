@@ -1,4 +1,3 @@
-// Shared power-up definitions for the wheel, quizzes and LAN messages. MIT License.
 var PGPower = (function () {
   "use strict";
   var defaults = ["x2", "x3", "shield", "free"];
@@ -9,7 +8,6 @@ var PGPower = (function () {
 
   function clean(value) {
     value = value && typeof value === "object" ? value : {};
-    // Games saved by the first 0.2.4 build used "extra" and a single adjustable Free reward.
     var selected = Array.isArray(value.enabled) ? value.enabled : defaults.concat(Array.isArray(value.extra) ? value.extra : []);
     var colors = {};
     ids.forEach(function (id) {
@@ -19,7 +17,7 @@ var PGPower = (function () {
     return {
       enabled: ids.filter(function (id) { return selected.includes(id); }),
       shield: Number.isFinite(value.shield) ? Math.max(0.01, Math.min(100, Math.round(value.shield * 100) / 100)) : 50,
-      colors: colors
+      colors
     };
   }
   function enabled(rules) { return rules && Array.isArray(rules.enabled) ? rules.enabled : clean(rules).enabled; }
@@ -41,7 +39,7 @@ var PGPower = (function () {
     }
     return button;
   }
-  return { defaults: defaults, multipliers: multipliers, armed: armed, ids: ids, clean: clean, enabled: enabled,
-    free: free, freePoints: freePoints, label: label, multiplier: multiplier, format: format, tint: tint };
+  return { defaults, multipliers, armed, ids, clean, enabled,
+    free, freePoints, label, multiplier, format, tint };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = PGPower;

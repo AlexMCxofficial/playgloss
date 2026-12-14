@@ -1,16 +1,6 @@
-// Online play: the lobby and the rules for who may do what. MIT License (see LICENSE).
-// It does not touch the network or the screen. The host page and the guest page each give it a "send" function
-// and call it when text arrives, which is also how the tests run two devices against each other.
-// Everything it receives has already been decrypted and checked by proto.js, and is still treated as untrusted here:
-// the host stays in charge of the game, a guest can only ask for one of the allowed actions for its own seat,
-// and every field is checked. Names are checked again with Filter.bad on every device.
-//
-//   Host: the app's play page. Guests: browsers that opened the link.
-//   Guest -> host messages:  {t:"take", seat, name} {t:"free"} {t:"do", a, ...} {t:"bye"}
-//   Host -> guest messages:  {t:"lobby", ...} {t:"seated", seat, token} {t:"snap", g, ...} {t:"err", why} {t:"kick"} plus game messages
 var Session = (function () {
   "use strict";
-  var MAX_GUESTS = 8, MAX_STRIKES = 5, MAX_NAME = 16, RATE = 30; // at most RATE messages from one guest per 10 seconds
+  var MAX_GUESTS = 8, MAX_STRIKES = 5, MAX_NAME = 16, RATE = 30;
   var ACTIONS = { spin:1, arm:1, go:1, ans:1, next:1, resign:1, draw:1, yes:1, no:1, ok:1 };
   var Power = typeof module !== "undefined" && module.exports ? require("../core/power") : PGPower;
   var COLOR = /^#[0-9a-f]{6}$/i, FMT = /^[biu]{0,3}$/;
@@ -19,25 +9,21 @@ var Session = (function () {
   function cleanColor(v) { return typeof v === "string" && COLOR.test(v) ? v.toLowerCase() : undefined; }
   function cleanFmt(v) { return typeof v === "string" && FMT.test(v) ? v : undefined; }
 
-  // Returns a clean copy of an action from a guest, or null if it is not an allowed action.
   function checkAction(o) {
     if (!o || o.t !== "do" || typeof o.a !== "string" || !Object.prototype.hasOwnProperty.call(ACTIONS, o.a)) return null;
     var r = { a:o.a };
     if (o.a === "arm") { if (typeof o.p !== "string" || !Power.armed.includes(o.p)) return null; r.p = o.p; }
-    if (o.a === "ans") { if (typeof o.i !== "number" || o.i !== Math.floor(o.i) || o.i < -1 || o.i > 9) return null; r.i = o.i; } // -1 means time is up
+    if (o.a === "ans") { if (typeof o.i !== "number" || o.i !== Math.floor(o.i) || o.i < -1 || o.i > 9) return null; r.i = o.i; }
     return r;
   }
 
   var LEVELS = ["very-easy", "easy", "normal", "hard", "very-hard", "extremely-hard", "insanely-hard", "impossible"];
-  var TIMES = ["very-easy", "easy", "normal", "hard", "very-hard", "extremely-hard", "insanely-hard", "impossible"]; // same names as Game.TIMES
-  // A whole number from a message, kept inside lo..hi (and on a multiple of step); d when it is not a number.
-  // Only numbers and number text count: null, "", true and [] would otherwise turn into 0 or 1 instead of the default.
+  var TIMES = ["very-easy", "easy", "normal", "hard", "very-hard", "extremely-hard", "insanely-hard", "impossible"];
   function clampInt(v, lo, hi, step, d) {
     var n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
     n = Math.round(n / step) * step;
     return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : d;
   }
-  // The custom setup of a game (hearts, target score, time to answer, wheel colors) as plain, checked values.
   function cleanCustom(c) {
     c = c && typeof c === "object" ? c : {};
     var colors = {};
@@ -49,8 +35,6 @@ var Session = (function () {
       time:TIMES.indexOf(c.time) >= 0 ? c.time : "normal", levelColors:colors };
   }
 
-  // The mode of the game ("rules") that the lobby tells guests: { extreme, inf, color } and, for a Custom game,
-  // { custom:{ hearts, targetScore, time } } as well. Always plain values. Wheel colors are not part of it.
   function cleanRules(r) {
     var o = { extreme:!!(r && r.extreme), inf:!!(r && (r.inf || r.infinite)), color:(r && r.color === "extreme" ? "extreme" : "default") };
     if (r && r.penalty === true) { o.penalty = true; o.penaltyPoints = clampInt(r.penaltyPoints, 1, 50, 1, 2); }
@@ -61,7 +45,6 @@ var Session = (function () {
     return o;
   }
 
-  // Checks the game picture the host sent and returns a safe copy, or null. Names are filtered again here.
   function cleanSnap(g, Filter) {
     function num(n) { return typeof n === "number" && isFinite(n) && n >= -1e6 && n <= 1e6; }
     function name(v, dflt) { v = cleanName(v); return v && !Filter.bad(v) ? v : dflt; }
@@ -69,8 +52,8 @@ var Session = (function () {
     var customOn = g.mode === "custom" || !!g.customOn, mode = g.mode === "custom" ? "2v2" : g.mode;
     var np = mode === "solo" ? 1 : mode === "1v1" ? 2 : 4, nt = mode === "solo" ? 1 : 2;
     if (!Array.isArray(g.players) || g.players.length !== np || !Array.isArray(g.teams) || g.teams.length !== nt || !Array.isArray(g.order)) return null;
-    var out = { mode:mode, customOn:customOn, teams:[], players:[], order:[], pos:0, turn:0, turns:0, offered:!!g.offered, over:!!g.over, winner:null, reason:"", extreme:!!g.extreme, inf:!!g.inf, custom:null };
-    out.custom = cleanCustom(customOn ? g.custom : null); // games without Custom rules always use the standard rules
+    var out = { mode, customOn, teams:[], players:[], order:[], pos:0, turn:0, turns:0, offered:!!g.offered, over:!!g.over, winner:null, reason:"", extreme:!!g.extreme, inf:!!g.inf, custom:null };
+    out.custom = cleanCustom(customOn ? g.custom : null);
     if (g.penalty === true) { out.penalty = true; out.penaltyPoints = clampInt(g.penaltyPoints, 1, 50, 1, 2); }
     if (g.power) out.power = Power.clean(g.power);
     for (var i = 0; i < np; i++) {
@@ -84,7 +67,7 @@ var Session = (function () {
       var pl = { name:name(p.name, "Player " + (i + 1)), fmt:cleanFmt(p.fmt) || "", team:Math.min(p.team, nt - 1), score:p.score, inv:v, armed:Power.armed.includes(p.armed) ? p.armed : null, out:!!p.out };
       var color = cleanColor(p.color);
       if (color) pl.color = color;
-      if (out.inf) { // Infinite: hearts left (3, or the Custom game's number)
+      if (out.inf) {
         var maxHearts = customOn ? out.custom.hearts : 3;
         if (!(p.hearts >= 0 && p.hearts <= maxHearts) || p.hearts !== Math.floor(p.hearts)) return null;
         pl.hearts = p.hearts; pl.dead = !!p.dead;
@@ -107,9 +90,6 @@ var Session = (function () {
     return out;
   }
 
-  // Checks the extra parts of a game message (power-up choice, question, egg, draw offer, spin, status text) and
-  // returns a safe copy. Nothing from the network is used as it came. The right answer is never part of a question
-  // before it has been answered.
   function cleanExtras(e) {
     var str = function (v, n) { return String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").slice(0, n); };
     var num = function (v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
@@ -135,20 +115,18 @@ var Session = (function () {
     return o;
   }
 
-  /* ---------- the host ---------- */
-  // o: { Proto, Filter, K, send(id, text), drop(id), onEvent(e), onAction(seat, action), rnd(): 12 random bytes }
   function Host(o) {
     this.o = o; this.conns = {}; this.seats = []; this.locked = false; this.phase = "lobby"; this.rules = cleanRules(null);
   }
-  Host.prototype.setRules = function (r) { this.rules = cleanRules(r); }; // call before guests join; sent with every lobby message
-  Host.prototype.setSeats = function (list) { // [{ name, open }]; keeps guests who already have a seat
+  Host.prototype.setRules = function (r) { this.rules = cleanRules(r); };
+  Host.prototype.setSeats = function (list) {
     var old = this.seats;
     this.seats = list.map(function (s, i) {
       var prev = old[i];
       return { name:cleanName(s.name), open:!!s.open, guest:s.open && prev && prev.guest ? prev.guest : null, token:s.open && prev ? prev.token : null };
     });
     var seats = this.seats, conns = this.conns;
-    Object.keys(conns).forEach(function (id) { // a guest whose seat was taken back is told it has no seat now
+    Object.keys(conns).forEach(function (id) {
       var c = conns[id];
       if (c.seat >= 0 && (!seats[c.seat] || seats[c.seat].guest !== id)) c.seat = -1;
     });
@@ -196,7 +174,6 @@ var Session = (function () {
     if (text.length > 20000) return false;
     this.o.send(id, text); return true;
   };
-  // Send to the guest who owns a seat (false if nobody does).
   Host.prototype.toSeat = function (seat, msg) { var id = this.guestOf(seat); return id ? this.tell(id, msg) : false; };
   Host.prototype.toAll = function (msg) { var me = this; Object.keys(this.conns).forEach(function (id) { me.tell(id, msg); }); };
 
@@ -206,7 +183,7 @@ var Session = (function () {
     Object.keys(this.conns).forEach(function (id) {
       var c = me.conns[id];
       if (c.state !== "ok") return;
-      if (signature !== (c.sentArt || "") && me.tell(id, { t:"profiles", art:art })) c.sentArt = signature;
+      if (signature !== (c.sentArt || "") && me.tell(id, { t:"profiles", art })) c.sentArt = signature;
       me.tell(id, { t:"lobby", phase:me.phase, you:c.seat, rules:me.rules, seats:me.seats.map(function (s, i) {
         var guest = me.conns[s.guest];
         return { name:s.name, open:s.open, taken:!!guest, mine:c.seat === i, fmt:guest && guest.fmt, color:guest && guest.color };
@@ -225,7 +202,6 @@ var Session = (function () {
     return c.hits.length <= RATE;
   };
 
-  // The host page calls this with every message that arrives from the relay.
   Host.prototype.receive = function (id, text) {
     var o = this.o, c = this.conns[id];
     if (!c) {
@@ -234,7 +210,7 @@ var Session = (function () {
       if (!hello) { o.drop(id); return; }
       var info = hello.names && typeof hello.names === "object" ? hello.names : {}, name = cleanName(info.name);
       var profile = o.profiles ? o.profiles.sanitize(info.profile) : null;
-      c = this.conns[id] = { id:id, hello:hello, name:name, profile:profile, artHidden:false, fmt:cleanFmt(info.fmt), color:cleanColor(info.color),
+      c = this.conns[id] = { id, hello, name, profile, artHidden:false, fmt:cleanFmt(info.fmt), color:cleanColor(info.color),
         state:"pending", chan:null, seat:-1, strikes:0, hits:[] };
       if (!name || o.Filter.bad(name)) { this.refuse(id, "That name is not allowed. Please choose a different one."); return; }
       var back = typeof info.resume === "string" ? this.seatByToken(info.resume) : -1;
@@ -274,9 +250,9 @@ var Session = (function () {
       o.send(id, c.chan.send({ t:"waiting" }));
       return this.request(c);
     }
-    if (c.state !== "ok") { this.strike(c); return; } // someone who is not approved may not talk
+    if (c.state !== "ok") { this.strike(c); return; }
     var m = c.chan.recv(text);
-    if (!m) { this.strike(c); return; } // forged, changed or replayed
+    if (!m) { this.strike(c); return; }
     if (!this.rate(c)) { this.kick(id, "Too many messages"); return; }
     this.dispatch(c, m);
   };
@@ -319,12 +295,12 @@ var Session = (function () {
     c.seat = seat;
     s.name = c.name;
     s.token = token || this.o.Proto.b64e(this.o.rnd());
-    this.tell(c.id, { t:"seated", seat:seat, token:s.token });
+    this.tell(c.id, { t:"seated", seat, token:s.token });
   };
   Host.prototype.refuse = function (id, why) {
     var c = this.conns[id];
     if (!c) return;
-    this.o.send(id, c.chan ? c.chan.send({ t:"refused", why:why }) : this.o.Proto.hostRefuse(this.o.K, why));
+    this.o.send(id, c.chan ? c.chan.send({ t:"refused", why }) : this.o.Proto.hostRefuse(this.o.K, why));
     delete this.conns[id]; this.o.drop(id);
   };
   Host.prototype.kick = function (id, why) {
@@ -333,14 +309,13 @@ var Session = (function () {
     if (c.state === "ok") this.tell(id, { t:"kick", why:String(why || "Removed by the host").slice(0, 60) });
     this.release(id);
     delete this.conns[id]; this.o.drop(id);
-    this.lobby(); this.o.onEvent({ t:"left", id:id });
+    this.lobby(); this.o.onEvent({ t:"left", id });
   };
   Host.prototype.release = function (id) {
     this.seats.forEach(function (s) {
       if (s.guest === id) { s.guest = null; s.token = null; }
     });
   };
-  // Free everything (the host stopped hosting).
   Host.prototype.closeAll = function () {
     var me = this;
     Object.keys(this.conns).forEach(function (id) { me.tell(id, { t:"kick", why:"The host stopped the game" }); me.o.drop(id); });
@@ -372,13 +347,10 @@ var Session = (function () {
       if (!a || c.seat < 0 || this.phase !== "game") return this.strike(c);
       return o.onAction(c.seat, a);
     }
-    this.strike(c); // an unknown kind of message
+    this.strike(c);
   };
 
-  /* ---------- a guest ---------- */
-  // o: { Proto, Filter, K, send(text), onEvent(e) }
   function Guest(o) { this.o = o; this.state = "new"; this.chan = null; this.hello = null; this.seat = -1; this.token = null; }
-  // Ask to join. resume is the token from an earlier visit (or null).
   Guest.prototype.join = function (name, resume, profile, fmt, color) {
     this.hello = this.o.Proto.guestHello(this.o.K, { name:cleanName(name), resume:resume || null, profile:profile || undefined,
       fmt:cleanFmt(fmt), color:cleanColor(color), passwordPrompt:true });
@@ -413,10 +385,10 @@ var Session = (function () {
     o.onEvent(m);
   };
   Guest.prototype.say = function (msg) { if (this.state === "ok") this.o.send(this.chan.send(msg)); };
-  Guest.prototype.password = function (value) { if (this.state === "password") this.o.send(this.chan.send({ t:"password", value:value })); };
-  Guest.prototype.take = function (seat, name) { this.say({ t:"take", seat:seat, name:cleanName(name) }); };
-  Guest.prototype.act = function (a, extra) { var m = { t:"do", a:a }; if (extra) for (var k in extra) m[k] = extra[k]; this.say(m); };
+  Guest.prototype.password = function (value) { if (this.state === "password") this.o.send(this.chan.send({ t:"password", value })); };
+  Guest.prototype.take = function (seat, name) { this.say({ t:"take", seat, name:cleanName(name) }); };
+  Guest.prototype.act = function (a, extra) { var m = { t:"do", a }; if (extra) for (var k in extra) m[k] = extra[k]; this.say(m); };
 
-  return { Host:Host, Guest:Guest, cleanRules:cleanRules, cleanCustom:cleanCustom, cleanSnap:cleanSnap, cleanExtras:cleanExtras, checkAction:checkAction, cleanName:cleanName, ACTIONS:ACTIONS };
+  return { Host, Guest, cleanRules, cleanCustom, cleanSnap, cleanExtras, checkAction, cleanName, ACTIONS };
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = Session;

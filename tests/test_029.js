@@ -1,4 +1,3 @@
-// 0.2.9 regressions for scoring, encrypted admission and self-paced play.
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const { join } = require("node:path");
