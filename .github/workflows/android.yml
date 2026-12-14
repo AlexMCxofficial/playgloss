@@ -1,17 +1,4 @@
 name: Build Android APK
-
-# Manual only: Actions tab > Build Android APK > Run workflow.
-# When it finishes, download the SIGNED APK from "Artifacts" (PlayGloss-android).
-# It runs on all ARM and Intel phones.
-#
-# One-time setup (Settings > Secrets and variables > Actions > New repository secret):
-#   ANDROID_KEYSTORE_BASE64    the keystore file as one line:  base64 -w0 release.jks
-#   ANDROID_KEYSTORE_PASSWORD  the keystore password
-#   ANDROID_KEY_ALIAS          the key alias inside the keystore
-#   ANDROID_KEY_PASSWORD       (optional) only if the key has a different password than the keystore
-#
-# The app is built from native/ (Tauri project in native/src-tauri, generated Android project in
-# native/src-tauri/gen/android).
 on:
   workflow_dispatch:
 
@@ -35,7 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # Stop in the first seconds if a signing secret is missing.
       - name: Check signing secrets
         env:
           KS: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -61,7 +47,6 @@ jobs:
       - name: Set APK version
         run: echo "VERSION=$(node -p 'require("./package.json").version')" >> "$GITHUB_ENV"
 
-      # The game's own checks. A broken build never reaches a phone.
       - name: Run the game tests
         run: node tools/run-tests.js
 
@@ -70,7 +55,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # All four targets: ARM 64/32-bit and Intel 64/32-bit (the universal APK).
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android,i686-linux-android
@@ -80,7 +64,6 @@ jobs:
           workspaces: native/src-tauri
           key: android
 
-      # Install the pinned platform, build-tools and NDK in the next step.
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -109,12 +92,10 @@ jobs:
       - name: Configure Android LAN access and QR scanning
         run: python3 tools/configure-android.py
 
-      # Build one universal APK for all phone types.
       - name: Build the universal APK
         working-directory: native
         run: npx tauri android build --apk --ci
 
-      # zipalign first, then apksigner (changing a file after signing would break the signature).
       - name: Align, sign and verify the APK
         shell: bash
         env:
