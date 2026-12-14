@@ -1,14 +1,5 @@
 name: Build desktop apps
 
-# Manual only: Actions tab > Build desktop apps > Run workflow.
-# When it finishes, open the run page and download the zips under "Artifacts":
-#   PlayGloss-windows  (64-bit .exe installer)
-#   PlayGloss-macos    (universal .dmg)
-#   PlayGloss-linux    (.deb, .rpm, .AppImage and browser launcher)
-# Then create the release on GitHub yourself and upload the files from those zips.
-#
-# The app is built from native/ (Tauri project in native/src-tauri). native/build-web.mjs copies web/ into
-# native/dist without the website-only files before every build.
 on:
   workflow_dispatch:
 
@@ -68,7 +59,6 @@ jobs:
         working-directory: native
         run: npm ci
 
-      # Cargo runs directly here, so Tauri's beforeBuildCommand has not run yet.
       - name: Build frontend assets for native tests
         working-directory: native
         run: npm run build:web
@@ -80,8 +70,6 @@ jobs:
         working-directory: native
         run: npx tauri build ${{ matrix.args }}
 
-      # Copy only the finished installers into one flat folder so the
-      # downloaded zip contains just the files you upload to the release.
       - name: Collect installers
         shell: bash
         run: |
