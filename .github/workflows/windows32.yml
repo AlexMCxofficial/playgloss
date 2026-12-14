@@ -1,9 +1,5 @@
 name: Build Windows 32-bit app
 
-# Manual only: Actions tab > Build Windows 32-bit app > Run workflow.
-# When it finishes, open the run page and download the zip under "Artifacts"
-# (PlayGloss-windows-32bit). Upload the .exe inside it to your release yourself.
-# The app is built from native/ (see the note in release.yml).
 on:
   workflow_dispatch:
 
@@ -45,7 +41,6 @@ jobs:
         working-directory: native
         run: npm ci
 
-      # Cargo runs directly here, so Tauri's beforeBuildCommand has not run yet.
       - name: Build frontend assets for native tests
         working-directory: native
         run: npm run build:web
