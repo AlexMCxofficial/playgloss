@@ -1,6 +1,6 @@
 # PlayGloss
 
-An English guess-the-meaning game for one to four players sharing one screen. Spin the wheel, get a word, pick the right meaning, and be first to 100 points.
+Spin the wheel and guess what an English word means. Race to 100 points on one screen, invite friends to an online room, or host a quiz for up to 128 players.
 
 - Free and open source (MIT)
 - PlayGloss has no ads, accounts or analytics.
@@ -101,7 +101,7 @@ In 1 vs 1 and 2 vs 2, a random draw from 0 to 9 decides who goes first, and the 
 - **Progress bars:** the bar above each name fills from left to right as you get closer to the goal (100 points, or the Custom target score). With Infinite it starts full and loses one share for every lost heart (a third with 3 hearts). It shows no number.
 - **Fonts.** Settings → General → Fonts offers System (the default), Lato, Helvetica, Arial, Segoe UI, Compasse, Fira Code and JetBrains Mono. The size slider scales the whole app from 75% to 150%. Lato, Fira Code and JetBrains Mono ship in `web/fonts/` and work offline. The proprietary fonts use a fallback if your device does not have them installed.
 - **Background:** Settings → General → Background has three types: **Scheme** (the color scheme's own background, the default), **Color** (one solid color from the color picker: presets, hex, RGB or the wheel; text and cards adapt so they stay readable) and **Image** (your own still or animated wallpaper, kept on your device). Image adds **Fit** (Cover fills the screen and crops, Contain shows the whole picture) and **Blur** (0 to 10, 0 is the default).
-- **Wallpaper theme.** In Settings → General → Theme, choose **Adapt to your custom image background** to derive the app's background and accent colors from your active wallpaper. Animated wallpapers use their preview image.
+- **Wallpaper theme.** In Settings → General → Theme, choose **Adapt to your custom image background** to base the background and accent on the average color of your wallpaper. Animated wallpapers use their preview image. **Compress image before sampling** uses a small copy by default. Switch it off to sample every pixel. Your wallpaper stays unchanged.
 - **Advanced Mode:** off by default in Settings. When it is on and Custom rules is on (Play page), an **Advanced** tab appears before Teams with:
   - **Probabilities**: the chance of each of the 8 levels and of each enabled power-up, in percent with up to two decimals. They must add up to exactly 100%, and the page always shows how much is left to give out and the most each item can still take. Extreme mode still flips the eight level chances.
   - **Enable/Disable "?"**: switches the surprise slice on or off.
@@ -129,7 +129,9 @@ The full rules, the exact odds and install steps for every platform are in [`web
 
 In the native app, use **Settings → Play Online → Allow LAN hosting** for same-network rooms. To host across networks from the app or website, turn on **Settings → Advanced Mode**. Under **Internet hosting**, enter your own HTTPS signaling URL or choose **Use defaults** to fill the shared PlayGloss URL, then click **Save**. The shared service may be unavailable when it reaches its usage limits. You can suppress the warning when you confirm. Then choose **Play → Online → Host a game** and select the connection type in the native app.
 
-Share the invite link or QR code. Guests can open the link in a browser or paste it into **Play → Online → Join a game**. LAN guests need the host’s network. Internet guests can join from a different network. All guest pages have light, dark, and **E** controls. Press **E** on a keyboard to toggle the Extreme color scheme.
+Share the invite link or QR code. Guests can open the link in a browser or paste it into **Play → Online → Join a game**. LAN guests need the host’s network. Internet guests can join from a different network. On Android, turn on your hotspot before creating a Same network room and have friends connect to it. Mobile carriers can block direct connections between phones. Choose **Internet** if you’re on separate networks.
+
+The guest screen keeps the game open by leaving out the main navigation and settings gear. Guests and spectator hosts can switch between light, dark, and **E** while playing. Press **E** on a keyboard to toggle the Extreme color scheme.
 
 ### Free internet hosting setup
 
@@ -155,10 +157,12 @@ Use Cloudflare Workers Free to give your signaling service a reusable HTTPS addr
 
 Enable **Advanced Mode** and set up your chosen connection before hosting. On the Play page, open **Online → Host a game → Custom rules → Advanced → Layout**, choose **Kahoot-like**, then host. Share the invite link or QR code with at least two players. The host controls the room and spectates.
 
+Choose **Solo** for individual scores or **Team** to play together. In **Team Settings**, pick 2–64 teams and an even room size from 2 to 128, with at least one seat per team. Select a team to change its name, formatting and color. Players join the smallest team and keep their spot when they reconnect. The leaderboard and podium show the whole team’s score and its three highest scorers.
+
 Kahoot-like, Gold Hunt, and Fish Catching start with **30 player seats**. In Advanced setup, use **Max Players** to set up to **128** for an internet room. Native LAN rooms use the host device’s memory-based limit and start with fewer seats when that limit is below 30.
 
 - Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to fly through green pipes. The default character is a yellow circle and the default sky is solid light blue. Your profile picture replaces the character and your banner replaces the sky when you have those images set. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
-- Power-ups start on. The host can switch them off under **Power-Ups**. Everyone receives the same round reward. The first two rounds grant 2x and Shield when those rewards are present. Other rewards are drawn from the host’s configured list. Choose one before submitting an answer.
+- Power-ups start off in new Kahoot-like rooms. Turn them on under **Power-Ups** to play with rewards. Everyone receives the same round reward. The first two rounds grant 2x and Shield when those rewards are present. Other rewards are drawn from the host’s configured list. Choose one before submitting an answer.
 - With difficulty tiers on, one wheel spin sets each round's tier. Players get different questions at that tier. Set the number of rounds and the tier probabilities in **Difficulty Tiers**.
 - Turn tiers off to write or import an ordered set of up to 1,000 questions with per-question points, multipliers and answer formats. Multiple choice, tick box and matching pairs are supported.
 - Customize admission, room size, previews, and timed scoring. In **Leaderboard**, choose whether to show the top five after each question and whether to display streaks. Use **Podium** to show up to three finishers at the end. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.

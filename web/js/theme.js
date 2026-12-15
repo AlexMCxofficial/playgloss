@@ -17,7 +17,7 @@ var PGTheme = (function () {
   var save = function (k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } };
   var goodImage = function (v) { return typeof v === "string" && v.length <= MAX_IMAGE && IMAGE.test(v); };
   var st = {
-    theme: read("theme"),
+    theme: read("theme"), compress: read("theme-compress") !== "0",
     scheme: read("scheme"),
     accent: read("accent"),
     fontFamily: read("font-family"),
@@ -63,24 +63,26 @@ var PGTheme = (function () {
   }
   function imagePalette(image) {
     var canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 32;
-    var ctx = canvas.getContext("2d");
-    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    var pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
-    var buckets = new Map();
-    for (var i = 0; i < pixels.length; i += 4) {
-      var r = pixels[i], g = pixels[i + 1], b = pixels[i + 2], alpha = pixels[i + 3];
-      if (!alpha) continue;
-      var key = (r >> 5) * 64 + (g >> 5) * 8 + (b >> 5);
-      var bucket = buckets.get(key) || [0, 0, 0, 0];
-      bucket[0] += r * alpha; bucket[1] += g * alpha; bucket[2] += b * alpha; bucket[3] += alpha;
-      buckets.set(key, bucket);
+    var width = st.compress ? Math.min(64, image.naturalWidth || 64) : image.naturalWidth;
+    var height = st.compress ? Math.min(64, image.naturalHeight || 64) : image.naturalHeight;
+    canvas.width = width;
+    canvas.height = Math.min(height, 128);
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    var sums = [0, 0, 0], weight = 0;
+    for (var y = 0; y < height; y += canvas.height) {
+      var rows = Math.min(canvas.height, height - y);
+      ctx.clearRect(0, 0, width, rows);
+      ctx.drawImage(image, 0, -y, width, height);
+      var pixels = ctx.getImageData(0, 0, width, rows).data;
+      for (var i = 0; i < pixels.length; i += 4) {
+        var alpha = pixels[i + 3];
+        weight += alpha;
+        for (var c = 0; c < 3; c++) sums[c] += pixels[i + c] * alpha;
+      }
     }
-    var best = [0, 0, 0, 0];
-    buckets.forEach(function (bucket) { if (bucket[3] > best[3]) best = bucket; });
-    if (!best[3]) return null;
-    var color = hex(best.slice(0, 3).map(function (sum) { return sum / best[3]; }));
-    var bg = mix(color, "#101216", .82), surface = mix(bg, "#ffffff", .14);
+    if (!weight) return null;
+    var color = hex(sums.map(function (sum) { return sum / weight; }));
+    var bg = mix(color, "#080a10", .68), surface = mix(bg, "#ffffff", .14);
     var accent = color;
     for (var step = 1; ratio(accent, bg) < 4.5 || ratio(accent, surface) < 3; step++) {
       accent = mix(color, "#ffffff", step / 20);
@@ -160,7 +162,7 @@ var PGTheme = (function () {
 
   function get() {
     return {
-      theme: st.theme, scheme: st.scheme, accent: st.accent,
+      theme: st.theme, compress: st.compress, scheme: st.scheme, accent: st.accent,
       fontFamily: st.fontFamily, fontSize: st.fontSize,
       bgType: st.bgType, bgColor: st.bgColor, bgImage: st.bgImage, bgFit: st.bgFit, bgBlur: st.bgBlur
     };
@@ -174,6 +176,11 @@ var PGTheme = (function () {
   }
   function set(p) {
     var ok = true, wasExtreme = st.scheme === "extreme";
+    if (typeof p.compress === "boolean" && st.compress !== p.compress) {
+      st.compress = p.compress;
+      save("theme-compress", st.compress ? "1" : "0");
+      sampledPoster = null;
+    }
     if (THEMES.includes(p.theme)) st.theme = p.theme;
     if (p.scheme && SCHEMES.indexOf(p.scheme) >= 0) st.scheme = p.scheme;
     if (p.accent && HEX.test(p.accent)) st.accent = p.accent;

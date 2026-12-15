@@ -255,7 +255,7 @@ var PGQuizSetup = (function () {
     return PGQuiz.config(settings, capacity);
   }
 
-  function draw(parent, s, capacity, changed, internet) {
+  function draw(parent, s, capacity, changed, internet, nameField) {
     var tabs = el("div", "ctabs quiz-tabs"), body = el("div", "cview");
     var buttons = [], mode = s.mode, paced = mode !== "kahoot", currentTab = currentTabs[mode] || 0;
     tabs.setAttribute("role", "tablist");
@@ -282,6 +282,43 @@ var PGQuizSetup = (function () {
       body.append(field(label, input));
     }
     function note(message) { body.append(el("p", "note", message)); }
+    function teamSettings() {
+      var limit = capacity - capacity % 2;
+      var count = number(s.teams.length, 2, Math.min(64, limit));
+      var seats = number(s.maxPlayers, 2, limit);
+      seats.step = 2;
+      count.onchange = function () {
+        if (!count.validity.valid) return count.value = s.teams.length;
+        s.teams = PGQuiz.teams(Number(count.value), s.teams);
+        s.maxPlayers = Math.max(s.maxPlayers, 2 * Math.ceil(s.teams.length / 2));
+        commit();
+        show(currentTab);
+      };
+      seats.onchange = function () {
+        if (!seats.validity.valid || Number(seats.value) < s.teams.length) {
+          seats.value = s.maxPlayers;
+          return;
+        }
+        s.maxPlayers = Number(seats.value);
+        commit();
+      };
+      body.append(field("Number of Teams", count), field("Max Players", seats));
+      note("Choose an even number of seats up to " + limit + ", at least one per team. New players join the smallest team.");
+      var picker = select(s.teams.map((team, i) => [i, team.name]), 0);
+      var editor = el("div", "quiz-team-editor");
+      picker.onchange = function () {
+        var team = s.teams[picker.value], color = el("input");
+        color.type = "color";
+        color.value = team.color;
+        color.oninput = function () { team.color = color.value; commit(); };
+        editor.replaceChildren(nameField("Team Name", team.name, team.fmt, function (value) {
+          team.name = picker.options[picker.selectedIndex].textContent = value;
+          commit();
+        }, function (fmt) { team.fmt = fmt; commit(); }), field("Color", color));
+      };
+      body.append(field("Edit team", picker), editor);
+      picker.onchange();
+    }
     var panels = [
       ["Approve Guests", function () { toggle("Require host approval", "approve"); note("When off, anyone on your network with the invite link can use an available spot."); }],
       ["Room Access", function () { toggle("Allow late joining", "lateJoin"); }],
@@ -289,7 +326,7 @@ var PGQuizSetup = (function () {
         if (paced) note("Players wait 3 seconds after every incorrect answer before they can continue.");
         RoomControls.penalty(body, s, commit);
       }],
-      ["Max Players", function () {
+      [s.teams ? "Team Settings" : "Max Players", s.teams ? teamSettings : function () {
         range("Max players", "maxPlayers", paced ? 1 : 2, capacity);
         note(internet ? "Internet rooms support up to " + capacity + " players." :
           "The estimated LAN limit on this desktop is " + capacity + " players.");
@@ -316,7 +353,10 @@ var PGQuizSetup = (function () {
         toggle("Award partial points for some correct answers", "partial");
         note("For tick boxes, incorrect selections offset correct ones. For matching pairs, each correct match earns a share. Full answers earn the full score and build streaks.");
       }],
-      ["Power-Ups", function () { toggle("Enable power-ups", "powerUps"); note("Everyone receives the same rewards. Choose one power-up before submitting an answer."); }],
+      ["Power-Ups", function () {
+        body.append(checked("Enable power-ups", s.powerUps, function (on) { s.powerUps = on; changed(s, true); }));
+        note("Everyone receives the same rewards. Choose one power-up before submitting an answer.");
+      }],
       ["Timed Scores", function () { toggle("Score correct answers by response time", "timed"); note(paced ? "Faster answers earn more quiz points. Quiz points break ties on the leaderboard." : "Correct answers earn 50–100% of the available points based on how quickly they reach the host."); }],
       ["Leaderboard", function () {
         toggle("Show the top five after each question", "leaderboard", true);

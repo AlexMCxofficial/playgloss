@@ -7,7 +7,7 @@ var Link = (function () {
     var parts = m.slice(1, 5), o = parts.map(Number), port = Number(m[5]);
     if (parts.some(function (s) { return s.length > 1 && s.charAt(0) === "0"; })) return false;
     if (o.some(function (n) { return n > 255; }) || port < 1024 || port > 65535) return false;
-    return o[0] === 10 || (o[0] === 172 && o[1] >= 16 && o[1] <= 31) || (o[0] === 192 && o[1] === 168) || (o[0] === 169 && o[1] === 254);
+    return o[0] === 10 || (o[0] === 100 && o[1] >= 64 && o[1] <= 127) || (o[0] === 172 && o[1] >= 16 && o[1] <= 31) || (o[0] === 192 && o[1] === 168) || (o[0] === 169 && o[1] === 254);
   }
 
   function signaling(text) {

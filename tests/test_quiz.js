@@ -125,6 +125,40 @@ function harness(settings, eggRules, random = () => 0.4, power) {
   return { room, join, dropped, advance(ms) { time += ms; } };
 }
 
+assert.equal(defaults.powerUps, false);
+const teamSetup = { ...custom, rules: ruleSet, approve: false, maxPlayers: 8, teams: PGQuiz.teams(2), questions: [base] };
+teamSetup.teams[0] = { name: "Oranges", color: "#ffaa00", fmt: "biu" };
+assert.deepEqual(PGQuiz.readFile(PGQuiz.file("quiz-config", teamSetup), "quiz-config", 128).teams, teamSetup.teams);
+assert.equal(PGQuiz.config({ ...teamSetup, maxPlayers: 128, teams: PGQuiz.teams(64) }, 128).teams.length, 64);
+for (const count of [1, 65]) assert.throws(() => PGQuiz.config({ ...teamSetup, maxPlayers: 128, teams: PGQuiz.teams(count) }, 128));
+assert.throws(() => PGQuiz.config({ ...teamSetup, maxPlayers: 7 }, 128), /even/);
+assert.throws(() => PGQuiz.config({ ...teamSetup, teams: Array(2).fill(teamSetup.teams[0]) }, 128), /unique/);
+const teamMatch = harness(teamSetup);
+const guests = Array.from({ length: 8 }, (_, i) => teamMatch.join("Guest " + i));
+const [welcome, assigned] = guests[0].read();
+assert.deepEqual(assigned.team, teamSetup.teams[0]);
+guests[0] = teamMatch.join("Guest 0", welcome.token);
+const rejoined = guests[0].read().at(-1);
+assert.deepEqual(rejoined.team, assigned.team);
+assert.deepEqual(rejoined.teammates, [true, false, true, false, true, false, true, false]);
+assert.deepEqual(Array.from(teamMatch.room.players.values(), p => p.team), [0, 1, 0, 1, 0, 1, 0, 1]);
+teamMatch.room.start();
+teamMatch.room.next();
+guests.forEach((guest, i) => guest.send({ t: "answer", round: 1, answer: [i % 2] }));
+const result = guests[0].read().at(-1);
+assert.equal(result.teamScore, 800);
+assert.equal(result.score, 200);
+teamMatch.room.next();
+const board = guests[0].read().at(-1);
+assert.equal(board.rows.length, 2);
+assert.equal(board.rows[0].score, 800);
+assert.equal(board.rows[0].fmt, "biu");
+assert.equal(board.rows[0].color, "#ffaa00");
+assert.deepEqual(board.rows[0].contributors.map(p => [p.name, p.score]), [["Guest 0", 200], ["Guest 2", 200], ["Guest 4", 200]]);
+teamMatch.room.next();
+assert.deepEqual(guests[0].read().at(-1).rows, board.rows);
+teamMatch.room.stop();
+
 const h = harness(custom);
 const a = h.join("Alice", null, "biu"), b = h.join("Bob", null, "invalid");
 assert.equal(a.read()[0].t, "waiting");
@@ -284,7 +318,7 @@ for (const partial of [true, false]) {
 }
 console.log("ok  partial scoring reaches player results and aggregate host statistics");
 
-const powered = harness({ ...custom, approve: false, leaderboard: false }, { egg: false }, () => 0.95,
+const powered = harness({ ...custom, powerUps: true, approve: false, leaderboard: false }, { egg: false }, () => 0.95,
   { enabled: ["x2", "x10", "shield", "free-50"], shield: 0.01, colors: { x2: "#123456" } });
 const one = powered.join("Alex"), two = powered.join("Jamie");
 powered.room.start();
@@ -309,7 +343,7 @@ assert.equal(free.score, 450.02);
 powered.room.stop();
 console.log("ok  encrypted Kahoot-like power-ups, inventory, forged selection, and Free points");
 
-const freeRoom = harness({ ...custom, approve: false, leaderboard: false }, { egg: false }, () => 0.25,
+const freeRoom = harness({ ...custom, powerUps: true, approve: false, leaderboard: false }, { egg: false }, () => 0.25,
   { enabled: ["free-6"], colors: { "free-6": "#123456" } });
 const guest1 = freeRoom.join("Dana"), guest2 = freeRoom.join("Riley");
 freeRoom.room.start();

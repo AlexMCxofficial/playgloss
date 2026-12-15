@@ -829,3 +829,14 @@ html[data-live-wallpaper] body::before{content:none}
   .quiz-fishing-water::before,.quiz-fishing-water::after,
   .quiz-fishing-water[data-fishing] :is(.quiz-swimmer,.quiz-swimming-fish,.quiz-fish-tail,.quiz-bobber,.quiz-fish-icon){animation:none}
 }
+body[data-guest-theme] .bar-end{margin-inline-start:auto}
+.quiz-team::before{content:"";display:inline-block;width:.75em;height:.75em;margin-inline-end:.4em;border-radius:50%;background:var(--team-color);box-shadow:0 0 0 1px currentColor}
+.quiz-team-editor{display:flex;flex-wrap:wrap;align-items:end;gap:.6rem}
+.quiz-team-editor .field{flex:1 1 16rem;min-width:0}
+.quiz-team-editor .quiz-field input[type="color"]{width:3rem;height:2.75rem;padding:.15rem;cursor:pointer}
+.quiz-team-editor input::-webkit-color-swatch-wrapper{padding:0}
+.quiz-team-editor input::-webkit-color-swatch{border:0;border-radius:.35rem}
+.quiz-contributors{display:grid;gap:.15rem;color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
+.quiz-rank .quiz-contributors{grid-column:3/-1}
+.quiz-podium:has(.quiz-contributors){align-items:start}
+.quiz-place:has(.quiz-contributors){max-width:14rem}

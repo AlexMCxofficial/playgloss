@@ -7,7 +7,7 @@
   var cfg = defaults(), g = null, sd = null, used = Overlays.used, busy = false, tm = null, tab = "game", pickers = [];
   var onlineArt = null, seatArt = [], roomPassword = "";
   var quizSelected = false, quizCapacity = 0, quizSettings = null, arcadeMode = "gold";
-  var customTab = "general";
+  var customTab = "general", teamDrafts = new WeakMap();
   var gameWasOver = false;
 
   var online = false, oTab = "join", stopScan = null, internetRoom = !window.__TAURI__;
@@ -294,7 +294,7 @@
     reset.dataset.role = "reset";
     col.appendChild(h("div", "row")).appendChild(reset);
 
-    if (!quiz || quizSettings.mode === "kahoot") {
+    if (!quiz || quizSettings.powerUps) {
       col.appendChild(h("h3", "", "Power-up colors"));
       var power = quiz ? quizSettings.power : cfg.custom.power;
       var colorReset = PGConfig.button("Reset power-up colors", function () {
@@ -603,6 +603,21 @@
     var help = h("button", "small advanced-help", "?"); help.type = "button"; help.onclick = openHiddenRate;
     header.appendChild(help); parent.appendChild(header);
     if (online) drawLayout(parent, quizCapacity >= 2 && PGQuiz.enabled(internetRoom), quiz ? quizSelected : false);
+    if (quiz && quizSelected === "kahoot") {
+      pair(parent, "Game", [[false, "Solo"], [true, "Team"]], !!quizSettings.teams, function (team) {
+        if (team === !!quizSettings.teams) return;
+        if (team) {
+          quizSettings.teams = teamDrafts.get(quizSettings) || PGQuiz.teams(2);
+          quizSettings.maxPlayers = Math.max(2 * Math.ceil(quizSettings.teams.length / 2), quizSettings.maxPlayers - quizSettings.maxPlayers % 2);
+          quizSettings.powerUps = false;
+        } else {
+          teamDrafts.set(quizSettings, quizSettings.teams);
+          delete quizSettings.teams;
+        }
+        saveQuiz();
+        drawSetup();
+      });
+    }
     if (quiz && quizSelected === "arcade") {
       pair(parent, "Game", [["gold", "Gold Hunt"], ["fish", "Fish Catching"]], arcadeMode, function (mode) {
         arcadeMode = mode;
@@ -617,9 +632,9 @@
         setQuizSettings(value);
         saveQuiz();
         if (redraw) drawSetup();
-      }, internetRoom);
+      }, internetRoom, field);
       if (quizSettings.mode === "kahoot") {
-        drawPowerEditor(parent, true);
+        if (quizSettings.powerUps) drawPowerEditor(parent, true);
         drawSurpriseSlice(parent, PGAdvanced.get());
       }
       return;
@@ -829,7 +844,7 @@
     PGConfig.profiles(sec, { title: "Custom Mode profiles", scope: "custom", capture: customProfile,
       apply: function (value) {
         var restoredQuiz = quizCapacity && value.quiz && (!value.quiz.mode || value.quiz.mode === "kahoot") ? PGQuiz.config(
-          Object.assign({}, value.quiz, { maxPlayers: Math.min(quizCapacity, value.quiz.maxPlayers) }), quizCapacity) : null;
+          Object.assign({}, value.quiz, { maxPlayers: PGQuiz.fitPlayers(value.quiz, quizCapacity) }), quizCapacity) : null;
         var result = importConfigText(JSON.stringify(value), true);
         if (!result.ok) throw new Error(result.error);
         if (value.setup) {
@@ -1249,7 +1264,7 @@
       hosting = false;
       starting.stop();
       showSetup();
-      notice("Could not start the room. " + err.message);
+      notice("Could not start the room. " + (err?.message || err || "Check your network connection."));
     });
   }
 

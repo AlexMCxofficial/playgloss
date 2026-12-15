@@ -37,6 +37,7 @@
     var present = players.filter(function (p) { return !p.away; }).length;
     lobbyStatus.textContent = present + " connected · " + players.length + " / " + room.settings.maxPlayers + " places taken";
     lobbyButton.disabled = !room.canStart();
+    if (room.settings.teams && lobbyButton.disabled) lobbyStatus.textContent += " · Waiting for two teams";
     var table = el("ul", "quiz-player-list quiz-host-roster");
     players.forEach(function (p) {
       var row = el("li");
@@ -48,6 +49,7 @@
       var art = room.art(p.name);
       PGProfile.decorate(row, art);
       row.append(PGProfile.identity(PGNameStyle.name(p.name + (p.away ? " (away)" : ""), p.fmt), art), controls);
+      if (room.settings.teams) controls.prepend(QuizView.teamName(room.settings.teams[p.team]));
       table.append(row);
     });
     lobbyList.replaceChildren(table);
@@ -208,7 +210,7 @@
     lastPhase = phase;
     lastRound = room.round;
     if (clockStop) { clockStop(); clockStop = null; }
-    title.textContent = phase === "podium" || phase === "finished" ? "Game finished" : QuizLoot.modes[room.settings.mode];
+    title.textContent = phase === "podium" || phase === "finished" ? "Game finished" : QuizLoot.modes[room.settings.mode] + (room.settings.teams ? " · Team" : "");
     gameStatus.hidden = phase === "egg" || room.settings.mode !== "kahoot";
     gameStatus.textContent = room.round ? "Question " + room.round + " / " + room.total : room.players.size + " players ready";
     questionTarget.replaceChildren();
@@ -307,7 +309,7 @@
       var levels = Wheel.getSlices(rules.levelColors).slice(0, 8);
       var Room = settings.mode === "kahoot" ? QuizRoom : QuizPaced;
       var password = typeof requested.password === "string" ? requested.password.slice(0, 64) : "";
-      title.textContent = QuizLoot.modes[settings.mode];
+      title.textContent = QuizLoot.modes[settings.mode] + (settings.teams ? " · Team" : "");
       back.href = "play.html?setup=" + (settings.mode === "kahoot" ? "quiz" : settings.mode) + (server ? "&connection=internet" : "");
       room = new Room({ password, settings, rules, power: settings.power || PGPower.clean(), profiles: PGProfile, levels, words: Words, eggRules: PGAdvanced.forEgg(),
         seconds: function (level) { return Game.seconds({ custom: { time: rules.time } }, level); },
@@ -354,7 +356,7 @@
       clearInterval(refreshTimer); refreshTimer = null;
       if (room) { room.stop(); room = null; }
       if (relay) { await relay.stop(); relay = null; }
-      status.textContent = "Could not start the room. " + (err.message || String(err));
+      status.textContent = "Could not start the room. " + (err?.message || err || "Check your network connection.");
     }
   }
   start();

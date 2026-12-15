@@ -16,7 +16,7 @@ var PGQuiz = (function () {
       result.duration = 180;
       result.loot = Loot.defaults(mode);
       result.rules = { extreme: false, time: "normal", levelColors: {}, weights: tierWeights() };
-    } else result.powerUps = true;
+    } else result.powerUps = false;
     if (mode === "fish") result.distractions = false;
     return result;
   }
@@ -81,6 +81,16 @@ var PGQuiz = (function () {
     });
   }
 
+  function teams(count, existing = []) {
+    var colors = ["#e03131", "#2f80ed", "#289e57", "#ef9424", "#9561de", "#00aabb"];
+    return Array.from({ length: count }, (_, i) => existing[i] ||
+      { name: "Team " + (i + 1), color: colors[i % colors.length], fmt: "" });
+  }
+
+  function fitPlayers(s, capacity) {
+    return Math.min(s.maxPlayers, s.teams ? capacity - capacity % 2 : capacity);
+  }
+
   function config(data, capacity) {
     if (!data || typeof data !== "object") throw new Error("The configuration is missing.");
     var mode = data.mode === undefined ? "kahoot" : data.mode;
@@ -106,6 +116,19 @@ var PGQuiz = (function () {
       result[key] = data[key];
     });
     result.maxPlayers = integer(data.maxPlayers, mode === "kahoot" ? 2 : 1, capacity, "Max players for this room");
+    if (mode === "kahoot" && data.teams !== undefined) {
+      if (result.maxPlayers % 2) throw new Error("Max players must be even in Team mode.");
+      if (!Array.isArray(data.teams)) throw new Error("Invalid teams.");
+      integer(data.teams.length, 2, Math.min(64, result.maxPlayers), "Number of teams");
+      var names = new Set();
+      result.teams = data.teams.map(function (team) {
+        var name = typeof team?.name === "string" && team.name.trim();
+        if (!name || name.length > 16 || /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(name) || names.has(name.toLowerCase())) throw new Error("Give each team a unique name of up to 16 characters.");
+        names.add(name.toLowerCase());
+        if (typeof team.color !== "string" || !/^#[0-9a-f]{6}$/i.test(team.color)) throw new Error("Invalid team color.");
+        return { name, color: team.color, fmt: typeof team.fmt === "string" && /^[biu]{1,3}$/.test(team.fmt) ? team.fmt : "" };
+      });
+    }
     result.rounds = integer(data.rounds, 1, MAX_QUESTIONS, "Round count");
     result.choices = integer(data.choices, 2, 4, "Choice or pair count");
     result.previewSeconds = integer(data.previewSeconds, 5, 20, "Preview time");
@@ -154,7 +177,7 @@ var PGQuiz = (function () {
     try {
       var s = JSON.parse(sessionStorage.getItem(mode === "kahoot" ? STORAGE : STORAGE + "-" + mode));
       if (s) {
-        s.maxPlayers = Math.min(s.maxPlayers, capacity);
+        s.maxPlayers = fitPlayers(s, capacity);
         var saved = config(s, capacity);
         if (saved.mode === mode) return saved;
       }
@@ -188,7 +211,10 @@ var PGQuiz = (function () {
     }
     var stored = config(value.data, fitCapacity ? MAX_PLAYERS : capacity);
     if (!stored.rules) throw new Error("The wheel settings are missing.");
-    if (fitCapacity) stored.maxPlayers = Math.min(stored.maxPlayers, capacity);
+    if (fitCapacity) {
+      stored.maxPlayers = fitPlayers(stored, capacity);
+      if (stored.teams?.length > stored.maxPlayers) throw new Error("This room has fewer seats than teams.");
+    }
     return stored;
   }
 
@@ -317,6 +343,7 @@ var PGQuiz = (function () {
       var row = { name: p.name, rank, score: p.score, streak: streaks ? p.streak : 0,
         move: old == null ? 0 : Math.sign(old - rank) };
       if (p.fmt) row.fmt = p.fmt;
+      if (p.contributors) Object.assign(row, { color: p.color, contributors: p.contributors });
       return row;
     });
     var max = streaks ? Math.max(0, ...ordered.map(function (p) { return p.streak; })) : 0;
@@ -328,7 +355,7 @@ var PGQuiz = (function () {
   }
 
   return { FORMATS, LAUNCH, MAX_QUESTIONS, CUSTOM_SECONDS, MAX_PLAYERS,
-    defaults, config, load, save, question, file, readFile, readConfig,
+    teams, fitPlayers, defaults, config, load, save, question, file, readFile, readConfig,
     deviceCapacity, enabled, tierWeights, customQuestion, assignWords,
     drawWord, publicQuestion, validAnswer, grade, standings };
 })();

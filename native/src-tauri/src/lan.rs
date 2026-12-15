@@ -147,7 +147,7 @@ fn start(app: AppHandle, hub: &Hub, quiz_players: usize) -> Result<String, Strin
             p.clear();
         }
     }
-    let ip = lan_ip().ok_or_else(|| "No local network found. Connect to Wi-Fi first.".to_string())?;
+    let ip = lan_ip().ok_or_else(|| "No local IPv4 address found. Turn on your hotspot, connect to Wi-Fi or choose Internet hosting.".to_string())?;
     let listener = TcpListener::bind((ip, 0u16)).map_err(|e| format!("Could not open a port: {}", e))?;
     listener.set_nonblocking(true).map_err(|e| e.to_string())?;
     let port = listener.local_addr().map_err(|e| e.to_string())?.port();
@@ -250,6 +250,10 @@ fn current(hub: &Hub) -> Option<Arc<Shared>> {
 }
 
 
+pub(crate) fn local_address(ip: Ipv4Addr) -> bool {
+    ip.is_private() || ip.is_link_local() || matches!(ip.octets(), [100, 64..=127, _, _])
+}
+
 fn lan_ip() -> Option<Ipv4Addr> {
     #[cfg(target_os = "android")]
     if let Some(ip) = android_lan_ip() {
@@ -261,7 +265,7 @@ fn lan_ip() -> Option<Ipv4Addr> {
             if sock.connect(target).is_ok() {
                 if let Ok(SocketAddr::V4(a)) = sock.local_addr() {
                     let ip = *a.ip();
-                    if ip.is_private() || ip.is_link_local() {
+                    if local_address(ip) {
                         return Some(ip);
                     }
                 }
@@ -295,16 +299,18 @@ fn android_lan_ip() -> Option<Ipv4Addr> {
         let name = unsafe { CStr::from_ptr(iface.ifa_name) }.to_bytes();
         let address = unsafe { &*iface.ifa_addr.cast::<libc::sockaddr_in>() };
         let ip = Ipv4Addr::from(address.sin_addr.s_addr.to_ne_bytes());
-        if !ip.is_private() && !ip.is_link_local() {
+        if !local_address(ip) {
             continue;
         }
         // Soft AP interfaces can remain usable when the default route goes through cellular or a VPN.
-        let priority = if [b"ap".as_slice(), b"softap", b"swlan"].iter().any(|p| name.starts_with(p)) {
+        let priority = if [b"ap".as_slice(), b"softap", b"swlan", b"sap", b"wifi_ap", b"wlan_ap"].iter().any(|p| name.starts_with(p)) {
             3
         } else if name.starts_with(b"wlan") {
             2
-        } else if name.starts_with(b"eth") {
+        } else if name.starts_with(b"eth") || name.starts_with(b"rndis") {
             1
+        } else if [b"rmnet".as_slice(), b"ccmni", b"pdp", b"wwan"].iter().any(|p| name.starts_with(p)) {
+            0
         } else {
             continue;
         };
@@ -319,7 +325,7 @@ fn android_lan_ip() -> Option<Ipv4Addr> {
 
 fn allowed_peer(ip: &IpAddr) -> bool {
     match ip {
-        IpAddr::V4(v) => v.is_private() || v.is_loopback() || v.is_link_local(),
+        IpAddr::V4(v) => local_address(*v) || v.is_loopback(),
         IpAddr::V6(_) => false,
     }
 }

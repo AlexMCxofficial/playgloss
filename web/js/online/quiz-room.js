@@ -145,6 +145,11 @@ var QuizRoom = (function () {
     var player = { id, name: peer.name, fmt: peer.fmt, token: Proto.hexId(), score: 0, streak: 0, inventory: {}, order: this.order++, away: false,
       profile: peer.profile, artHidden: !!hideArt };
     peer.profile = null;
+    if (this.settings.teams) {
+      var sizes = this.settings.teams.map(() => 0);
+      this.players.forEach(p => sizes[p.team]++);
+      player.team = sizes.indexOf(Math.min(...sizes));
+    }
     this.players.set(id, player);
     this.tokens.set(player.token, player);
     this.connect(peer, player);
@@ -230,8 +235,15 @@ var QuizRoom = (function () {
     var phase = this.phase, q = this.questions.get(player.id);
     var state = { t: "state", phase, round: this.round, total: this.total, score: player.score,
       mode: this.settings.mode || "kahoot" };
+    if (this.settings.teams) {
+      state.team = this.settings.teams[player.team];
+      var total = 0;
+      this.players.forEach(p => { if (p.team === player.team) total += p.score; });
+      state.teamScore = Number(PGPower.format(total));
+    }
     if (phase === "lobby") {
       var roster = Array.from(this.players.values());
+      if (state.team) state.teammates = roster.map(p => p.team === player.team);
       state.names = roster.map(function (p) { return p.name; });
       var formats = roster.map(function (p) { return p.fmt; });
       if (formats.some(Boolean)) state.nameFormats = formats;
@@ -265,7 +277,7 @@ var QuizRoom = (function () {
       state.rows = this.leaders.rows.slice(0, 3);
     }
     if (state.names) this.sendArt(player.peer, state.names);
-    else if (state.rows) this.sendArt(player.peer, state.rows.map(function (row) { return row.name; }));
+    else if (state.rows && !state.team) this.sendArt(player.peer, state.rows.map(function (row) { return row.name; }));
     this.tell(player.peer, state);
   };
 
@@ -289,7 +301,9 @@ var QuizRoom = (function () {
   Room.prototype.minimumPlayers = 2;
 
   Room.prototype.canStart = function () {
-    return this.phase === "lobby" && Array.from(this.players.values()).filter(function (p) { return !p.away; }).length >= this.minimumPlayers;
+    if (this.phase !== "lobby") return false;
+    var present = Array.from(this.players.values()).filter(p => !p.away);
+    return this.settings.teams ? new Set(present.map(p => p.team)).size >= 2 : present.length >= this.minimumPlayers;
   };
 
   Room.prototype.start = function () {
@@ -418,7 +432,22 @@ var QuizRoom = (function () {
       if (a) player.score = Number(PGPower.format(player.score + a.points));
       player.streak = a && a.correct ? player.streak + 1 : 0;
     });
-    this.leaders = PGQuiz.standings(this.players.values(), this.previous, this.settings.streaks, this.random);
+    var entries = this.players.values();
+    if (this.settings.teams) {
+      var teams = this.settings.teams.map((team, id) => ({ ...team, id, order: id, score: 0, streak: 0, contributors: [] }));
+      this.players.forEach(function (p) {
+        var team = teams[p.team];
+        team.score += p.score;
+        team.streak = Math.max(team.streak, p.streak);
+        team.contributors.push({ name: p.name, fmt: p.fmt, score: p.score });
+      });
+      entries = teams.filter(team => team.contributors.length);
+      entries.forEach(function (team) {
+        team.score = Number(PGPower.format(team.score));
+        team.contributors = team.contributors.sort((a, b) => b.score - a.score).slice(0, 3);
+      });
+    }
+    this.leaders = PGQuiz.standings(entries, this.previous, this.settings.streaks, this.random);
     this.previous = this.leaders.ranks;
     this.setPhase("reveal");
   };

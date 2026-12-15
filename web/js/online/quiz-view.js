@@ -177,6 +177,23 @@ var QuizView = (function () {
     return (Number.isInteger(score) ? String(score) : PGPower.format(score)) + (mode === "gold" ? " gold" : mode === "fish" ? " lb" : " pts");
   }
 
+  function teamName(team) {
+    var label = PGNameStyle.name(team.name, team.fmt);
+    label.classList.add("quiz-team");
+    label.style.setProperty("--team-color", team.color);
+    return label;
+  }
+
+  function contributors(row) {
+    var list = el("div", "quiz-contributors");
+    row.contributors.forEach(function (p) {
+      var line = el("span");
+      line.append(PGNameStyle.name(p.name, p.fmt), " · " + scoreText(p.score));
+      list.append(line);
+    });
+    return list;
+  }
+
   function leaderboard(rows, highest, artwork, mode) {
     var section = el("section", "quiz-leaders");
     section.append(el("h2", "", "Leaderboard"));
@@ -187,11 +204,12 @@ var QuizView = (function () {
       move.style.setProperty("--rank-start", row.move < 0 ? "-.35rem" : ".35rem");
       move.setAttribute("aria-label", row.move > 0 ? "Moved up" : row.move < 0 ? "Moved down" : "Rank unchanged");
       var name = el("strong");
-      name.append(PGNameStyle.name(row.name, row.fmt));
+      name.append(row.contributors ? teamName(row) : PGNameStyle.name(row.name, row.fmt));
       if (row.streak >= 3) name.append(el("span", "quiz-fire", " 🔥 " + row.streak));
-      var art = artwork && artwork(row.name);
+      var art = !row.contributors && artwork && artwork(row.name);
       PGProfile.decorate(li, art);
       li.append(el("span", "", "#" + row.rank), move, PGProfile.identity(name, art), el("span", "", scoreText(row.score, mode)));
+      if (row.contributors) li.append(contributors(row));
       list.append(li);
     });
     section.append(list);
@@ -232,11 +250,12 @@ var QuizView = (function () {
       var place = el("li", "quiz-place");
       place.dataset.rank = rank;
       if (rank === 1) place.append(el("span", "quiz-crown", "♛"));
-      var art = artwork && artwork(row.name);
+      var art = !row.contributors && artwork && artwork(row.name);
       PGProfile.decorate(place, art);
       var name = el("strong");
-      name.append(PGNameStyle.name(row.name, row.fmt));
+      name.append(row.contributors ? teamName(row) : PGNameStyle.name(row.name, row.fmt));
       place.append(PGProfile.identity(name, art), el("span", "", scoreText(row.score, mode)), el("b", "", rank));
+      if (row.contributors) place.append(contributors(row));
       podium.append(place);
     });
     section.append(podium);
@@ -244,5 +263,5 @@ var QuizView = (function () {
   }
 
   return { el, button, clock, question, distribution, roundSummary,
-    leaderboard, scoreText, fishArt, catchFeed, podium };
+    teamName, leaderboard, scoreText, fishArt, catchFeed, podium };
 })();

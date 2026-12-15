@@ -9,7 +9,7 @@ PlayGloss has no accounts, advertising, or analytics. Online play uses the netwo
 - The Marketplace opens external wallpaper sites only when you select a link. Each site handles visits under its own privacy policy.
 - If you install the website as a web app, your browser also keeps a copy of the game's own files so it works offline. Nothing about you is stored in it.
 - PlayGloss keeps your app icon and signaling warning preferences on your device. The installed app also keeps your startup splash screen and desktop window mode preferences on your device.
-- Offline scores, power-ups and answers exist only while the page is open. Online games exchange game state with the people in your room.
+- Offline scores, power-ups and answers exist only while the page is open. Online games exchange game state with the people in your room. Team results show team totals and the names and scores of up to three contributors per team.
 - Local player-slot artwork stays on the device. Use Edit artwork in the local game setup to export or remove it.
 - Custom rules and Custom Mode profiles stay on your device. When you host, guests receive the rules needed for the game. Name filters and full question lists stay with the host. Guests receive the questions assigned to them in the current round.
 - The optional Wi-Fi name, username and password in the lobby's Login page helper only exist on the host's screen while the lobby is open. They are not saved, not sent to guests and not part of any link or QR code.
@@ -19,7 +19,7 @@ PlayGloss has no accounts, advertising, or analytics. Online play uses the netwo
 
 Hosting starts when you choose **Online → Host a game** after enabling LAN hosting or setting up an internet service in Advanced Mode. The room closes when the host stops or leaves. Guests can join with an invite link or QR code.
 
-- **Same network rooms** use the native app’s LAN server and private network addresses. The app’s LAN client or the host’s local join page connects guests to the host.
+- **Same network rooms** use the native app’s LAN server. The invite contains the host’s private, link-local or carrier-shared IPv4 address and port. The app’s LAN client or the host’s local join page connects guests to the host.
 - **Internet rooms** use the host’s configured signaling service. This can be the shared PlayGloss service or a service the host specifies. It sees connecting IP addresses, a random room ID, and encrypted offers and answers. The Node server keeps that negotiation state temporarily in memory. The Cloudflare Worker uses temporary records in Durable Object storage and expires them after hosting stops. The service operator or its hosting provider may keep routine connection logs.
 - **WebRTC** uses STUN to find usable network addresses. The signaling server defaults to a public Google STUN endpoint. The deployment operator can select different STUN servers and a TURN service. Direct peer connections can reveal peers’ IP addresses to one another. TURN sees connection metadata and forwards encrypted game traffic when a direct connection is unavailable.
 - **Scanning a QR code** uses your camera only after you press the button and only while the preview is open. The picture is read on your device by the browser's or system's own QR reader. It is never saved, recorded or sent anywhere, and the camera is switched off when you scan, cancel or leave. The scanner passes the link to the join page on the same device.

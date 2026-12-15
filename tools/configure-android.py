@@ -37,6 +37,32 @@ def configure(project):
             root.insert(list(root).index(root.find("application")), item)
         item.attrib.update(attributes)
 
+    activity = next((app / "src/main").rglob("MainActivity.kt"))
+    source = activity.read_text()
+    if "setOnApplyWindowInsetsListener" not in source:
+        insets = """
+        val content = findViewById<android.view.View>(android.R.id.content)
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
+            val bars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+                androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets.inset(bars.left, bars.top, bars.right, bars.bottom)
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(content)"""
+        if "super.onCreate(" in source:
+            source = re.sub(r"super\.onCreate\([^)]*\)", lambda m: m[0] + insets, source, count=1)
+        else:
+            source = re.sub(r"(class MainActivity\s*:\s*TauriActivity\(\))\s*\Z", r"\1 {}", source)
+            start = re.search(r"class MainActivity\s*:\s*TauriActivity\(\)\s*\{", source)
+            if not start:
+                raise SystemExit("Unexpected MainActivity declaration.")
+            source = source[:start.end()] + """
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)""" + insets + """
+    }
+""" + source[start.end():]
+        activity.write_text(source)
+
     gradle.write_text(config)
     ET.indent(document)
     document.write(manifest, encoding="utf-8", xml_declaration=True)

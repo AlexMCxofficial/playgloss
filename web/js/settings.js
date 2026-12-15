@@ -22,6 +22,7 @@
 
   function paint() {
     var s = PGTheme.get();
+    pressed("data-compress", s.compress ? "on" : "off");
     Array.prototype.forEach.call(document.querySelectorAll("[data-theme-set]"), function (b) {
       b.setAttribute("aria-pressed", b.dataset.themeSet === s.theme);
     });
@@ -218,8 +219,9 @@
     var fnt = e.target.closest("button[data-font-set]"), bgType = e.target.closest("button[data-bg-type-set]");
     var bgFit = e.target.closest("button[data-bg-fit]"), adv = e.target.closest("button[data-advanced-set]");
     var docsSide = e.target.closest("button[data-docs-side-set]");
-    var splash = e.target.closest("button[data-splash-set]");
-    if (docsSide) { if (!PGDocs.isPhone()) PGDocs.setSide(docsSide.dataset.docsSideSet); }
+    var splash = e.target.closest("button[data-splash-set]"), compress = e.target.closest("button[data-compress]");
+    if (compress) PGTheme.set({ compress: compress.dataset.compress === "on" });
+    else if (docsSide) { if (!PGDocs.isPhone()) PGDocs.setSide(docsSide.dataset.docsSideSet); }
     else if (splash && APP) { PGSplash.setEnabled(splash.dataset.splashSet === "on"); paintSplash(); }
     else if (md) PGMode.set({ mode: md.dataset.modeSet });
     else if (inf) PGMode.set({ infinite: inf.dataset.infiniteSet === "on" });

@@ -327,7 +327,7 @@ function sandbox(htmlFile, extra) {
       input.onchange();
     };
     const options = [
-      ["Power-Ups", "Enable power-ups", "powerUps", false],
+      ["Power-Ups", "Enable power-ups", "powerUps", true],
       ["Timed Scores", "Score correct answers by response time", "timed", true],
       ["Leaderboard", "Show streaks after three correct answers in a row", "streaks", false],
       ["Leaderboard", "Show the top five after each question", "leaderboard", false],

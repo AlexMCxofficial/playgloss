@@ -10,7 +10,7 @@ fn parse_host(host: &str) -> Result<(SocketAddr, String), String> {
     let (ip_text, port_text) = host.split_once(':').ok_or_else(|| "bad address".to_string())?;
     let ip: Ipv4Addr = ip_text.parse().map_err(|_| "bad address".to_string())?;
     let port: u16 = port_text.parse().map_err(|_| "bad address".to_string())?;
-    if port < 1024 || !(ip.is_private() || ip.is_link_local()) {
+    if port < 1024 || !crate::lan::local_address(ip) {
         return Err("not a local network address".to_string());
     }
     Ok((SocketAddr::new(IpAddr::V4(ip), port), format!("{}:{}", ip, port)))
@@ -120,7 +120,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_private_addresses() {
+    fn only_local_addresses() {
+        assert!(parse_host("100.64.1.2:49152").is_ok());
+        assert!(parse_host("100.128.1.2:49152").is_err());
         assert!(parse_host("192.168.1.23:49152").is_ok());
         assert!(parse_host("10.0.0.5:50000").is_ok());
         assert!(parse_host("172.16.4.1:40000").is_ok());

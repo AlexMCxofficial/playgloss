@@ -1,0 +1,3 @@
+Play Kahoot-like quizzes solo or in teams. See your team’s score and its top three contributors. Hosts can switch themes mid-game, and guests have fewer ways to leave by accident.
+
+Android now accounts for the status and navigation bars and recognizes more hotspot and mobile addresses. Wallpaper themes use the average image color, with optional compression for faster sampling.

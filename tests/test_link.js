@@ -1,5 +1,9 @@
 var assert = require("assert"), Link = require("../web/js/online/link.js");
 var K = "A".repeat(43);
+assert(Link.parse("http://100.64.0.1:49152/join.html#" + K));
+assert(Link.parse("http://100.127.255.254:49152/join.html#" + K));
+assert(!Link.parse("http://100.128.0.1:49152/join.html#" + K));
+assert(!Link.parse("http://100.63.255.254:49152/join.html#" + K));
 var good = Link.parse("http://192.168.1.23:49152/join.html#" + K);
 assert(good && good.host === "192.168.1.23:49152" && good.key === K);
 assert.strictEqual(Link.parse("  192.168.1.23:49152/join.html#" + K + " \n").host, "192.168.1.23:49152");

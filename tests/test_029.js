@@ -56,7 +56,7 @@ assert.equal(PGQuiz.load(24, "fish").duration, 180);
 assert.equal(PGQuiz.load(24, "gold").loot.treasure, 0.01);
 assert.equal(PGQuiz.load(24, "fish").distractions, false);
 assert.equal(PGQuiz.load(24).mode, "kahoot");
-assert.equal(PGQuiz.load(24).powerUps, true);
+assert.equal(PGQuiz.load(24).powerUps, false);
 assert.equal(PGQuiz.load(24, "gold").powerUps, undefined);
 
 function roomHarness(mode, overrides = {}, password = "") {

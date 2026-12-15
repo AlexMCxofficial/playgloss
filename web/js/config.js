@@ -1,6 +1,6 @@
 var PGConfig = (function () {
   "use strict";
-  var settingsKeys = ["theme", "scheme", "accent", "font-family", "font-size", "bg-type", "bg-color",
+  var settingsKeys = ["theme", "theme-compress", "scheme", "accent", "font-family", "font-size", "bg-type", "bg-color",
     "bg-fit", "bg-blur", "playgloss-wallpaper", "mode", "infinite", "look-before", "mode-theme-owned",
     "startup-splash", "online", "advanced-mode", "docs-side", "docs-sidebar", "playgloss-audio-enabled",
     "playgloss-audio-volume", "playgloss-window-mode", "playgloss-app-icon", "playgloss-extreme-previous"];

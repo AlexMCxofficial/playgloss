@@ -189,7 +189,7 @@ const images = [];
 ctx.Image = class { constructor() { images.push(this); } };
 ctx.document.createElement = () => ({ getContext() {
   let pixels;
-  return { drawImage(image) { pixels = image.pixels; }, getImageData() { return { data: pixels }; } };
+  return { clearRect() {}, drawImage(image) { pixels = image.pixels; }, getImageData() { return { data: pixels }; } };
 } });
 function decode(image, pixels) { image.pixels = pixels; image.onload(); }
 T.set({ scheme: "yaru", theme: "image", fontFamily: "lato", bgImage: pic, bgType: "image" });
@@ -200,6 +200,14 @@ const legacy = images.at(-1);
 decode(legacy, [240, 20, 20, 255]);
 assert.strictEqual(root.attrs["data-scheme"], "image");
 const red = [properties["--bg"], properties["--accent"]];
+T.set({ compress: false });
+const full = images.at(-1);
+full.naturalWidth = 2;
+full.naturalHeight = 1;
+decode(full, [255, 255, 0, 255, 255, 0, 255, 255]);
+assert.equal(properties["--accent"], "#ff8080");
+assert.equal(store["theme-compress"], "0");
+T.set({ compress: true });
 
 store["playgloss-wallpaper"] = "abc";
 T.setWallpaperPoster("data:image/png;base64,AAAA");

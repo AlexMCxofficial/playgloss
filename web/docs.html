@@ -220,7 +220,7 @@
 <h3>Theme and color</h3>
 <p>Choose <strong>Light</strong> or <strong>Dark</strong>, and a color scheme: PlayGloss, OLED (pure black), Yaru (Ubuntu orange), Extreme (dark red) or Custom (pick your own accent color). OLED and Extreme are dark-only: choosing one switches to Dark, and choosing Light leaves it.</p>
 <p>Select <strong>E</strong> to the left of the theme switcher to toggle Extreme color. Select it again to restore your previous look.</p>
-<p>Choose <strong>Adapt to your custom image background</strong> to use colors sampled from your active image wallpaper for the app background and accent. Animated wallpapers use their preview image. With no active image, the app uses your selected color scheme.</p>
+<p>Choose <strong>Adapt to your custom image background</strong> to base the app background and accent on your wallpaper’s average color. <strong>Compress image before sampling</strong> uses a small copy for speed. Turn it off to sample every pixel. The wallpaper itself stays unchanged. Animated wallpapers use their preview image. With no active image, the app uses your selected color scheme.</p>
 <h3>Audio</h3>
 <p><strong>Audio</strong> is on by default. Set <strong>Audio volume</strong> from 0% to 100% (default 50%). Turning audio off keeps your volume choice for next time. LAN guests can open <strong>Audio settings</strong> on the join page. A browser may wait for your first interaction before playing sounds.</p>
 <h3>Fonts</h3>
@@ -312,6 +312,8 @@
 </ol>
 <p>Guests can scan the large square QR code at the top of the host screen or open the link you share with <strong>Copy link</strong>. The invite panel scrolls with the page so you can reach the lobby and guest controls below. Set a room password before hosting if you want guests to enter one after their name. Use <strong>Show password</strong> or the copy icon to share it.</p>
 <p>Late joining is on by default. Turn it off in setup or use <strong>Lock room</strong> to stop new arrivals until you unlock it. In Traditional games, open a vacant seat under <strong>Manage room seats</strong>. In Kahoot-like games, new players answer from the next question. Players with a rejoin token can return to their spot.</p>
+<p>On Android, you can leave mobile data on. For nearby guests, turn on your hotspot before creating the room and ask them to connect to it. If your carrier blocks direct connections, use Internet hosting.</p>
+<p>Guests see the game without the main navigation or settings gear. Guests and spectator hosts can switch themes during a game with the light/dark button and <strong>E</strong>.</p>
 <p>Stop hosting or close the host page to disconnect everyone.</p>
 </section>
 
@@ -336,6 +338,8 @@ Approve the browser sign-in. If asked to choose a <code>workers.dev</code> subdo
 <section data-doc="online-play/spectator" data-group="Online Play" data-title="Kahoot-like Hosting">
 <h2>Kahoot-like Hosting</h2>
 <p>Turn on <strong>Advanced Mode</strong> and <a href="#online-play/host">set up hosting</a>. Open <strong>Play → Online → Host a game</strong>, turn on <strong>Custom rules</strong>, then select <strong>Advanced → Layout → Kahoot-like</strong>. Traditional is the default. Website and Android players can join from the invite link or QR code.</p>
+<p>Choose <strong>Solo</strong> for individual scores or <strong>Team</strong> for shared scores. In <strong>Team Settings</strong>, choose 2–64 teams (default 2), then an even number of seats from 2 to 128. Each team needs at least one seat. Select a team to edit its name, bold, italic, underline and color.</p>
+<p>Players join the smallest team automatically. Start when at least two teams are connected. Everyone answers individually. The leaderboard and podium add up all teammates’ points and show the top three contributors with their own scores. Reconnecting keeps your team and points.</p>
 <p>The host approves or removes players in the waiting lobby. With Approve Guests off, anyone who can open the invite can join while a place is available. Start with at least two connected players. Everyone answers on their own devices.</p>
 <p>New rooms start with <strong>30 player seats</strong>. Use <strong>Max Players</strong> to raise the internet room limit to <strong>128</strong>. Native LAN rooms use the host device’s estimated limit, which may lower the starting seat count.</p>
 <p>While waiting for the host, guests can open <strong>Play Gloss Flight</strong>. Tap or press Space to fly through green pipes. By default, the character is a yellow circle and the sky is solid light blue. A custom profile picture replaces the character, and a custom banner replaces the sky. Clear 100 gates for <strong>You Win</strong>. A failed run shows <strong>Game Over</strong> with bronze at 10–19, silver at 20–29 or gold at 30–99. The run and its medal stay on the guest's device and disappear when the quiz starts.</p>
@@ -343,7 +347,7 @@ Approve the browser sign-in. If asked to choose a <code>workers.dev</code> subdo
 <li>With <strong>Difficulty Tiers</strong> on, spin once per question. Each player gets a different question at the same tier, with the same points and time limit. Set the eight tier probabilities in this tab.</li>
 <li>With <strong>Difficulty Tiers</strong> off, add 1–1,000 custom questions in the order you want to ask them. Set the answer format, 1–1,000 points and an optional 2× or 3× multiplier for each. Each question has 20 seconds. Use the separate question-set import and export in this tab to reuse a list.</li>
 <li>Choose multiple choice, tick box with one or more correct answers, or matching pairs. Preview Question gives players 5–20 seconds to read the prompt before choices appear. Timed Scores adjusts earned points by response time. Partial scoring starts on for tick-box and matching-pair questions. Incorrect tick-box selections offset correct ones, and each correct matching pair earns a share of the points. Turn it off in Answer Format to require every answer to be correct for points. Only fully correct answers build streaks.</li>
-<li>Power-ups are on by default and can be switched off in the <strong>Power-Ups</strong> tab. Everyone receives the same reward each round from the host’s list and may spend one power-up when submitting an answer. Free rewards are credited immediately. An empty list or a disabled power-up setting awards none.</li>
+<li>Power-ups are off by default and can be switched on in the <strong>Power-Ups</strong> tab. Everyone receives the same reward each round from the host’s list and may spend one power-up when submitting an answer. Free rewards are credited immediately. An empty list or a disabled power-up setting awards none.</li>
 <li>See the answer distribution after each round. The <strong>Leaderboard</strong> tab controls the top-five display and optional streaks. A streak starts after three correct answers in a row. The <strong>Podium</strong> tab controls the final display of up to three finishers.</li>
 </ul>
 <p>While players answer, the host sees the wheel, timer and answer count. When everyone answers or the timer expires, the host sees a chart of correct, partial, incorrect and unanswered results across all players. Each player sees the breakdown for their own question.</p>
@@ -390,7 +394,7 @@ Approve the browser sign-in. If asked to choose a <code>workers.dev</code> subdo
 <h2>Privacy and Safety</h2>
 <ul>
 <li>Internet rooms exchange encrypted setup messages through a signaling service and send gameplay over encrypted WebRTC channels. A TURN relay may carry the encrypted traffic. A direct connection can expose IP addresses to peers.</li>
-<li>Same-network rooms keep game traffic on the local network. The invite key stays in the URL fragment in both connection types.</li>
+<li>Same-network rooms connect directly to the host’s local or carrier-shared address. The invite key stays in the URL fragment in both connection types.</li>
 <li>The camera is used only after you press the scan button and only while the preview is open. Nothing is saved or sent.</li>
 <li><strong>Paste link</strong> reads your clipboard only when you press it, once, and keeps nothing.</li>
 <li>The host shares the game rules with guests and applies any Custom Name Filters when checking names.</li>

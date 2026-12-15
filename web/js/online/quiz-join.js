@@ -75,6 +75,7 @@
     artwork.clear();
     lastPhase = lastRound = lastStage = null;
     pacedLayout(false);
+    identity.textContent = "PlayGloss";
     body.replaceChildren();
     status.textContent = message;
     title.textContent = "Join the game";
@@ -335,6 +336,7 @@
     score.classList.toggle("quiz-gold-score", state.mode === "gold");
     var phase = state.phase;
     pacedLayout(phase === "paced");
+    if (state.team) identity.replaceChildren(QuizView.teamName(state.team), " · " + QuizView.scoreText(state.teamScore));
     var changed = phase !== lastPhase || state.round !== lastRound || state.stage !== lastStage;
     if (changed) {
       if (phase === "paced" && state.stage === "incorrect") PGAudio.play("answer_incorrect");
@@ -367,6 +369,7 @@
         var row = el("li"), art = artwork.get(n);
         PGProfile.decorate(row, art);
         row.append(PGProfile.identity(PGNameStyle.name(n, state.nameFormats && state.nameFormats[i]), art));
+        if (state.teammates?.[i]) row.append(el("span", "quiz-meta", "Your team"));
         return row;
       }));
       return;
