@@ -141,7 +141,16 @@
     results.textContent = "";
     shown = [];
     if (!searching) return;
+    var [chapter, page, description] = P.fields.map(P.show);
+    if (!chapter && !page && !description) {
+      results.textContent = "All search results are hidden. Turn on a search option in Settings → Documentation.";
+      return;
+    }
     var ts = terms(q), found = find(q), summary = document.createElement("p");
+    if (chapter && !page && !description) {
+      var seen = new Set();
+      found = found.filter(f => !seen.has(f.page.group) && seen.add(f.page.group));
+    }
     summary.className = "docs-results-count";
     summary.textContent = found.length ? found.length + (found.length === 1 ? " result" : " results") : "No results for \u201C" + q + "\u201D. Try a shorter or different word.";
     results.appendChild(summary);
@@ -150,8 +159,17 @@
     found.forEach(function (f) {
       var li = document.createElement("li"), a = document.createElement("a"), t = document.createElement("strong"), g = document.createElement("small"), s = document.createElement("span");
       a.href = "#" + f.page.id; a.className = "docs-result";
-      highlight(t, f.page.title, ts); g.textContent = f.page.group.title; highlight(s, snippet(f.page.text, ts), ts);
-      a.appendChild(g); a.appendChild(t); a.appendChild(s);
+      if (page) highlight(t, f.page.title, ts);
+      if (chapter) highlight(g, f.page.group.title, ts);
+      if (description) {
+        var text = f.page.text;
+        if (text.startsWith(f.page.title)) text = text.slice(f.page.title.length).trim();
+        highlight(s, snippet(text, ts), ts);
+      }
+      if (chapter) a.appendChild(g);
+      if (page) a.appendChild(t);
+      if (description) a.appendChild(s);
+      if (!page) a.setAttribute("aria-label", f.page.group.title + " · " + f.page.title);
       a.addEventListener("click", function () { pendingTerms = ts; if (location.hash === "#" + f.page.id) { fromHash(); } });
       li.appendChild(a); ul.appendChild(li); shown.push(a);
     });
@@ -192,6 +210,7 @@
   closeBtn.addEventListener("click", function () { setDrawer(false, true); });
   backdrop.addEventListener("click", function () { setDrawer(false, true); });
   P.subscribe(layout);
+  P.subscribe(renderResults);
   sidebar.addEventListener("click", function (e) { if (e.target.closest("a[href]") && !P.isWide()) setDrawer(false); });
 
   document.addEventListener("keydown", function (e) {

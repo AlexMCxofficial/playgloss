@@ -211,6 +211,8 @@
 <section data-doc="settings/general" data-group="Settings" data-title="General">
 <h2>General</h2>
 <p>Open Settings with the gear at the top left. All choices are saved only on your device and are never sent anywhere.</p>
+<h3>Reduce motion blur</h3>
+<p>Turn this on to skip the wheel animation and use still previews for moving wallpapers and player artwork. Questions and timers still work as usual. PlayGloss also respects reduced motion on your device.</p>
 <h3>Window mode</h3>
 <p>Choose <strong>Windowed</strong> or <strong>Fullscreen</strong> in <strong>Settings &rarr; General &rarr; Window mode</strong>. Windowed restores a resizable window and fits it to the desktop work area where the window manager allows it. Press <kbd>F11</kbd> to switch for the current session.</p>
 <h3>App icon and startup</h3>
@@ -219,6 +221,8 @@
 <p>With <strong>Startup splash screen</strong> enabled, the installed app shows a dark red Extreme Color splash when the Extreme color scheme is selected. Use the setting to skip the startup splash.</p>
 <h3>Theme and color</h3>
 <p>Choose <strong>Light</strong> or <strong>Dark</strong>, and a color scheme: PlayGloss, OLED (pure black), Yaru (Ubuntu orange), Extreme (dark red) or Custom (pick your own accent color). OLED and Extreme are dark-only: choosing one switches to Dark, and choosing Light leaves it.</p>
+<p>For <strong>Liquid Glass</strong> accents, pick <strong>Clear</strong> and adjust translucency from 1% to 99%, or use <strong>Tinted</strong> to pick one color. Choose <strong>Default</strong> to go back to solid accents.</p>
+<p>Press <kbd>Ctrl+E</kbd> for Extreme color. While editing a player or team name, use <kbd>Ctrl+B</kbd> for bold, <kbd>Ctrl+I</kbd> for italic and <kbd>Ctrl+U</kbd> for underline. Command works too on Mac. If your browser keeps a shortcut, use the button instead.</p>
 <p>Select <strong>E</strong> to the left of the theme switcher to toggle Extreme color. Select it again to restore your previous look.</p>
 <p>Choose <strong>Adapt to your custom image background</strong> to base the app background and accent on your wallpaper’s average color. <strong>Compress image before sampling</strong> uses a small copy for speed. Turn it off to sample every pixel. The wallpaper itself stays unchanged. Animated wallpapers use their preview image. With no active image, the app uses your selected color scheme.</p>
 <h3>Audio</h3>
@@ -232,7 +236,8 @@
 <li><strong>Image:</strong> your own picture. It is shrunk to fit a screen and kept only on your device. <em>Fit</em> Cover fills the screen and crops, Contain shows the whole picture. <em>Blur</em> goes from 0 (off) to 10.</li>
 </ul>
 <p>Choose Image, then import JPEG, PNG or WebP for a still background. GIF, MP4, MKV and WebM support motion. MP3 plays audio in Preview. Playback loops through the first 15 seconds. Export Wallpaper saves the original animated or audio file. Available video codecs depend on the device.</p>
-<h3>Documentation navigation</h3>
+<h3>Documentation search and navigation</h3>
+<p>Under <strong>Settings → Documentation → Search options</strong>, choose <strong>Show Chapters</strong>, <strong>Show Sub-Chapters</strong> and <strong>Show Descriptions</strong>. All three start on. Only the list you see while searching changes. If you switch all three off, turn one back on to see results again.</p>
 <p>Under <strong>Documentation</strong> you choose whether the navigation sits on the <strong>Left</strong> or the <strong>Right</strong>. On large screens (1024 pixels wide and up) it is a sidebar, and the sidebar icon at the top right of the Documentation page switches it on or off. On tablets and phones the navigation is a drawer that opens with the <strong>Contents</strong> button. The Left/Right choice is greyed out on phones, where the drawer is always on the left.</p>
 </section>
 
@@ -310,6 +315,7 @@
 <li>Share the QR code or invite link.</li>
 <li>Approve each person who asks to join, then start the game.</li>
 </ol>
+<p>For Kahoot-like Solo and Team, Gold Hunt and Fish Catching, use the <strong>Room settings</strong> menu on phones. When play starts the invite folds away. Tap <strong>Invite players and manage access</strong> to bring it back.</p>
 <p>Guests can scan the large square QR code at the top of the host screen or open the link you share with <strong>Copy link</strong>. The invite panel scrolls with the page so you can reach the lobby and guest controls below. Set a room password before hosting if you want guests to enter one after their name. Use <strong>Show password</strong> or the copy icon to share it.</p>
 <p>Late joining is on by default. Turn it off in setup or use <strong>Lock room</strong> to stop new arrivals until you unlock it. In Traditional games, open a vacant seat under <strong>Manage room seats</strong>. In Kahoot-like games, new players answer from the next question. Players with a rejoin token can return to their spot.</p>
 <p>On Android, you can leave mobile data on. For nearby guests, turn on your hotspot before creating the room and ask them to connect to it. If your carrier blocks direct connections, use Internet hosting.</p>
@@ -319,7 +325,8 @@
 
 <section id="online-play/signaling" data-doc="online-play/signaling" data-group="Online Play" data-title="Free Internet Hosting Setup">
 <h2>Free Internet Hosting Setup</h2>
-<p>In <strong>Settings → Advanced Mode → Internet hosting</strong>, click <strong>Use defaults</strong> and confirm to fill the shared PlayGloss address, then click <strong>Save</strong>. The service may be unavailable when it reaches its usage limits. Check <strong>Do not show this warning again</strong> when confirming to skip the dialog next time.</p>
+<p>In <strong>Settings → Advanced Mode → Internet hosting</strong>, click <strong>Use defaults</strong> and confirm to fill the shared PlayGloss address, then click <strong>Save</strong>. The service may be unavailable when it reaches its usage limits. Select <strong>Skip this setup reminder next time</strong> to skip that reminder. The direct-play warning has a separate <strong>Do not show this again</strong> option. It saves your choice for that service and role after you select <strong>Share IP and connect</strong>.</p>
+<p>The shared PlayGloss service has no TURN relay in 0.3.4. A signaling service sees your IP address. If it offers a TURN relay, PlayGloss uses that relay and stops if it fails. Otherwise you can cancel or choose <strong>Share IP and connect</strong>. A direct connection can reveal your IP to the other side before the host approves a player. Only continue with people you trust.</p>
 <h3>Run your own signaling service</h3>
 <p>Cloudflare Workers Free gives your signaling service a reusable HTTPS address. You need a free Cloudflare account, Node.js 24 with npm, and the PlayGloss source. <a href="https://www.cloudflare.com/plans/developer-platform/">Cloudflare Workers Free</a></p>
 <ol>
@@ -338,11 +345,11 @@ Approve the browser sign-in. If asked to choose a <code>workers.dev</code> subdo
 <section data-doc="online-play/spectator" data-group="Online Play" data-title="Kahoot-like Hosting">
 <h2>Kahoot-like Hosting</h2>
 <p>Turn on <strong>Advanced Mode</strong> and <a href="#online-play/host">set up hosting</a>. Open <strong>Play → Online → Host a game</strong>, turn on <strong>Custom rules</strong>, then select <strong>Advanced → Layout → Kahoot-like</strong>. Traditional is the default. Website and Android players can join from the invite link or QR code.</p>
-<p>Choose <strong>Solo</strong> for individual scores or <strong>Team</strong> for shared scores. In <strong>Team Settings</strong>, choose 2–64 teams (default 2), then an even number of seats from 2 to 128. Each team needs at least one seat. Select a team to edit its name, bold, italic, underline and color.</p>
+<p>Choose <strong>Solo</strong> for individual scores or <strong>Team</strong> for shared scores. In <strong>Team Settings</strong>, choose 2–64 teams (default 2), then an even number of seats from 2 to 128. Each team needs at least one seat. Select a team to edit its name and formatting. Pick its color with Presets, Hex, RGB or Wheel.</p>
 <p>Players join the smallest team automatically. Start when at least two teams are connected. Everyone answers individually. The leaderboard and podium add up all teammates’ points and show the top three contributors with their own scores. Reconnecting keeps your team and points.</p>
 <p>The host approves or removes players in the waiting lobby. With Approve Guests off, anyone who can open the invite can join while a place is available. Start with at least two connected players. Everyone answers on their own devices.</p>
 <p>New rooms start with <strong>30 player seats</strong>. Use <strong>Max Players</strong> to raise the internet room limit to <strong>128</strong>. Native LAN rooms use the host device’s estimated limit, which may lower the starting seat count.</p>
-<p>While waiting for the host, guests can open <strong>Play Gloss Flight</strong>. Tap or press Space to fly through green pipes. By default, the character is a yellow circle and the sky is solid light blue. A custom profile picture replaces the character, and a custom banner replaces the sky. Clear 100 gates for <strong>You Win</strong>. A failed run shows <strong>Game Over</strong> with bronze at 10–19, silver at 20–29 or gold at 30–99. The run and its medal stay on the guest's device and disappear when the quiz starts.</p>
+<p>While waiting for the host, guests can open <strong>Play Gloss Flight</strong>. Tap or press Space with the flight panel open to start and fly through green pipes. By default, the character is a yellow circle and the sky is solid light blue. A custom profile picture replaces the character, and a custom banner replaces the sky. Clear 100 gates for <strong>You Win</strong>. A failed run shows <strong>Game Over</strong> with bronze at 10–19, silver at 20–29 or gold at 30–99. The run and its medal stay on the guest's device and disappear when the quiz starts.</p>
 <ul>
 <li>With <strong>Difficulty Tiers</strong> on, spin once per question. Each player gets a different question at the same tier, with the same points and time limit. Set the eight tier probabilities in this tab.</li>
 <li>With <strong>Difficulty Tiers</strong> off, add 1–1,000 custom questions in the order you want to ask them. Set the answer format, 1–1,000 points and an optional 2× or 3× multiplier for each. Each question has 20 seconds. Use the separate question-set import and export in this tab to reuse a list.</li>
@@ -393,7 +400,7 @@ Approve the browser sign-in. If asked to choose a <code>workers.dev</code> subdo
 <section data-doc="online-play/safety" data-group="Online Play" data-title="Privacy and Safety">
 <h2>Privacy and Safety</h2>
 <ul>
-<li>Internet rooms exchange encrypted setup messages through a signaling service and send gameplay over encrypted WebRTC channels. A TURN relay may carry the encrypted traffic. A direct connection can expose IP addresses to peers.</li>
+<li>Internet rooms exchange encrypted setup messages through a signaling service and send gameplay over encrypted WebRTC channels. PlayGloss uses TURN when provided. Otherwise it asks before starting a direct connection that can expose IP addresses to peers, unless you saved consent for that service and role.</li>
 <li>Same-network rooms connect directly to the host’s local or carrier-shared address. The invite key stays in the URL fragment in both connection types.</li>
 <li>The camera is used only after you press the scan button and only while the preview is open. Nothing is saved or sent.</li>
 <li><strong>Paste link</strong> reads your clipboard only when you press it, once, and keeps nothing.</li>
@@ -462,7 +469,7 @@ Approve the browser sign-in. If asked to choose a <code>workers.dev</code> subdo
 <li>Tap <strong>Install</strong>, then open PlayGloss.</li>
 </ol>
 <p>You can turn the &ldquo;unknown sources&rdquo; permission off again afterwards.</p>
-<p>Android can host Traditional LAN rooms from the native app. You can also host internet rooms with a WebRTC-capable web view or browser. Keep the host app or tab open.</p>
+<p>The Android app can host Traditional, Kahoot-like Solo and Team, Gold Hunt and Fish Catching over LAN. You can also host internet rooms with a WebRTC-capable web view or browser. Keep the host app or tab open.</p>
 </section>
 
 <section data-doc="download/ios" data-group="Download and Install" data-title="iPhone and iPad">
@@ -499,7 +506,7 @@ Approve the browser sign-in. If asked to choose a <code>workers.dev</code> subdo
 <h2>Credits</h2>
 <p>Word meanings come from Princeton WordNet. Lato, Fira Code and JetBrains Mono use the SIL Open Font License. Third-party material is listed with its license in <a href="https://github.com/AlexMCxofficial/playgloss/blob/main/CREDITS.md">CREDITS.md</a>.</p>
 <p>Mediabunny and omggif process media locally. Marketplace wallpaper links credit 4K Wallpapers, Wallpaper Cave, Unsplash, Wallpapers.com, and Official Minecraft Wallpapers. PlayGloss is unaffiliated with these sites.</p>
-<p>PlayGloss Contributors maintain the project and decide which features to build. Claude by Anthropic helped write the original code, and Codex by OpenAI helped implement versions 0.2.6, 0.2.7 and 0.3.0. The app icon and Easter egg screen design are original PlayGloss work.</p>
+<p>PlayGloss Contributors maintain the project and decide which features to build. Claude by Anthropic helped write the original code, and Codex by OpenAI helped implement versions 0.2.6, 0.2.7, 0.3.0 and 0.3.4. The app icon and Easter egg screen design are original PlayGloss work.</p>
 <p>The GitHub Privacy Statement and Terms of Service, linked in the footer, apply to the repository on GitHub.</p>
 <h3>MIT License</h3>
 <p>Copyright 2026 ©︎ PlayGloss Contributors</p>

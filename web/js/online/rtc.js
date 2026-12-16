@@ -50,9 +50,56 @@ var PGInternet = (function () {
     }
   }
 
-  function connection(iceServers, abort) {
+  async function route(servers, abort, serverUrl, hosting) {
+    var turn = [], stun = [];
+    for (var server of servers || []) {
+      var urls = [].concat(server.urls || []).filter(url => typeof url === "string");
+      var relay = urls.filter(url => /^turns?:/i.test(url));
+      if (relay.length) turn.push({ urls: relay, username: server.username, credential: server.credential });
+      stun.push(...urls.filter(url => /^stuns?:/i.test(url)));
+    }
+    if (turn.length) return { iceServers: turn, iceTransportPolicy: "relay" };
     if (abort.aborted) throw new Error("Connection closed.");
-    var pc = new RTCPeerConnection({ iceServers });
+    var direct = { iceServers: stun.length ? [{ urls: stun }] : [], iceTransportPolicy: "all" };
+    var preference = "playgloss-direct-consent:" + (hosting ? "host:" : "guest:") + serverUrl;
+    try { if (localStorage.getItem(preference) === "1") return direct; } catch (err) {}
+    var dialog = document.createElement("dialog");
+    dialog.className = "room-password-dialog";
+    dialog.setAttribute("aria-label", "Connect directly?");
+    var risk = hosting ? "Anyone you share the invite with could see your public IP address before you approve them."
+      : "The host could see your public IP address before approving you.";
+    dialog.innerHTML = '<h2>Connect directly?</h2><p>No TURN relay is available for this room.</p><p><strong>' + risk +
+      '</strong></p><p>Choose Cancel if you want to avoid sharing your IP with other players. Only continue with people you trust.</p>' +
+      '<form method="dialog" class="row"><button class="small" autofocus>Cancel</button><button class="small" value="direct">Share IP and connect</button>' +
+      '<button class="small" type="button" aria-pressed="false">Do not show this again</button></form>';
+    var remember = dialog.querySelector("button[aria-pressed]");
+    remember.onclick = function () {
+      remember.setAttribute("aria-pressed", remember.getAttribute("aria-pressed") !== "true");
+    };
+    document.body.append(dialog);
+    function cancel() { dialog.close(); }
+    try {
+      abort.addEventListener("abort", cancel);
+      dialog.showModal();
+      await new Promise(resolve => dialog.onclose = resolve);
+      if (abort.aborted || dialog.returnValue !== "direct") throw new Error("Direct connection cancelled. Choose a service with a TURN relay.");
+      if (remember.getAttribute("aria-pressed") === "true") {
+        try { localStorage.setItem(preference, "1"); } catch (err) {}
+      }
+      return direct;
+    } finally {
+      abort.removeEventListener("abort", cancel);
+      dialog.remove();
+    }
+  }
+
+  function connection(config, abort) {
+    if (abort.aborted) throw new Error("Connection closed.");
+    var pc = new RTCPeerConnection(config);
+    if (config.iceTransportPolicy === "relay" && pc.getConfiguration().iceTransportPolicy !== "relay") {
+      pc.close();
+      throw new Error("This browser cannot enforce relay-only connections.");
+    }
     abort.addEventListener("abort", function () { pc.close(); }, { once: true });
     return pc;
   }
@@ -105,7 +152,9 @@ var PGInternet = (function () {
     var server = options.server, controller = new AbortController(), abort = controller.signal;
     var api = server + "/v1/rooms", peers = new Map(), pending = new Set(), timer;
     var created = await request(api, "POST");
-    var url = api + "/" + created.roomId, secret = created.secret;
+    var url = api + "/" + created.roomId, secret = created.secret, config;
+    try { config = await route(created.iceServers, abort, server, true); }
+    catch (err) { await stop(); throw err; }
 
     function drop(id, notify) {
       var peer = peers.get(id);
@@ -124,7 +173,7 @@ var PGInternet = (function () {
         return;
       }
       var controller = new AbortController(), peerAbort = controller.signal;
-      var pc = connection(created.iceServers, peerAbort);
+      var pc = connection(config, peerAbort);
       var peer = { controller, timer: setTimeout(function () { drop(id, true); }, 25000) };
       peers.set(id, peer);
       pc.ondatachannel = function (event) {
@@ -214,7 +263,7 @@ var PGInternet = (function () {
       try {
         var info = await request(peer.url, "POST", null, null, abort);
         peer.secret = info.secret;
-        var pc = connection(info.iceServers, abort);
+        var pc = connection(await route(info.iceServers, abort, join.server), abort);
         var channel = peer.channel = pc.createDataChannel("playgloss");
         channel.onmessage = function (event) {
           if (active === peer && typeof event.data === "string" && event.data.length <= 24576) receive(event.data);

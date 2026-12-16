@@ -262,7 +262,6 @@ var PGQuizSetup = (function () {
     tabs.setAttribute("aria-label", QuizLoot.modes[mode] + " host settings");
     body.id = "quiz-tab-panel";
     body.setAttribute("role", "tabpanel");
-    parent.append(tabs, body);
     function commit() {
       changed(s);
     }
@@ -307,20 +306,20 @@ var PGQuizSetup = (function () {
       var picker = select(s.teams.map((team, i) => [i, team.name]), 0);
       var editor = el("div", "quiz-team-editor");
       picker.onchange = function () {
-        var team = s.teams[picker.value], color = el("input");
-        color.type = "color";
-        color.value = team.color;
-        color.oninput = function () { team.color = color.value; commit(); };
+        var team = s.teams[picker.value], color = el("div", "field");
+        color.append(el("span", "flabel", "Color"), ColorPicker.create({
+          value: team.color, onChange: function (value) { team.color = value; commit(); }
+        }).el);
         editor.replaceChildren(nameField("Team Name", team.name, team.fmt, function (value) {
           team.name = picker.options[picker.selectedIndex].textContent = value;
           commit();
-        }, function (fmt) { team.fmt = fmt; commit(); }), field("Color", color));
+        }, function (fmt) { team.fmt = fmt; commit(); }), color);
       };
       body.append(field("Edit team", picker), editor);
       picker.onchange();
     }
     var panels = [
-      ["Approve Guests", function () { toggle("Require host approval", "approve"); note("When off, anyone on your network with the invite link can use an available spot."); }],
+      ["Approve Guests", function () { toggle("Require host approval", "approve"); note("When off, anyone with the invite link can use an available spot."); }],
       ["Room Access", function () { toggle("Allow late joining", "lateJoin"); }],
       ["Wrong Answers", function () {
         if (paced) note("Players wait 3 seconds after every incorrect answer before they can continue.");
@@ -329,7 +328,7 @@ var PGQuizSetup = (function () {
       [s.teams ? "Team Settings" : "Max Players", s.teams ? teamSettings : function () {
         range("Max players", "maxPlayers", paced ? 1 : 2, capacity);
         note(internet ? "Internet rooms support up to " + capacity + " players." :
-          "The estimated LAN limit on this desktop is " + capacity + " players.");
+          "The estimated LAN limit on this device is " + capacity + " players.");
       }],
       ["Difficulty Tiers", function () {
         toggle("Use difficulty tiers", "tiers", true);
@@ -390,7 +389,13 @@ var PGQuizSetup = (function () {
         toggle("Jellyfish can drift across other players’ screens", "distractions");
       }]);
     }
+    var menu = select(panels.map(([label], i) => [i, label]), currentTab);
+    menu.onchange = function () { show(menu.selectedIndex); };
+    var compact = field("Room settings", menu);
+    compact.classList.add("quiz-menu");
+    parent.append(compact, tabs, body);
     function show(i) {
+      menu.selectedIndex = i;
       currentTab = currentTabs[mode] = i;
       buttons.forEach(function (b, k) {
         b.setAttribute("aria-selected", k === i);

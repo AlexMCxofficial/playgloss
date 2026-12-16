@@ -18,6 +18,10 @@ var PGTheme = (function () {
   var goodImage = function (v) { return typeof v === "string" && v.length <= MAX_IMAGE && IMAGE.test(v); };
   var st = {
     theme: read("theme"), compress: read("theme-compress") !== "0",
+    reduce: read("reduce-motion") === "1",
+    glass: ["clear","tinted"].includes(read("glass")) ? read("glass") : "default",
+    transparency: Math.max(1, Math.min(99, Number(read("glass-transparency")) || 35)),
+    tint: HEX.test(read("glass-tint")) ? read("glass-tint") : "#1565c0",
     scheme: read("scheme"),
     accent: read("accent"),
     fontFamily: read("font-family"),
@@ -116,14 +120,18 @@ var PGTheme = (function () {
     sampleWallpaper(adapt ? wallpaperPoster || st.bgImage : null);
     var imageLook = adapt && palette;
     if (imageLook) scheme = "image";
+    root.setAttribute("data-motion", st.reduce ? "reduce" : "auto");
+    root.setAttribute("data-glass", st.glass);
+    root.style.setProperty("--glass-opacity", 100 - st.transparency + "%");
+    var tinted = st.glass === "tinted" && scheme !== "extreme";
     root.setAttribute("data-theme", theme);
     root.setAttribute("data-scheme", appliedScheme = scheme);
     if (shortcut) shortcut.setAttribute("aria-pressed", scheme === "extreme");
     var meta = document.querySelector && document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", imageLook ? imageLook.bg : scheme === "extreme" ? "#2a0505" : theme === "light" ? "#ffffff" : "#000000");
     var s = root.style;
-    if (scheme === "custom" || imageLook) {
-      var accent = imageLook ? imageLook.accent : st.accent;
+    if (scheme === "custom" || imageLook || tinted) {
+      var accent = tinted ? st.tint : imageLook ? imageLook.accent : st.accent;
       s.setProperty("--accent", accent);
       s.setProperty("--on-accent", ratio(accent, "#ffffff") >= ratio(accent, "#000000") ? "#ffffff" : "#000000");
       s.setProperty("--edge", ratio(accent, imageLook ? imageLook.bg : theme === "light" ? "#ffffff" : "#000000") < 3 ? "var(--fg)" : "transparent");
@@ -162,6 +170,7 @@ var PGTheme = (function () {
 
   function get() {
     return {
+      reduce: st.reduce, glass: st.glass, transparency: st.transparency, tint: st.tint,
       theme: st.theme, compress: st.compress, scheme: st.scheme, accent: st.accent,
       fontFamily: st.fontFamily, fontSize: st.fontSize,
       bgType: st.bgType, bgColor: st.bgColor, bgImage: st.bgImage, bgFit: st.bgFit, bgBlur: st.bgBlur
@@ -181,6 +190,10 @@ var PGTheme = (function () {
       save("theme-compress", st.compress ? "1" : "0");
       sampledPoster = null;
     }
+    if (typeof p.reduce === "boolean") { st.reduce = p.reduce; save("reduce-motion", p.reduce ? "1" : "0"); }
+    if (["default","clear","tinted"].includes(p.glass)) save("glass", st.glass = p.glass);
+    if (Number.isInteger(p.transparency)) save("glass-transparency", st.transparency = Math.max(1, Math.min(99, p.transparency)));
+    if (HEX.test(p.tint)) save("glass-tint", st.tint = p.tint);
     if (THEMES.includes(p.theme)) st.theme = p.theme;
     if (p.scheme && SCHEMES.indexOf(p.scheme) >= 0) st.scheme = p.scheme;
     if (p.accent && HEX.test(p.accent)) st.accent = p.accent;
@@ -238,13 +251,29 @@ var PGTheme = (function () {
     if (shortcut) {
       shortcut.setAttribute("aria-pressed", appliedScheme === "extreme");
       shortcut.addEventListener("click", toggleExtreme);
-      if (document.querySelector && document.querySelector("[data-guest-theme]")) document.addEventListener("keydown", function (event) {
-        if (event.key.toLowerCase() !== "e" || event.repeat || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
-            event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName) || document.querySelector("dialog[open]")) return;
-        toggleExtreme();
+      shortcut.setAttribute("aria-keyshortcuts", "Control+e Meta+e");
+      document.addEventListener("keydown", function (event) {
+        if (event.defaultPrevented || event.altKey || event.shiftKey || event.isComposing || document.querySelector("dialog[open]")) return;
+        var key = event.key.toLowerCase(), target = event.target;
+        if (event.ctrlKey || event.metaKey) {
+          if (/^[biu]$/.test(key) && target.matches("input") && target.closest(".frow")) {
+            var button = target.closest(".frow").querySelector(".fmt." + key);
+            if (!button) return;
+            event.preventDefault();
+            if (!event.repeat) button.click();
+            return;
+          }
+          if (key !== "e") return;
+        } else if (key !== "e" || !document.querySelector("[data-guest-theme]") ||
+          target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
+        event.preventDefault();
+        if (!event.repeat) toggleExtreme();
       });
     }
   });
-  return { get, set, force, apply, setWallpaperPoster,
+  function reduced() {
+    return st.reduce || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  return { get, set, reduced, force, apply, setWallpaperPoster,
     subscribe: function (f) { subs.push(f); }, MAX_IMAGE };
 })();

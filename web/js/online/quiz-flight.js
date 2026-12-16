@@ -211,16 +211,21 @@ var QuizFlight = (function () {
       canvas.focus({ preventScroll: true });
       activate();
     });
-    canvas.addEventListener("keydown", function (event) {
-      if (event.key !== " " && event.key !== "ArrowUp") return;
+    function fly(event) {
+      if (!root.open || !root.isConnected || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey ||
+          document.querySelector("dialog[open]") || (event.key !== " " && event.code !== "Space" && event.key !== "ArrowUp")) return;
+      var target = event.target;
+      if (target.isContentEditable || (!root.contains(target) && target.closest("input,textarea,select,button,a,summary"))) return;
       event.preventDefault();
       if (!event.repeat) activate();
-    });
+    }
+    document.addEventListener("keydown", fly);
     document.addEventListener("visibilitychange", visibility);
     return {
       el: root,
       dispose: function () {
         disposed = true;
+        document.removeEventListener("keydown", fly);
         pause();
         document.removeEventListener("visibilitychange", visibility);
       }

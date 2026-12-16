@@ -196,7 +196,7 @@ var PGProfile = (function () {
 
   var live = new Map(), watcher;
   function mountVisible(container, clip) {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (PGTheme.reduced()) return;
     if (!watcher) {
       watcher = new MutationObserver(function () {
         live.forEach(function (cleanup, target) { if (!target.isConnected) { cleanup(); live.delete(target); } });

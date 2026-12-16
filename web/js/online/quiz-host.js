@@ -9,7 +9,7 @@
   var wheel, wheelBox;
   var lobby, lobbyList, lobbyButton, lobbyStatus, game, gameStatus, questionTarget, actions, artList;
   var lastPhase, lastRound, approvals, approvalKey, gameManage, paceFeed, frenzyStatus, frenzyTimer, lastFrenzy;
-  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var reduce = PGTheme.reduced();
 
   function send(id, data) { if (relay) relay.send(id, data); }
   function drop(id) { if (relay) relay.drop(id); }
@@ -191,7 +191,10 @@
       lobbyPlayers();
       return;
     }
-    if (lobby) { lobby.remove(); lobby = null; }
+    if (lobby) {
+      lobby.remove(); lobby = null;
+      if (matchMedia("(max-width: 42rem)").matches) get("quiz-invite").open = false;
+    }
     if (!game) buildGame();
     var phase = room.phase;
     if (gameManage.childElementCount) {
@@ -338,7 +341,7 @@
       if (stopping) return;
       if (!relay.invite) throw new Error("No local network address is available.");
       var invite = get("quiz-invite");
-      invite.replaceChildren(RoomControls.invite(relay.invite, password, qrModule, function () { return room.locked; },
+      invite.append(RoomControls.invite(relay.invite, password, qrModule, function () { return room.locked; },
         function () { room.setLocked(!room.locked); }));
       invite.hidden = false;
       approvals = el("section", "quiz-panel");

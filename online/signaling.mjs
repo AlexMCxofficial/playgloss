@@ -22,13 +22,13 @@ export function signalingOptions(env) {
 }
 
 function iceServers({ stunUrls = ["stun:stun.l.google.com:19302"], turnUrls = [], turnSecret }, now) {
-  const servers = stunUrls.length ? [{ urls: stunUrls }] : [];
-  if (turnSecret && turnUrls.length) {
+  const urls = turnUrls.map(url => url.trim()).filter(url => /^turns?:/i.test(url));
+  if (turnSecret && urls.length) {
     const username = Math.floor(now / 1000 + 3600) + ":" + roomId();
     const credential = createHmac("sha1", turnSecret).update(username).digest("base64");
-    servers.push({ urls: turnUrls, username, credential });
+    return [{ urls, username, credential }];
   }
-  return servers;
+  return stunUrls.length ? [{ urls: stunUrls }] : [];
 }
 
 export function route(method, path) {

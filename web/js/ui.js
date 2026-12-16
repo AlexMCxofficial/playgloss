@@ -524,7 +524,7 @@
       row.appendChild(b);
     });
     parent.appendChild(row);
-    if (!available) parent.appendChild(h("p", "note", "Enable Advanced Mode and set up hosting for spectator games. Same-network spectator hosting requires the desktop app."));
+    if (!available) parent.appendChild(h("p", "note", "Enable Advanced Mode and set up hosting for spectator games. For same-network rooms, use the Android or desktop app."));
   }
 
   function openHiddenRate() {

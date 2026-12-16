@@ -90,7 +90,7 @@ function sandbox(htmlFile, extra) {
   vm.createContext(ctx);
   vm.runInContext("class TextEncoder{encode(s){return new Uint8Array(__enc(s));}} class TextDecoder{decode(u){return __dec(Array.from(u));}}", ctx);
   vm.runInContext("Date.now = function () { return __now(); };", Object.assign(ctx, { __now: () => clock.now }));
-  const load = (files) => files.forEach((f) => vm.runInContext(read(f), ctx, { filename: f }));
+  const load = (files) => files.forEach((f) => vm.runInContext(read(f), ctx, { filename: path.join(WEB, f), importModuleDynamically: vm.constants.USE_MAIN_CONTEXT_DEFAULT_LOADER }));
   load(["js/egg.js", "js/probabilities.js", "js/online/rtc.js", "js/online/host-transport.js"]);
   return { ctx, page, load };
 }
@@ -99,6 +99,44 @@ function sandbox(htmlFile, extra) {
   let count = 0; const test = async (name, fn) => { await fn(); count++; console.log("ok  " + name); };
   const relay = newRelay();
   const SHARED = ["js/core/power.js", "js/audio.js", "js/vendor/nacl-fast.min.js", "js/core/wheel.js", "js/core/game.js", "js/core/filter.js", "js/profile.js", "js/config.js"];
+  await test("Gloss Flight accepts Space from the open panel and releases the shortcut on disposal", () => {
+    const listeners = {}, game = sandbox("play.html", { requestAnimationFrame: () => 1, cancelAnimationFrame() {} });
+    Object.assign(game.page.doc, {
+      querySelector: () => null,
+      addEventListener: (k, fn) => listeners[k] = fn,
+      removeEventListener: k => delete listeners[k]
+    });
+    game.load(["js/online/quiz-view.js", "js/online/quiz-flight.js"]);
+    const flight = game.ctx.QuizFlight.create(), root = flight.el;
+    root.isConnected = true;
+    root.contains = () => false;
+    const space = () => listeners.keydown({ key: " ", target: game.page.doc.body, preventDefault() {} });
+    space();
+    assert(btn(root, "Start flight"));
+    root.open = true;
+    space();
+    assert(btn(root, "Flap"));
+    flight.dispose();
+    assert(!listeners.keydown);
+  });
+
+  await test("Kahoot Team uses the shared picker and saves the selected team's color", () => {
+    const game = sandbox("play.html"), setup = game.page.mk("div");
+    game.load(SHARED.concat(["js/color.js", "js/advanced.js", "js/online/quiz-loot.js", "js/online/quiz.js", "js/online/room-controls.js", "js/online/quiz-setup.js"]));
+    const { PGQuiz, PGQuizSetup } = game.ctx, config = PGQuiz.defaults(24);
+    config.teams = PGQuiz.teams(2);
+    let saved;
+    PGQuizSetup.draw(setup, config, 24, s => saved = s, false, () => game.page.mk("div"));
+    click(game.page, btn(setup, "Team Settings"));
+    const panel = setup.children[2], picker = find(panel, n => n.tagName === "select");
+    picker.value = "1";
+    picker.onchange();
+    for (const tab of ["Presets", "Hex", "RGB", "Wheel"]) assert(btn(panel, tab));
+    const swatch = find(panel, n => n.dataset.c === "#8b5a2b");
+    click(game.page, swatch);
+    assert.equal(saved.teams[1].color, "#8b5a2b");
+    assert.equal(saved.teams[0].color, "#e03131");
+  });
 
   const tauri = {
     core: { invoke: (cmd, a) => {
@@ -294,7 +332,13 @@ function sandbox(htmlFile, extra) {
       const settings = H.ctx.PGQuiz.defaults(128, mode);
       settings.rules = { weights: H.ctx.PGQuiz.tierWeights() };
       H.ctx.PGQuizSetup.draw(setup, settings, 128, () => {}, true);
-      const [tabs, panel] = setup.children;
+      const [compact, tabs, panel] = setup.children;
+      click(hp, btn(tabs, "Max Players"));
+      const menu = find(compact, node => node.tagName === "select");
+      assert.equal(menu.children[menu.selectedIndex].textContent, "Max Players");
+      menu.selectedIndex = menu.children.findIndex(node => node.textContent === "Room Access");
+      menu.onchange();
+      assert.equal(btn(tabs, "Room Access").getAttribute("aria-selected"), "true");
       click(hp, btn(tabs, "Max Players"));
       const input = find(panel, node => node.tagName === "input");
       assert.equal(Number(input.value), 30);
@@ -317,7 +361,7 @@ function sandbox(htmlFile, extra) {
     const settings = H.ctx.PGQuiz.defaults(24);
     H.ctx.PGQuizSetup.draw(setup, settings, 24, (changed) => H.ctx.PGQuiz.save(changed));
 
-    const [tabs, panel] = setup.children;
+    const [compact, tabs, panel] = setup.children;
     const change = (label, checked) => {
       const row = panel.children.find((node) => node.textContent.trim() === label);
       assert(row, "missing option: " + label);
@@ -391,6 +435,7 @@ function sandbox(htmlFile, extra) {
     assert.strictEqual($h("lobby").hidden, false, "lobby is shown");
     assert.strictEqual($h("mtabs").hidden, true, "phone game tabs stay hidden in the host lobby");
     click(hp, buttons($h("lobby-seats")).filter((b) => b.textContent === "Open for guest")[1]); await settle();
+    assert(find($h("host-invite"), node => node.className === "room-invite-qr" && !node.hidden && node.width > 0));
     const key = find($h("host-invite"), node => node.attrs["aria-label"] === "Secure invite link").value.split("#")[1]; assert(key, "the lobby shows the join link");
     G = sandbox("join.html", {
       location: { hash: "#" + key, search: "", origin: "http://192.168.0.2:4000", protocol: "http:", host: "192.168.0.2:4000" },

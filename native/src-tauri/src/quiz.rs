@@ -1,6 +1,6 @@
 #[tauri::command]
 pub fn quiz_capacity() -> usize {
-    if cfg!(any(target_os = "windows", target_os = "macos", target_os = "linux")) {
+    if cfg!(any(target_os = "windows", target_os = "macos", target_os = "linux", target_os = "android")) {
         estimate(physical_memory())
     } else {
         0
@@ -11,7 +11,7 @@ fn estimate(bytes: Option<u64>) -> usize {
     bytes.map_or(24, |n| (n.saturating_mul(12) / (1024 * 1024 * 1024)).clamp(2, 128) as usize)
 }
 
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 fn physical_memory() -> Option<u64> {
     let meminfo = std::fs::read_to_string("/proc/meminfo").ok()?;
     let kb: u64 = meminfo.lines().find_map(|line| line.strip_prefix("MemTotal:"))?
@@ -51,7 +51,7 @@ fn physical_memory() -> Option<u64> {
     (unsafe { GlobalMemoryStatusEx(&mut status) } != 0).then_some(status.total_physical)
 }
 
-#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
+#[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux", target_os = "android")))]
 fn physical_memory() -> Option<u64> {
     None
 }

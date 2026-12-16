@@ -134,7 +134,7 @@ pub fn lan_start(app: AppHandle, hub: State<'_, Hub>) -> Result<String, String> 
 pub fn lan_start_quiz(app: AppHandle, hub: State<'_, Hub>, max_players: usize) -> Result<String, String> {
     let limit = crate::quiz::quiz_capacity();
     if !(1..=limit).contains(&max_players) {
-        return Err("Spectator hosting needs a desktop app and a supported room size.".to_string());
+        return Err("Choose a room size within this device’s limit.".to_string());
     }
     start(app, &hub, max_players)
 }

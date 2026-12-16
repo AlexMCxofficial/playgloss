@@ -121,7 +121,7 @@ var Wheel = (function () {
     var state = graphics.get(element) || { angle: 0 };
     graphics.set(element, state);
     if (!Number.isInteger(index) || index < 0 || index >= count) return 0;
-    var reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var reduced = typeof PGTheme !== "undefined" ? PGTheme.reduced() : typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
     var duration = reduced ? 0 : quiz ? quizMs : standardMs;
     var curve = quiz ? [0.12, 0.55, 0.13, 1] : [0.15, 0.7, 0.1, 1];
     var from = state.angle, target = (360 - (index + 0.5) * 360 / count) % 360;

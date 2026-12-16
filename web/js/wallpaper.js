@@ -1,6 +1,6 @@
 var PGWallpaper = (function () {
   "use strict";
-  var key = "playgloss-wallpaper", current, cleanup, displayed;
+  var key = "playgloss-wallpaper", current, cleanup, displayed, still;
   var ready;
   function activeId() {
     try { return localStorage.getItem(key); } catch (err) { return null; }
@@ -39,7 +39,8 @@ var PGWallpaper = (function () {
   function paint() {
     var theme = PGTheme.get(), root = document.documentElement, body = document.body;
     var next = theme.bgType === "image" && body ? current : null;
-    if (displayed === next) return;
+    if (displayed === next && still === PGTheme.reduced()) return;
+    still = PGTheme.reduced();
     displayed = next;
     if (cleanup) { cleanup(); cleanup = null; }
     root.removeAttribute("data-live-wallpaper");
@@ -50,7 +51,7 @@ var PGWallpaper = (function () {
     body.prepend(wallpaper); root.setAttribute("data-live-wallpaper", "");
     var stop;
     cleanup = function () { if (stop) stop(); wallpaper.remove(); };
-    if (current.clip && !current.clip.type.startsWith("audio/") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (current.clip && !current.clip.type.startsWith("audio/") && !still) {
       var media = document.createElement("div"); wallpaper.append(media);
       stop = PGMedia.mount(media, current.clip, false);
     }

@@ -51,6 +51,8 @@
 
 <section aria-labelledby="general">
 <h2 id="general">General</h2>
+<div class="setrow"><span class="setlabel">Reduce motion blur</span><div class="row" role="group" aria-label="Reduce motion blur"><button type="button" class="small" data-reduce="on">On</button><button type="button" class="small" data-reduce="off">Off</button></div></div>
+<p class="note">Skip spinning and decorative animations. Your device’s reduced motion setting still applies.</p>
 
 <div id="window-mode-row" hidden>
 <div class="setrow">
@@ -96,6 +98,13 @@
 <p class="note">Pick the accent color used for buttons and highlights. Text on top of it turns black or white automatically so it stays readable.</p>
 </div>
 
+<div class="setrow"><span class="setlabel">Liquid Glass</span><div class="row" role="group" aria-label="Liquid Glass"><button type="button" class="small" data-glass="default">Default</button><button type="button" class="small" data-glass="clear">Clear</button><button type="button" class="small" data-glass="tinted">Tinted</button></div></div>
+<div id="glass-clear" class="setcustom" hidden>
+<label for="glass-range">Translucency <output id="glass-value" for="glass-range"></output></label>
+<input id="glass-range" type="range" min="1" max="99">
+</div>
+<div id="glass-tint" class="setcustom" hidden></div>
+<p class="note">Default keeps solid accents. Clear lets the background show through buttons and highlights. Tinted adds a single color.</p>
 <p class="note">OLED uses pure black and Extreme uses dark red with a red accent. Choosing either one switches to Dark, and choosing Light leaves it.</p>
 <p class="note">These choices are saved only on this device and are never sent anywhere.</p>
 
@@ -202,6 +211,11 @@
 
 <h3 id="docs-navigation">Documentation</h3>
 
+<h4>Search options</h4>
+<div class="setrow"><span class="setlabel">Show Chapters</span><div class="row" role="group" aria-label="Show Chapters"><button type="button" class="small" data-search-chapter="on">On</button><button type="button" class="small" data-search-chapter="off">Off</button></div></div>
+<div class="setrow"><span class="setlabel">Show Sub-Chapters</span><div class="row" role="group" aria-label="Show Sub-Chapters"><button type="button" class="small" data-search-page="on">On</button><button type="button" class="small" data-search-page="off">Off</button></div></div>
+<div class="setrow"><span class="setlabel">Show Descriptions</span><div class="row" role="group" aria-label="Show Descriptions"><button type="button" class="small" data-search-description="on">On</button><button type="button" class="small" data-search-description="off">Off</button></div></div>
+<p class="note">These choices only change what appears in search results.</p>
 <div class="setrow" id="docs-side-row">
 <span class="setlabel" id="docs-side-label">Navigation</span>
 <div class="row" role="group" aria-labelledby="docs-side-label">
@@ -291,14 +305,14 @@
 <p id="online-signaling-status" class="note" role="status"></p>
 <dialog id="signaling-default-dialog" aria-labelledby="signaling-default-title" aria-describedby="signaling-default-warning">
 <h2 id="signaling-default-title">Use the shared PlayGloss service?</h2>
-<p class="note" id="signaling-default-warning">Internet hosting may fail when the shared service reaches its usage limits. You can use your own signaling service if that happens.</p>
-<label class="signaling-warning-choice"><input id="signaling-default-dismiss" type="checkbox"> Do not show this warning again</label>
+<p class="note" id="signaling-default-warning">The shared PlayGloss service has no TURN relay. Hosts and guests are asked before direct play unless they previously chose to remember their consent. Direct play can reveal your public IP address to the other side before lobby approval.</p>
+<label class="signaling-warning-choice"><input id="signaling-default-dismiss" type="checkbox"> Skip this setup reminder next time</label>
 <div class="row">
 <button class="small" type="button" value="cancel" autofocus>Cancel</button>
 <button class="small" type="button" value="use">Use defaults</button>
 </div>
 </dialog>
-<p class="note">Use the shared PlayGloss service or enter your own HTTPS address, then click Save. Guests get the address from the room invite. <a href="docs.html#online-play/signaling">Free signaling setup guide</a></p>
+<p class="note">Use the shared PlayGloss service or enter your own HTTPS address, then click Save. Guests get the address from the room invite. The shared service has no TURN relay. PlayGloss asks before direct play unless you chose to remember your consent for that service and role. <a href="docs.html#online-play/signaling">Free signaling setup guide</a></p>
 <p class="note">Advanced Mode is on. With Custom rules switched on, an <strong>Advanced</strong> tab appears before <strong>Teams</strong>. In it you can:</p>
 <ul class="note">
 <li>change the chance of every level and of 2x, 3x, Shield and Free 5 (in percent, up to two decimals, and together exactly 100%; you always see how much is left to give out),</li>
@@ -312,7 +326,7 @@
 
 <section aria-labelledby="about">
 <h2 id="about" class="settings-about-title">About <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></h2>
-<p class="note" id="about-version">PlayGloss Version 0.3.3</p>
+<p class="note" id="about-version">PlayGloss Version 0.3.4</p>
 <p class="note">Copyright ©︎ 2026 PlayGloss Contributors</p>
 </section>
 </main>
@@ -323,7 +337,7 @@
 <li><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a></li>
 <li><a href="https://docs.github.com/en/site-policy/github-terms/github-terms-of-service">GitHub Terms of Service</a></li>
 </ul>
-<p>PlayGloss collects no data.</p>
+<p>PlayGloss has no ads, accounts or analytics.</p>
 </footer>
 <script src="js/modes.js"></script>
 <script src="js/color.js"></script>

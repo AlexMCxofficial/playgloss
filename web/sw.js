@@ -1,5 +1,5 @@
 // When you change any file in web/, change the number in CACHE so devices fetch the new version.
-var CACHE = "playgloss-v49";
+var CACHE = "playgloss-v52";
 var FILES = [
   "./", "startup.html", "marketplace.html", "index.html", "play.html", "join.html", "quiz-host.html", "quiz-join.html", "docs.html", "settings.html", "manifest.json", "logo.svg",
   "css/style.css",
@@ -23,12 +23,12 @@ var FILES = [
 ];
 
 self.addEventListener("install", function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(file => new Request(file, { cache: "reload" }))); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; }).map(function (k) { return caches.delete(k); }));
+    return Promise.all(keys.filter(function (k) { return k.startsWith("playgloss-v") && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 
@@ -55,7 +55,7 @@ self.addEventListener("fetch", function (e) {
     }).catch(function () {
       return req.mode === "navigate" ? offlineNavigation(req, hit) : hit;
     });
-    if (req.mode === "navigate" && hit && hit.redirected) return net;
+    if (req.mode === "navigate") return net.then(res => res && res.ok ? res : hit ? offlineNavigation(req, hit) : res);
     return hit || net;
   }));
 });

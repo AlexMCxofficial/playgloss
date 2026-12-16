@@ -13,8 +13,6 @@ def configure(project):
     gradle = app / "build.gradle.kts"
     manifest = app / "src/main/AndroidManifest.xml"
 
-    # SDK 36 keeps LAN sockets available under INTERNET on Android 17.
-    # Raising the target to 37 requires a local-network permission flow for hosts and guests.
     config = gradle.read_text()
     for setting in ("compileSdk", "targetSdk"):
         config, replacements = re.subn(rf"^(\s*{setting}\s*=\s*)\d+(?=\s*$)", r"\g<1>36", config, flags=re.M)

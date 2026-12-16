@@ -94,7 +94,10 @@ In 1 vs 1 and 2 vs 2, a random draw from 0 to 9 decides who goes first, and the 
 - **The wheel looks evenly divided, but the odds are not.** Easier levels come up far more often.
 - **Names and colors:** pick any color (16 presets, a hex code, RGB sliders or a color wheel; the two sides cannot have the same or a look-alike color) and a name of up to 16 characters, with bold, italic and underline if you like. Offensive or bad names are refused with a red message.
 - **Settings:** the gear at the top left opens Settings, where you can choose Light or Dark and a color scheme: PlayGloss, OLED, Yaru (Ubuntu orange), Extreme (dark red) or Custom. Under Modes, choose Default or Extreme, and switch Infinite on or off. Mode and color are separate: Extreme mode picks the Extreme color automatically, but you can still change either one. Settings stay on your device.
-- **Extreme color shortcut.** Press **E** beside the theme switcher to turn the dark-red scheme on. Press it again to return to your previous look.
+- **Keyboard shortcuts.** Press **Ctrl+E** to switch Extreme color on or off. In a player or team name, **Ctrl+B**, **Ctrl+I** and **Ctrl+U** toggle bold, italic and underline. On a Mac you can also use Command. If your browser reserves a shortcut, use the matching button. In the waiting lobby, open **Play Gloss Flight** and press **Space** to start or flap.
+- **Reduce motion blur.** In **Settings → General**, turn this on to skip wheel spins, quiet animated effects and use still previews for moving backgrounds. Game timers still run.
+- **Liquid Glass.** Under **General**, use **Clear** to adjust translucency or **Tinted** to pick a single color. Choose **Default** for solid buttons again.
+- **Documentation search.** In **Settings → Documentation**, choose whether results show chapters, sub-chapters and descriptions. All three start on. These choices leave the contents list and articles alone.
 - **Extreme mode:** level odds are flipped (Impossible comes up as often as Very Easy does in Default). Points, time per level and the Easter egg odds do not change. Every level has its own 1,400 words (11,200 in all, packed into `web/js/words.js`), so Extreme mode uses the same list; regenerate it with the commands below if you ever want a different set.
 - **Infinite mode:** no 100-point goal. Each player gets three Minecraft-style hearts; a wrong answer or time up costs a heart. See Documentation for how elimination works in solo and team games.
 - **Custom rules:** turn on **Custom rules** in Solo, 1 vs 1, 2 vs 2, or the online host setup. General, Time, Colors, and Teams let you customize the game. Under **General → Custom Name Filters**, enter one word or phrase per line in any language, or import a TXT, MD, ODT, CSV, or ODS list. You can export the list in those same formats. Matching ignores case by default. Combine optional digit and symbol swaps, punctuation and space removal, repeated-letter matching, and Latin accent folding. The custom filter adds to the built-in filter and works with Advanced Mode on or off. Traditional and spectator configuration files save the list and matching options for their game.
@@ -129,6 +132,8 @@ The full rules, the exact odds and install steps for every platform are in [`web
 
 In the native app, use **Settings → Play Online → Allow LAN hosting** for same-network rooms. To host across networks from the app or website, turn on **Settings → Advanced Mode**. Under **Internet hosting**, enter your own HTTPS signaling URL or choose **Use defaults** to fill the shared PlayGloss URL, then click **Save**. The shared service may be unavailable when it reaches its usage limits. You can suppress the warning when you confirm. Then choose **Play → Online → Host a game** and select the connection type in the native app.
 
+**The shared PlayGloss service has no TURN relay in 0.3.4.** PlayGloss uses only the TURN relay when the service provides one. Without a relay, PlayGloss asks each person to choose **Share IP and connect**, unless they saved consent for that service and role. Anyone with the invite could learn the host’s IP before approval. Choose **Cancel** if you want to keep it private. See [relay setup](online/README.md) and [privacy](PRIVACY.md).
+
 Share the invite link or QR code. Guests can open the link in a browser or paste it into **Play → Online → Join a game**. LAN guests need the host’s network. Internet guests can join from a different network. On Android, turn on your hotspot before creating a Same network room and have friends connect to it. Mobile carriers can block direct connections between phones. Choose **Internet** if you’re on separate networks.
 
 The guest screen keeps the game open by leaving out the main navigation and settings gear. Guests and spectator hosts can switch between light, dark, and **E** while playing. Press **E** on a keyboard to toggle the Extreme color scheme.
@@ -157,7 +162,9 @@ Use Cloudflare Workers Free to give your signaling service a reusable HTTPS addr
 
 Enable **Advanced Mode** and set up your chosen connection before hosting. On the Play page, open **Online → Host a game → Custom rules → Advanced → Layout**, choose **Kahoot-like**, then host. Share the invite link or QR code with at least two players. The host controls the room and spectates.
 
-Choose **Solo** for individual scores or **Team** to play together. In **Team Settings**, pick 2–64 teams and an even room size from 2 to 128, with at least one seat per team. Select a team to change its name, formatting and color. Players join the smallest team and keep their spot when they reconnect. The leaderboard and podium show the whole team’s score and its three highest scorers.
+On phones, **Room settings** puts the setup tabs in one menu. The invite folds away when play starts. Tap **Invite players and manage access** to show the QR code or lock the room. This works for all four spectator games over LAN and the Internet.
+
+Choose **Solo** for individual scores or **Team** to play together. In **Team Settings**, pick 2–64 teams and an even room size from 2 to 128, with at least one seat per team. Select a team to change its name, formatting and color with Presets, Hex, RGB or Wheel. Players join the smallest team and keep their spot when they reconnect. The leaderboard and podium show the whole team’s score and its three highest scorers.
 
 Kahoot-like, Gold Hunt, and Fish Catching start with **30 player seats**. In Advanced setup, use **Max Players** to set up to **128** for an internet room. Native LAN rooms use the host device’s memory-based limit and start with fewer seats when that limit is below 30.
 
@@ -189,7 +196,7 @@ Enable the wrong-answer penalty during any local or online setup and choose a de
 - The word list uses each word's most common meaning only.
 - Memory use differs a lot between systems because the apps use each system's own web engine. I have not measured it properly yet.
 - In-app QR scanning requires a browser or web view with a built-in QR reader. You can open or paste the full invite on any supported runtime.
-- Android hosts Traditional rooms over LAN. For internet rooms, WebRTC support depends on the installed web view. A current browser can host the website's internet rooms.
+- Android can host Traditional, Kahoot-like Solo and Team, Gold Hunt and Fish Catching over LAN. For internet rooms, WebRTC support depends on the installed web view. A current browser can host the website's internet rooms.
 
 ## Run it locally
 
@@ -292,7 +299,7 @@ For Mac/Linux use `python3 -m venv .venv`, `source .venv/bin/activate`, and repl
 PlayGloss is maintained by PlayGloss Contributors, the team that decides which features to build. The project uses AI assistance, including Claude by Anthropic and Codex by OpenAI.
 
 - **PlayGloss Contributors** maintain the rules, odds, game modes, and design, and handle testing, builds, and releases.
-- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement versions 0.2.6, 0.2.7 and 0.3.0.
+- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement versions 0.2.6, 0.2.7, 0.3.0 and 0.3.4.
 - The word meanings come from Princeton WordNet. The project supplied the app icon and Easter egg screen design.
 
 Everything is open source under the MIT License, so you can read all of it. If you contribute, please say so in your pull request if you used an AI tool.

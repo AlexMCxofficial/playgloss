@@ -11,7 +11,7 @@ itself is the shared `../web` folder, which is also the website.
       src-tauri/          Tauri configuration, icons, installer hooks and the Rust code
         src/lan.rs        LAN relay server for hosting online games
         src/guest.rs      joins a LAN game from inside the app
-        src/quiz.rs       room size limit for spectator hosting
+        src/quiz.rs       memory-based room size limit for desktop and Android LAN hosts
         src/memory.rs     keeps the web view's memory use low
 
 ## Build

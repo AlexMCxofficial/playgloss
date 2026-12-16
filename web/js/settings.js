@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var $ = function (i) { return document.getElementById(i); }, picker = null, bgPicker = null;
+  var $ = function (i) { return document.getElementById(i); }, picker = null, glassPicker, bgPicker = null;
   var FONT_LABELS = [["system", "System"], ["lato", "Lato"], ["helvetica", "Helvetica"], ["arial", "Arial"], ["segoe", "Segoe UI"],
     ["compasse", "Compasse"], ["fira-code", "Fira Code"], ["jetbrains-mono", "JetBrains Mono"]];
   var BG_LABELS = [["scheme", "Scheme"], ["color", "Color"], ["image", "Image"]];
@@ -15,13 +15,23 @@
     });
   }
   function pressed(attr, value) {
-    Array.prototype.forEach.call(document.querySelectorAll("[" + attr + "]"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll("button[" + attr + "]"), function (b) {
       b.setAttribute("aria-pressed", b.getAttribute(attr) === value);
     });
   }
 
   function paint() {
     var s = PGTheme.get();
+    pressed("data-reduce", s.reduce ? "on" : "off");
+    pressed("data-glass", s.glass);
+    $("glass-clear").hidden = s.glass !== "clear";
+    $("glass-tint").hidden = s.glass !== "tinted";
+    $("glass-range").value = s.transparency;
+    $("glass-value").textContent = s.transparency + "%";
+    if (s.glass === "tinted" && !glassPicker) {
+      glassPicker = ColorPicker.create({ value: s.tint, onChange: tint => PGTheme.set({ tint }) });
+      $("glass-tint").appendChild(glassPicker.el);
+    }
     pressed("data-compress", s.compress ? "on" : "off");
     Array.prototype.forEach.call(document.querySelectorAll("[data-theme-set]"), function (b) {
       b.setAttribute("aria-pressed", b.dataset.themeSet === s.theme);
@@ -159,6 +169,7 @@
   }
 
   function paintDocsSide() {
+    PGDocs.fields.forEach(key => pressed("data-search-" + key, PGDocs.show(key) ? "on" : "off"));
     var phone = PGDocs.isPhone(), side = PGDocs.side();
     Array.prototype.forEach.call(document.querySelectorAll("[data-docs-side-set]"), function (b) {
       b.setAttribute("aria-pressed", b.dataset.docsSideSet === (phone ? "left" : side));
@@ -220,7 +231,11 @@
     var bgFit = e.target.closest("button[data-bg-fit]"), adv = e.target.closest("button[data-advanced-set]");
     var docsSide = e.target.closest("button[data-docs-side-set]");
     var splash = e.target.closest("button[data-splash-set]"), compress = e.target.closest("button[data-compress]");
-    if (compress) PGTheme.set({ compress: compress.dataset.compress === "on" });
+    var search = PGDocs.fields.find(key => e.target.hasAttribute("data-search-" + key));
+    if (search) PGDocs.setShow(search, e.target.getAttribute("data-search-" + search) === "on");
+    else if (e.target.dataset.reduce) PGTheme.set({ reduce: e.target.dataset.reduce === "on" });
+    else if (e.target.matches("button[data-glass]")) PGTheme.set({ glass: e.target.dataset.glass });
+    else if (compress) PGTheme.set({ compress: compress.dataset.compress === "on" });
     else if (docsSide) { if (!PGDocs.isPhone()) PGDocs.setSide(docsSide.dataset.docsSideSet); }
     else if (splash && APP) { PGSplash.setEnabled(splash.dataset.splashSet === "on"); paintSplash(); }
     else if (md) PGMode.set({ mode: md.dataset.modeSet });
@@ -252,7 +267,8 @@
 
   document.addEventListener("input", function (e) {
     var id = e.target.id;
-    if (id === "font-size-slider") {
+    if (id === "glass-range") PGTheme.set({ transparency: Number(e.target.value) });
+    else if (id === "font-size-slider") {
       var v = parseInt(e.target.value, 10);
       $("font-size-input").value = v;
       PGTheme.set({ fontSize: v / 100 });

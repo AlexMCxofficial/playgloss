@@ -4,7 +4,7 @@ Enable **Advanced Mode** and save the shared PlayGloss signaling URL or your own
 
 ## Shared PlayGloss service
 
-In **Settings → Advanced Mode → Internet hosting**, choose **Use defaults**, confirm, then select **Save**. The shared PlayGloss service may be unavailable when it reaches its usage limits. The steps below set up your own service.
+In **Settings → Advanced Mode → Internet hosting**, choose **Use defaults**, confirm, then select **Save**. The shared PlayGloss service has no TURN relay in 0.3.4. Hosts and guests must choose **Share IP and connect** to play directly unless they previously saved consent for that service and role. The other side could see your public IP address before lobby approval. Choose **Cancel** to decline. The shared service may also be unavailable if it reaches its usage limits.
 
 ## Free HTTPS URL with Cloudflare Workers
 
@@ -44,13 +44,13 @@ Open `http://localhost:8000/`, enable **Advanced Mode**, and save `http://localh
 
 For a public Node deployment, run `node online/server.mjs` behind an HTTPS reverse proxy. It listens on `127.0.0.1:8787` by default. Set `HOST` and `PORT` as needed. Run one process per public URL because Node keeps the room state in memory. The proxy should forward `/v1/rooms` and its subpaths and rate-limit room creation and guest reservations.
 
-## When a guest cannot connect
+## Protect player IP addresses with TURN
 
-Signaling introduces the peers. The game uses encrypted WebRTC data channels, and some mobile or managed networks need a separate TURN relay. If you already operate a TURN service such as coturn, enable its shared-secret credentials and configure:
+A signaling URL alone does not provide a relay. With TURN configured, 0.3.4 clients use relay-only WebRTC and skip public STUN. If the relay fails, check its credentials and reachability. Without TURN, hosts and guests must explicitly accept a direct connection that could reveal their IP addresses before lobby approval. If you already operate a TURN service such as coturn, enable its shared-secret credentials and configure:
 
 - `PLAYGLOSS_TURN_URLS` with comma-separated TURN URLs. Include TLS over TCP when available.
 - `PLAYGLOSS_TURN_SECRET` with the service’s shared secret. For Cloudflare, run `npx --yes wrangler@4 secret put PLAYGLOSS_TURN_SECRET --config online/wrangler.jsonc` and set the URLs as a Worker variable. Keep the secret out of PlayGloss settings, the repository and room links.
-- `PLAYGLOSS_STUN_URLS` with your comma-separated STUN URLs if you want to change the default Google endpoint.
+- `PLAYGLOSS_STUN_URLS` controls direct connections only. Set a comma-separated list to replace Google STUN, or an empty string to omit STUN.
 
 The signaling service issues TURN credentials that last one hour. Configure the relay’s connection and bandwidth limits. The Cloudflare Worker provides signaling. TURN availability and cost depend on the relay you use. [WebRTC signaling and ICE](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling)
 

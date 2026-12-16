@@ -5,6 +5,9 @@ var PGDocs = (function () {
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var save = function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 
+  var fields = ["chapter","page","description"];
+  function show(key) { return read("docs-search-" + key) !== "off"; }
+  function setShow(key, on) { save("docs-search-" + key, on ? "on" : "off"); changed(); }
   function side() { return read(KEY_SIDE) === "right" ? "right" : "left"; }
   function shownSide() { return phoneQuery.matches ? "left" : side(); }
   function open() { return read(KEY_OPEN) !== "closed"; }
@@ -25,11 +28,11 @@ var PGDocs = (function () {
     else if (query.addListener) query.addListener(changed);
   }
   listen(phoneQuery); listen(wideQuery);
-  window.addEventListener("storage", function (e) { if (e.key === KEY_SIDE || e.key === KEY_OPEN || e.key === null) changed(); });
+  window.addEventListener("storage", function (e) { if (e.key === KEY_SIDE || e.key === KEY_OPEN || !e.key || e.key.startsWith("docs-search-")) changed(); });
 
   apply();
   return {
-    side, shownSide, open, isPhone, isWide,
+    fields, show, setShow, side, shownSide, open, isPhone, isWide,
     setSide, setOpen,
     subscribe: function (f) { subs.push(f); }
   };
