@@ -13,12 +13,6 @@ Spin the wheel and guess what an English word means. Race to 100 points on one s
 > [!WARNING]
 > **PlayGloss versions below 0.3.5 can no longer host or join shared Internet rooms.** Both the host and guests need PlayGloss 0.3.5 or later to use the shared service.
 
-## 0.3.5 release notes
-
-- Update hosts and guests together. Shared rooms now use end-to-end encrypted WebSockets over Cloudflare Workers Free. Earlier clients cannot create or join shared rooms. Offline games and local network rooms keep their existing transports.
-- Custom WebRTC rooms use TURN exclusively when supplied. You can remember approval for direct connections and turn the warning back on in Settings.
-- Tinted Liquid Glass uses a WebKit-compatible color fill. Background blur and both Clear translucency controls pair a slider with an editable number. App icon buttons are disabled on Linux and Android.
-
 ## Download
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
