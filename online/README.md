@@ -7,6 +7,12 @@
 3. Guests open the invite, enter their names and join. Approve requests and start the game. Keep the host app or tab open. No separate server computer, Cloudflare account, payment method or Cloudflare Realtime setup is needed for players.
 4. Guests can reconnect while the host remains online. If the host socket closes, start a fresh room. If free quotas are exhausted, wait and try again. There is no direct fallback.
 
+## Browser origins
+
+Deploy the updated Worker or restart the updated Node server to apply the 0.3.6 checks. The default list allows PlayGloss on Cloudflare Pages, GitHub Pages and the packaged Tauri apps. To use a separate web client, set `PLAYGLOSS_ORIGINS` in the Worker variables or Node environment to comma-separated origins such as `https://games.example.org,http://localhost:8080`. Include the scheme and any non-default port. Omit paths and trailing slashes.
+
+The service rejects unlisted browser origins before room creation or a WebSocket upgrade. Clients without an Origin header can still connect. Keep invites private and retain room authentication.
+
 ## Update the existing shared Worker
 
 These steps are for the operator of `playgloss-signaling.playgloss.workers.dev`. Other addresses are treated as custom WebRTC signaling services by the client.

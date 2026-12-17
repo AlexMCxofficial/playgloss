@@ -18,9 +18,10 @@ async function main() {
 
   const server = createSignalingServer({ stunUrls: [], turnUrls: ["turn:turn.example.org"], turnSecret: "test-secret" });
   const handle = server.listeners("request")[0];
-  async function invokeNode(url, method, secret, signal, expected = 200) {
+  async function invokeNode(url, method, secret, signal, expected = 200, origin) {
     const req = Object.assign(Readable.from(signal ? [Buffer.from(JSON.stringify({ signal }))] : []),
       { url, method, headers: secret ? { authorization: "Bearer " + secret } : {} });
+    if (origin) req.headers.origin = origin;
     const headers = new Map();
     let status, result;
     const response = {
@@ -31,10 +32,16 @@ async function main() {
     await handle(req, response);
     assert.equal(status, expected);
     assert.equal(headers.get("Cache-Control"), "no-store");
+    assert.equal(headers.get("Access-Control-Allow-Origin"), expected === 403 ? undefined : origin);
+    assert.equal(headers.get("Vary"), "Origin");
     return result;
   }
   async function exercise(invoke) {
     const base = "/v1/rooms";
+    await invoke(base, "OPTIONS", null, null, 204, "https://playgloss.pages.dev");
+    await invoke(base, "OPTIONS", null, null, 204, "tauri://localhost");
+    await invoke(base, "POST", null, null, 403, "https://playgloss.pages.dev.example.org");
+    await invoke(base, "POST", null, null, 403, "null");
     assert.equal((await invoke("/", "GET")).status, "ok");
     await invoke(base, "OPTIONS", null, null, 204);
     const host = await invoke(base, "POST", null, null, 201);
@@ -128,14 +135,17 @@ async function main() {
       }
     }
   };
-  async function invokeWorker(path, method, secret, signal, expected = 200) {
+  async function invokeWorker(path, method, secret, signal, expected = 200, origin) {
     const headers = secret ? { Authorization: "Bearer " + secret } : {};
+    if (origin) headers.Origin = origin;
     const body = signal ? JSON.stringify({ signal }) : undefined;
     const response = await worker.fetch(new Request(svc + path, { method, headers, body }), env);
+    assert.equal(response.headers.get("Access-Control-Allow-Origin"), expected === 403 ? null : origin || null);
     assert.equal(response.status, expected, method + " " + path);
     assert.equal(response.headers.get("Cache-Control"), "no-store");
     return expected === 204 ? null : response.json();
   }
+  await invokeWorker("/v2/relay", "GET", null, null, 403, "https://example.org");
   await exercise(invokeWorker);
   await exerciseClassroom(invokeWorker);
   const lease = await invokeWorker("/v1/rooms", "POST", null, null, 201);

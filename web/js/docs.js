@@ -4,8 +4,18 @@
   var P = window.PGDocs, article = $("docs-article"), nav = $("docs-nav"), sidebar = $("docs-sidebar");
   var input = $("docs-search-input"), results = $("docs-search-results"), pager = $("docs-pager");
   var toggle = $("docs-sidebar-toggle"), menuBtn = $("docs-menu-btn"), closeBtn = $("docs-close"), backdrop = $("docs-backdrop");
-  var groups = [], pages = [], byId = {}, current = null, drawerOpen = false, pendingTerms = null, expanded = {};
+  var groups = [], pages = [], byId = Object.create(null), current = null, drawerOpen = false, pendingTerms = null, expanded = {};
   var SVG_CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+
+  const start = $("reading-start"), lesson = $("lesson");
+  let unlocked = -1, set;
+  start.hidden = !P.reading().enabled;
+  if (start.hidden) article.querySelector('[data-group="ReadingGloss"]').remove();
+  function sync() {
+    if (start.hidden !== !P.reading().enabled) location.reload();
+  }
+  window.addEventListener("storage", sync);
+  window.addEventListener("pageshow", sync);
 
   Array.prototype.forEach.call(article.querySelectorAll("section[data-doc]"), function (el) {
     var id = el.getAttribute("data-doc"), gid = id.split("/")[0], g = groups.filter(function (x) { return x.id === gid; })[0];
@@ -72,6 +82,24 @@
 
   function show(id, fromSearch) {
     var page = byId[id] || pages[0];
+    if (unlocked >= 0) {
+      if (unlocked === pages.length) return;
+      if (!byId[id] || page.index > unlocked) page = pages[unlocked];
+      if (page.id !== hashId()) history.replaceState(null, "", "#" + page.id);
+      nav.querySelectorAll("[data-page]").forEach(a => {
+        const p = byId[a.dataset.page];
+        if (p.index > unlocked) {
+          a.removeAttribute("href");
+          a.setAttribute("aria-disabled", "true");
+          a.title = "Finish the previous section first";
+        } else {
+          a.href = "#" + p.id;
+          a.removeAttribute("aria-disabled");
+          a.title = "";
+        }
+      });
+      renderLesson(page);
+    }
     clearMarks();
     pages.forEach(function (p) { p.el.hidden = p !== page; });
     Array.prototype.forEach.call(document.querySelectorAll("[data-page]"), function (a) {
@@ -81,7 +109,7 @@
     $("docs-breadcrumb").textContent = page.group.title + " \u203A " + page.title;
     $("docs-menu-current").textContent = page.title;
     document.title = page.title + " - Documentation - PlayGloss";
-    paintPager();
+    if (unlocked < 0) paintPager();
     var hit = fromSearch ? markTerms(page.el, pendingTerms) : null;
     pendingTerms = null;
     if (hit) hit.scrollIntoView({ block: "center" });
@@ -222,13 +250,157 @@
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
-    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")) {
+    if (unlocked < 0 && e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")) {
       e.preventDefault();
       if (P.isWide()) { if (!P.open()) P.setOpen(true); } else setDrawer(true);
       input.focus();
     }
   });
 
+  start.onclick = () => {
+    if (unlocked >= 0) {
+      if (unlocked === pages.length || confirm("Leave ReadingGloss and lose this run?")) location.reload();
+      return;
+    }
+    const r = P.reading();
+    if (!r.enabled) return;
+    set = r.set || 1 + Math.floor(Math.random() * 10);
+    if (r.shuffle(r.set, "chapters")) {
+      for (let i = groups.length - 1; i; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [groups[i], groups[j]] = [groups[j], groups[i]];
+      }
+    }
+    groups.forEach(g => nav.append(g.wrap));
+    pages = groups.flatMap(g => g.pages);
+    pages.forEach((p, index) => {
+      p.index = index;
+      p.questions = readingSet(p.id, set, field => r.shuffle(r.set, field));
+    });
+    expanded = {};
+    unlocked = 0;
+    input.value = "";
+    renderResults();
+    input.parentNode.hidden = pager.hidden = true;
+    lesson.hidden = false;
+    document.body.classList.add("reading");
+    document.querySelector(".docs-header h1").textContent = "ReadingGloss";
+    start.setAttribute("aria-label", start.title = "Exit ReadingGloss");
+    start.setAttribute("aria-pressed", "true");
+    show(pages[0].id);
+    layout();
+  };
+
+  function add(parent, tag, text, cls) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (cls) node.className = cls;
+    parent.append(node);
+    return node;
+  }
+  function action(parent, text, run) {
+    const btn = add(parent, "button", text, "small");
+    btn.onclick = run;
+    return btn;
+  }
+  function renderLesson(page) {
+    const qs = page.questions;
+    lesson.replaceChildren();
+    $("docs-breadcrumb").dataset.progress = "Set " + set + " · Section " + (page.index + 1) + " / " + pages.length;
+    add(lesson, "h2", "Reading check");
+    const checks = qs.map((q, i) => {
+      const box = add(lesson, "fieldset", "");
+      add(box, "legend", (i + 1) + ". " + q.prompt);
+      const choices = q.choices.map(choice => {
+        const label = add(box, "label", ""), radio = add(label, "input", "");
+        radio.type = "radio";
+        radio.name = "answer-" + i;
+        radio.checked = choice === q.pick;
+        radio.onchange = () => { q.pick = choice; update(); };
+        label.append(choice);
+        return radio;
+      });
+      const msg = add(box, "p", "", "note");
+      msg.setAttribute("role", "status");
+      const btn = action(box, "Submit answer", () => { submit(q); update(); });
+      return () => {
+        choices.forEach((radio, j) => {
+          radio.disabled = q.score != null || q.attempts.includes(q.choices[j]);
+          radio.checked = q.pick === q.choices[j];
+        });
+        btn.hidden = q.score != null;
+        btn.disabled = !q.pick;
+        msg.textContent = q.score === 0 ? "Incorrect · 0 points. Answer: " + q.answer :
+          q.score ? "Correct · +" + q.score : q.attempts.length ? "Incorrect. Try once more for half a point." : "";
+      };
+    });
+    const next = pages[page.index + 1];
+    const batch = action(lesson, "Submit section", () => {
+      qs.forEach(submit);
+      update();
+      if (!batch.hidden) lesson.querySelector("input:enabled").focus();
+      else go.focus();
+    });
+    const go = action(lesson, !next ? "See results" : "Continue to next " + (next.group === page.group ? "sub-chapter" : "chapter"), () => {
+      if (!next) return finish();
+      unlocked = Math.max(unlocked, next.index);
+      expanded = {};
+      show(next.id);
+      $("docs-main").focus();
+    });
+    function submit(q) {
+      if (!q.pick || q.score != null) return;
+      q.attempts.push(q.pick);
+      if (q.pick === q.answer) q.score = q.attempts.length === 1 ? 1 : .5;
+      else if (q.attempts.length === 2) q.score = 0;
+      else q.pick = null;
+    }
+    function update() {
+      checks.forEach(refresh => refresh());
+      batch.hidden = qs.every(q => q.score != null);
+      batch.disabled = qs.some(q => q.score == null && !q.pick);
+      go.hidden = !batch.hidden;
+    }
+    update();
+  }
+
+  function finish() {
+    unlocked = pages.length;
+    article.hidden = sidebar.hidden = toggle.hidden = true;
+    document.body.classList.add("reading-done");
+    $("docs-breadcrumb").removeAttribute("data-progress");
+    $("docs-breadcrumb").textContent = "Set " + set + " · Complete";
+    lesson.replaceChildren();
+    const all = pages.flatMap(p => p.questions);
+    const score = all.reduce((total, q) => total + q.score, 0);
+    const result = add(lesson, "div", "", "reading-result");
+    add(result, "strong", score);
+    add(result, "span", " / " + all.length);
+    add(result, "h2", "Accuracy " + +(100 * score / all.length).toFixed(2) + "%");
+    const reveal = action(result, "Review answers", () => {
+      review.hidden = !review.hidden;
+      reveal.textContent = review.hidden ? "Review answers" : "Hide answers";
+      reveal.setAttribute("aria-expanded", !review.hidden);
+      if (review.childElementCount) return;
+      pages.forEach(p => {
+        add(review, "h3", p.group.title + " › " + p.title);
+        p.questions.forEach(q => {
+          const item = add(review, "div", "", "reading-item");
+          add(item, "strong", q.prompt);
+          q.attempts.forEach((a, i) => add(item, "div", (i ? "Second" : "First") + " · " + (a === q.answer ? "Correct" : "Incorrect") + " — " + a));
+          add(item, "div", q.score ? "+" + q.score : "0 points · Answer: " + q.answer, "note");
+        });
+      });
+    });
+    reveal.setAttribute("aria-expanded", "false");
+    action(result, "Back to documentation", () => location.reload());
+    const review = add(lesson, "div", "");
+    review.hidden = true;
+    window.scrollTo(0, 0);
+    reveal.focus();
+  }
+
+  $("docs-main").tabIndex = -1;
   buildNav();
   window.addEventListener("hashchange", fromHash);
   layout();

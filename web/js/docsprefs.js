@@ -5,6 +5,16 @@ var PGDocs = (function () {
   var read = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } };
   var save = function (k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } };
 
+  const key = "playgloss.debug.hidden.reading.challenge";
+  function reading() {
+    const set = Number(read(key + ".set"));
+    return {
+      key, unlocked: read(key) !== null, enabled: read("advanced-mode") === "1" && read(key) === "1",
+      set: Number.isInteger(set) && set >= 1 && set <= 10 ? set : 0,
+      shuffle: (id, field) => read(key + "." + id + "." + field) !== "0"
+    };
+  }
+
   var fields = ["chapter","page","description"];
   function show(key) { return read("docs-search-" + key) !== "off"; }
   function setShow(key, on) { save("docs-search-" + key, on ? "on" : "off"); changed(); }
@@ -32,7 +42,7 @@ var PGDocs = (function () {
 
   apply();
   return {
-    fields, show, setShow, side, shownSide, open, isPhone, isWide,
+    reading, fields, show, setShow, side, shownSide, open, isPhone, isWide,
     setSide, setOpen,
     subscribe: function (f) { subs.push(f); }
   };

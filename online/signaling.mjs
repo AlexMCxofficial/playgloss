@@ -6,7 +6,13 @@ const negotiationLease = 40_000;
 const signalLimit = 64 * 1024;
 const maxRoomPlayers = 128;
 const routePattern = /^\/v1\/rooms(?:\/([a-f0-9]{32})(?:\/([a-f0-9]{32}))?)?$/;
-const commonHeaders = { "Access-Control-Allow-Origin": "*", "Cache-Control": "no-store" };
+const origins = ["https://playgloss.pages.dev", "https://alexmcxofficial.github.io",
+  "tauri://localhost", "https://tauri.localhost", "http://tauri.localhost"];
+
+export function allowed(origin, extra = []) {
+  return origin == null || origins.includes(origin) ||
+    (origin !== "null" && origin !== "*" && !!origin && extra.includes(origin));
+}
 const token = () => randomBytes(32).toString("base64url");
 
 export const roomId = () => randomBytes(16).toString("hex");
@@ -15,6 +21,7 @@ export const failure = (status, message) => result(status, { error: message });
 
 export function signalingOptions(env) {
   return {
+    extraOrigins: env.PLAYGLOSS_ORIGINS?.split(",").map(s => s.trim()),
     stunUrls: env.PLAYGLOSS_STUN_URLS?.split(",").filter(Boolean),
     turnUrls: env.PLAYGLOSS_TURN_URLS?.split(",").filter(Boolean),
     turnSecret: env.PLAYGLOSS_TURN_SECRET
@@ -40,7 +47,9 @@ export function route(method, path) {
   return { roomId: match[1], peerId: match[2] };
 }
 
-export function headersFor(status) {
+export function headersFor(status, origin) {
+  const commonHeaders = { "Cache-Control": "no-store", Vary: "Origin", "X-Content-Type-Options": "nosniff" };
+  if (origin) commonHeaders["Access-Control-Allow-Origin"] = origin;
   if (status !== 204) return { ...commonHeaders, "Content-Type": "application/json; charset=utf-8" };
   return {
     ...commonHeaders,

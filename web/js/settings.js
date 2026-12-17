@@ -212,6 +212,43 @@
     $("direct-warning-status").textContent = enabled ? "Warning is on." : "Warning is off.";
   }
 
+  const info = $("reading-info"), dialog = $("reading-dialog"), sets = $("reading-set");
+  const key = PGDocs.reading().key, flags = $("reading-config").querySelectorAll("input");
+  for (let i = 1; i <= 10; i++) sets.add(new Option("Set " + i, i));
+  sets.onchange = () => { localStorage.setItem(key + ".set", sets.value); paintAdvanced(); };
+  flags.forEach(box => box.onchange = () => localStorage.setItem(key + "." + sets.value + "." + box.value, +box.checked));
+  document.querySelectorAll("[data-reading]").forEach(b => b.onclick = () => {
+    localStorage.setItem(key, b.dataset.reading);
+    paintAdvanced();
+  });
+  info.onclick = () => {
+    const [left, right] = dialog.querySelectorAll("button"), message = $("reading-message");
+    function finish(enable) {
+      if (PGAdvanced.enabled()) {
+        if (enable) localStorage.setItem(key, "1");
+        else localStorage.removeItem(key);
+      }
+      dialog.close();
+      paintAdvanced();
+    }
+    const disable = PGDocs.reading().unlocked;
+    dialog.className = disable ? "" : "inverted";
+    message.textContent = disable ? 'Disable "' + key + '"?' : "Ahoy user! ye 'ave found a 'idden secret game, wanna continue arr, mate?";
+    left.textContent = disable ? "Cancel" : "Go Back";
+    right.textContent = disable ? "Disable" : "Continue";
+    left.onclick = () => dialog.close();
+    right.onclick = disable ? () => finish(false) : () => {
+      dialog.className = "pirate";
+      message.textContent = "Sign the ship’s articles, matey?";
+      left.textContent = "Accept";
+      right.textContent = "Deny";
+      left.onclick = () => finish(true);
+      right.onclick = () => dialog.close();
+      right.focus();
+    };
+    dialog.showModal();
+  };
+
   function paintAdvanced() {
     paintDirectWarning();
     var adv = PGAdvanced.enabled();
@@ -219,6 +256,14 @@
       b.setAttribute("aria-pressed", (b.dataset.advancedSet === "on") === adv);
     });
     $("advanced-note").hidden = !adv;
+    info.disabled = !adv;
+    const r = PGDocs.reading();
+    $("reading-options").hidden = !r.unlocked;
+    $("reading-key").textContent = key;
+    pressed("data-reading", r.enabled ? "1" : "0");
+    $("reading-config").hidden = !r.enabled;
+    sets.value = r.set;
+    flags.forEach(box => box.checked = r.shuffle(r.set, box.value));
     var hiddenRate = $("advanced-hidden-rate");
     hiddenRate.hidden = !PGAdvanced.hiddenUnlocked();
     hiddenRate.classList.toggle("is-off", !adv);

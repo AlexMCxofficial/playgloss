@@ -71,7 +71,7 @@ var PGTheme = (function () {
     var height = st.compress ? Math.min(64, image.naturalHeight || 64) : image.naturalHeight;
     canvas.width = width;
     canvas.height = Math.min(height, 128);
-    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    var ctx = canvas.getContext("2d");
     var sums = [0, 0, 0], weight = 0;
     for (var y = 0; y < height; y += canvas.height) {
       var rows = Math.min(canvas.height, height - y);
@@ -84,6 +84,7 @@ var PGTheme = (function () {
         for (var c = 0; c < 3; c++) sums[c] += pixels[i + c] * alpha;
       }
     }
+    canvas.width = canvas.height = 1;
     if (!weight) return null;
     var color = hex(sums.map(function (sum) { return sum / weight; }));
     var bg = mix(color, "#080a10", .68), surface = mix(bg, "#ffffff", .14);
@@ -99,11 +100,17 @@ var PGTheme = (function () {
     palette = null;
     if (!poster) return;
     var image = new Image();
-    image.onload = function () {
+    image.onload = function sample() {
       if (poster !== sampledPoster) return;
       try { palette = imagePalette(image); } catch (e) { palette = null; }
+      if (!palette && image.onload) {
+        image.onload = null;
+        requestAnimationFrame(sample);
+        return;
+      }
       apply();
     };
+    image.onerror = function () { if (poster === sampledPoster) sampledPoster = null; };
     image.src = poster;
   }
   function setWallpaperPoster(poster) {
@@ -150,7 +157,10 @@ var PGTheme = (function () {
     s.removeProperty("color-scheme");
     s.removeProperty("--bg-image"); s.removeProperty("--bg-fit"); s.removeProperty("--bg-blur");
     root.setAttribute("data-bg", "scheme");
-    if (imageLook) paintColors(s, imageLook.bg);
+    if (imageLook) {
+      paintColors(s, imageLook.bg);
+      s.setProperty("--veil", "rgba(" + rgb(imageLook.bg).join(",") + ",.76)");
+    } else s.removeProperty("--veil");
     if (st.bgType === "color") {
       paintColors(s, st.bgColor);
       root.setAttribute("data-bg", "color");
@@ -164,9 +174,9 @@ var PGTheme = (function () {
   function paintColors(s, bg) {
     var dark = ratio(bg, "#ffffff") >= ratio(bg, "#000000"), fg = dark ? "#ffffff" : "#111111";
     s.setProperty("--bg", bg); s.setProperty("--fg", fg);
-    s.setProperty("--surface", "color-mix(in srgb," + bg + " 86%," + fg + ")");
-    s.setProperty("--border", "color-mix(in srgb," + bg + " 72%," + fg + ")");
-    s.setProperty("--muted", "color-mix(in srgb," + fg + " 78%," + bg + ")");
+    s.setProperty("--surface", mix(bg, fg, .14));
+    s.setProperty("--border", mix(bg, fg, .28));
+    s.setProperty("--muted", mix(fg, bg, .22));
     s.setProperty("color-scheme", dark ? "dark" : "light");
   }
 

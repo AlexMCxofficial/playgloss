@@ -115,7 +115,7 @@ The wheel, rules, interface, name filters, color picker, profile editor, setting
 
 ## Made with AI assistance
 
-Claude by Anthropic helped write the original code. Codex by OpenAI helped implement versions 0.2.6, 0.2.7, 0.3.0 and 0.3.4. PlayGloss Contributors decide which features to build. See "How this project was made" in `README.md`.
+Claude by Anthropic helped write the original code. Codex by OpenAI helped implement versions 0.2.6, 0.2.7, 0.3.0, 0.3.4 and 0.3.6. PlayGloss Contributors decide which features to build. See "How this project was made" in `README.md`.
 
 ## Media playback
 

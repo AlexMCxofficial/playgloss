@@ -1,0 +1,1 @@
+Improved wallpaper colors and documentation on small screens. Updated online services check browser origins. Curious readers might notice something new in Settings.

@@ -13,6 +13,8 @@ Spin the wheel and guess what an English word means. Race to 100 points on one s
 > [!WARNING]
 > **PlayGloss versions below 0.3.5 can no longer host or join shared Internet rooms.** Both the host and guests need PlayGloss 0.3.5 or later to use the shared service.
 
+Version 0.3.6 improves wallpaper themes and mobile documentation. The updated online services check browser origins for signaling and relay connections. Self-hosting? See the [origin settings](online/README.md#browser-origins).
+
 ## Download
 
 Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
@@ -293,7 +295,7 @@ For Mac/Linux use `python3 -m venv .venv`, `source .venv/bin/activate`, and repl
 PlayGloss is maintained by PlayGloss Contributors, the team that decides which features to build. The project uses AI assistance, including Claude by Anthropic and Codex by OpenAI.
 
 - **PlayGloss Contributors** maintain the rules, odds, game modes, and design, and handle testing, builds, and releases.
-- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement versions 0.2.6, 0.2.7, 0.3.0 and 0.3.4.
+- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement versions 0.2.6, 0.2.7, 0.3.0, 0.3.4 and 0.3.6.
 - The word meanings come from Princeton WordNet. The project supplied the app icon and Easter egg screen design.
 
 Everything is open source under the MIT License, so you can read all of it. If you contribute, please say so in your pull request if you used an AI tool.

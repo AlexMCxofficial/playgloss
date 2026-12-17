@@ -3,7 +3,7 @@
   --accent:#1565c0;--on-accent:#fff;
   --font-family:Lato,"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
   --font-size:1;
-  --bg-image:none;--bg-fit:cover;--bg-blur:0px;--wallpaper-veil:30%;
+  --bg-image:none;--bg-fit:cover;--bg-blur:0px;--veil:color-mix(in srgb,var(--bg) 30%,transparent);
   color-scheme:dark;
 }
 :root[data-theme="light"]{
@@ -25,11 +25,10 @@ body{
   font-size:1rem;line-height:1.5;
 }
 html[data-bg="image"] body{background:transparent}
-html[data-scheme="image"]{--wallpaper-veil:76%}
 html[data-bg="image"] body::before{
   content:"";position:fixed;inset:-40px;z-index:-1;pointer-events:none;
   background-color:var(--bg);
-  background-image:linear-gradient(color-mix(in srgb,var(--bg) var(--wallpaper-veil),transparent),color-mix(in srgb,var(--bg) var(--wallpaper-veil),transparent)),var(--bg-image);
+  background-image:linear-gradient(var(--veil),var(--veil)),var(--bg-image);
   background-size:cover,var(--bg-fit);background-position:center;background-repeat:no-repeat;
   filter:blur(var(--bg-blur));
 }
@@ -714,7 +713,7 @@ main.docs-content{flex:1 1 0;min-width:0;max-width:46rem;margin:0;padding:1rem 0
 .profile-card-motion{position:absolute;inset:0;z-index:-1;opacity:.28}
 html[data-live-wallpaper] body::before{content:none}
 .wallpaper-layer{position:fixed;inset:-30px;z-index:-1;pointer-events:none;background-position:center;background-repeat:no-repeat;background-size:var(--bg-fit);filter:blur(var(--bg-blur))}
-.wallpaper-layer::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--bg) var(--wallpaper-veil),transparent)}
+.wallpaper-layer::after{content:"";position:absolute;inset:0;background:var(--veil)}
 .wallpaper-layer>div,.wallpaper-layer img,.wallpaper-layer video{width:100%;height:100%;object-fit:var(--bg-fit)}
 .bgpreview video,.bgpreview #bg-motion-preview img{display:block;width:min(100%,32rem);height:auto}
 @media(prefers-reduced-motion:reduce){.profile-sprite{animation:none}}
@@ -877,3 +876,34 @@ body[data-guest-theme] .bar-end{margin-inline-start:auto}
  .quiz-paced .quiz-choice-grid .quiz-option{padding:.5rem;font-size:1rem}
  .quiz-wheelbox:not(.quiz-wheel-small){width:min(100%,13rem,36vh)}
 }
+
+#reading-start[hidden],#lesson [hidden],.reading .docs-search,.reading .docs-header>p:last-child,.reading-done .docs-menubar,.reading-done .toggle[hidden],.reading-done .docs-sidebar{display:none}
+#reading-start[aria-pressed=true],#lesson label:has(:checked){background:var(--accent);color:var(--on-accent)}
+#reading-dialog,#reading-key,#lesson{overflow-wrap:anywhere}
+#reading-dialog.inverted button{transform:rotate(180deg)}
+#reading-dialog.pirate button:first-child{background:#b91c1c;color:white}
+#reading-dialog.pirate button:last-child{background:#86efac;color:#052e16}
+#reading-options .setrow{grid-template-columns:minmax(0,1fr) auto}
+#reading-config label{display:flex;align-items:center;gap:.6rem;min-height:44px}
+#reading-config select{font:inherit;padding:.45rem}
+.reading .docs-layout{max-width:none;justify-content:flex-start}
+.reading .docs-content{margin-inline:auto}
+.reading .docs-pages [aria-disabled]{opacity:.55;cursor:not-allowed}
+.reading .docs-pages [aria-disabled]::before{content:"🔒 ";font-size:.8em}
+.reading [data-progress]::before{content:attr(data-progress);display:block;font-weight:bold;color:var(--fg)}
+#lesson fieldset,.reading-item{min-width:0;margin:1rem 0;padding:1rem;background:var(--surface);border:1px solid var(--border);border-radius:1rem}
+#lesson legend{float:left;width:100%;font-weight:bold;margin-bottom:.6rem}
+#lesson label{clear:both;display:flex;align-items:center;gap:.6rem;min-height:44px;border:1px solid var(--border);border-radius:.65rem;padding:.6rem;margin:.4rem 0;cursor:pointer}
+#lesson input,#reading-config input{flex:none;width:1.15rem;height:1.15rem}
+#lesson button{margin:.35rem 0;white-space:normal}
+#lesson button:disabled{opacity:.55}
+#lesson>button,.reading-result button{width:100%}
+.reading-result{text-align:center;max-width:25rem;margin:auto;font-size:1.25rem}
+.reading-result strong{font-size:clamp(3rem,12vw,6rem)}
+@media(max-width:420px){
+  .reading .docs-layout{padding:0 .8rem}
+  #lesson fieldset{padding:.7rem}
+  #reading-options .setrow{grid-template-columns:1fr}
+}
+.docs-article code{overflow-wrap:anywhere}
+.docs-article pre{max-width:100%;overflow:auto}

@@ -1,6 +1,6 @@
 import { upgrade, accept, forward, disconnect } from "./relay.mjs";
 import { DurableObject } from "cloudflare:workers";
-import { apply, failure, headersFor, openRoom, readSignal, roomId, route, signalingOptions } from "./signaling.mjs";
+import { allowed, apply, failure, headersFor, openRoom, readSignal, roomId, route, signalingOptions } from "./signaling.mjs";
 
 const creationHeader = "X-PlayGloss-Create";
 const peerPrefix = "peer:";
@@ -21,19 +21,26 @@ const reply = ({ status, data }) =>
 
 export default {
   async fetch(request, env) {
+    const origin = request.headers.get("Origin");
+    if (!allowed(origin, signalingOptions(env).extraOrigins)) return reply(failure(403, "Origin denied."));
     const pathname = new URL(request.url).pathname;
     if (pathname.startsWith("/v2/")) return upgrade(request, env, roomId);
-    if (env.RELAY_ONLY && pathname !== "/") return reply(failure(410, "Update PlayGloss to use the shared relay."));
-    const path = route(request.method, new URL(request.url).pathname);
-    if (path.status) return reply(path);
-    const headers = new Headers();
-    if (request.headers.has("Authorization")) headers.set("Authorization", request.headers.get("Authorization"));
-    const id = path.roomId || roomId();
-    if (!path.roomId) headers.set(creationHeader, id);
-    try { return await env.ROOMS.getByName(id).fetch(new Request("https://room.internal" + pathname, { method: request.method, body: request.body, duplex: "half", headers })); }
-    catch { return reply(failure(503, "Signaling is busy. Try again shortly.")); }
+    const response = await signal(request, env, pathname);
+    return new Response(response.body, { status: response.status, headers: headersFor(response.status, origin) });
   }
 };
+
+async function signal(request, env, pathname) {
+  if (env.RELAY_ONLY && pathname !== "/") return reply(failure(410, "Update PlayGloss to use the shared relay."));
+  const path = route(request.method, new URL(request.url).pathname);
+  if (path.status) return reply(path);
+  const headers = new Headers();
+  if (request.headers.has("Authorization")) headers.set("Authorization", request.headers.get("Authorization"));
+  const id = path.roomId || roomId();
+  if (!path.roomId) headers.set(creationHeader, id);
+  try { return await env.ROOMS.getByName(id).fetch(new Request("https://room.internal" + pathname, { method: request.method, body: request.body, duplex: "half", headers })); }
+  catch { return reply(failure(503, "Signaling is busy. Try again shortly.")); }
+}
 
 export class SignalingRoom extends DurableObject {
   webSocketMessage(ws, data) { forward(this.ctx, ws, data); }

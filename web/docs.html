@@ -26,6 +26,7 @@
 <div class="bar-tools">
 <a class="toggle gear" href="settings.html" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 5.1 L10.2 2.0 L13.8 2.0 L14.1 5.1 L15.4 5.6 L17.9 3.6 L20.4 6.1 L18.4 8.6 L18.9 9.9 L22.0 10.2 L22.0 13.8 L18.9 14.1 L18.4 15.4 L20.4 17.9 L17.9 20.4 L15.4 18.4 L14.1 18.9 L13.8 22.0 L10.2 22.0 L9.9 18.9 L8.6 18.4 L6.1 20.4 L3.6 17.9 L5.6 15.4 L5.1 14.1 L2.0 13.8 L2.0 10.2 L5.1 9.9 L5.6 8.6 L3.6 6.1 L6.1 3.6 L8.6 5.6Z"/><circle cx="12" cy="12" r="2.8"/></svg></a>
 <a class="toggle market-button" href="marketplace.html" aria-label="Marketplace" title="Marketplace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16l-2-5H6L4 9Zm0 0v2a2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0 2 2 0 0 0 4 0V9M5 13v7h14v-7m-9 7v-4h4v4"/></svg></a>
+<button id="reading-start" class="toggle" type="button" aria-label="Start ReadingGloss" title="Start ReadingGloss" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></button>
 </div>
 <nav class="tabs" aria-label="Main">
 <a href="index.html">Home</a>
@@ -501,7 +502,7 @@
 <h2>Credits</h2>
 <p>Word meanings come from Princeton WordNet. Lato, Fira Code and JetBrains Mono use the SIL Open Font License. Third-party material is listed with its license in <a href="https://github.com/AlexMCxofficial/playgloss/blob/main/CREDITS.md">CREDITS.md</a>.</p>
 <p>Mediabunny and omggif process media locally. Marketplace wallpaper links credit 4K Wallpapers, Wallpaper Cave, Unsplash, Wallpapers.com, and Official Minecraft Wallpapers. PlayGloss is unaffiliated with these sites.</p>
-<p>PlayGloss Contributors maintain the project and decide which features to build. Claude by Anthropic helped write the original code, and Codex by OpenAI helped implement versions 0.2.6, 0.2.7, 0.3.0 and 0.3.4. The app icon and Easter egg screen design are original PlayGloss work.</p>
+<p>PlayGloss Contributors maintain the project and decide which features to build. Claude by Anthropic helped write the original code, and Codex by OpenAI helped implement versions 0.2.6, 0.2.7, 0.3.0, 0.3.4 and 0.3.6. The app icon and Easter egg screen design are original PlayGloss work.</p>
 <p>The GitHub Privacy Statement and Terms of Service, linked in the footer, apply to the repository on GitHub.</p>
 <h3>MIT License</h3>
 <p>Copyright 2026 ©︎ PlayGloss Contributors</p>
@@ -510,7 +511,13 @@
 <p>THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.</p>
 </section>
 
+<section data-doc="readinggloss/rules" data-group="ReadingGloss" data-title="Reading the Rules" hidden>
+<h2>Reading the Rules</h2>
+<p>Tap ⓘ beside Marketplace to start ReadingGloss. Read each section in order and choose one of four answers per question. Submit answers individually or check the whole section at once.</p>
+<p>A first-try correct answer earns one point. A successful retry earns half a point. After two misses you earn zero, but you can still move on. Finish the last section to review both attempts. Accuracy is your share of the available points.</p>
+</section>
 </article>
+<div id="lesson" hidden></div>
 <nav id="docs-pager" class="docs-pager" aria-label="Previous and next page"></nav>
 </main>
 </div>
@@ -524,6 +531,7 @@
 </ul>
 <p>PlayGloss has no ads, accounts or analytics.</p>
 </footer>
+<script src="js/reading.js"></script>
 <script src="js/docs.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
-import { apply, failure, headersFor, openRoom, readSignal, roomId, route, signalingOptions } from "./signaling.mjs";
+import { allowed, apply, failure, headersFor, openRoom, readSignal, roomId, route, signalingOptions } from "./signaling.mjs";
 
 export function createSignalingServer(options = {}) {
   const rooms = new Map();
@@ -30,9 +30,12 @@ export function createSignalingServer(options = {}) {
   }
 
   const server = createServer(async (req, res) => {
-    const response = await handle(req).catch(() => failure(500, "Signaling failed."));
+    const origin = req.headers.origin;
+    const accepted = allowed(origin, options.extraOrigins);
+    const response = accepted ? await handle(req).catch(() => failure(500, "Signaling failed."))
+      : failure(403, "Origin denied.");
     if (res.destroyed || res.headersSent) return;
-    for (const [name, value] of Object.entries(headersFor(response.status))) res.setHeader(name, value);
+    for (const [name, value] of Object.entries(headersFor(response.status, accepted && origin))) res.setHeader(name, value);
     res.writeHead(response.status).end(response.data === undefined ? undefined : JSON.stringify(response.data));
   });
   server.requestTimeout = 15_000;
