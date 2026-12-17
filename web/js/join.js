@@ -11,7 +11,7 @@
 
   var link = Link.locationInfo(location, !!window.__TAURI__);
   if (!link) { $("join-status").textContent = "Open the full invite link from your host."; $("join").hidden = false; return; }
-  if (link.room && !PGInternet.supported()) {
+  if (link.room && !PGInternet.supported(link.server)) {
     $("join").hidden = false;
     RoomControls.browserFallback($("join-status"));
     return;

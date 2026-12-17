@@ -905,7 +905,7 @@
     if (!app && !advanced) {
       var unlock = h("p", "note", "To host internet rooms, enable "), advancedSettings = h("a", "", "Advanced Mode");
       advancedSettings.href = "settings.html#advanced-section";
-      unlock.append(advancedSettings, " and set up a signaling service.");
+      unlock.append(advancedSettings, " and choose an Internet service.");
       box.append(unlock);
       return;
     }
@@ -925,8 +925,8 @@
       return;
     }
     var canHost = true;
-    if (internetRoom && !PGInternet.supported()) {
-      var runtime = h("p", "note", "This runtime does not support WebRTC. ");
+    if (internetRoom && PGInternet.endpoint() && !PGInternet.supported()) {
+      var runtime = h("p", "note", "This runtime lacks WebSocket or WebRTC support for this service. ");
       if (window.__TAURI__) {
         var browser = h("a", "", "Host from the PlayGloss website");
         browser.href = PGInternet.website + "play.html";
@@ -935,7 +935,7 @@
       box.appendChild(runtime);
       canHost = false;
     } else if (internetRoom && !PGInternet.endpoint()) {
-      var service = h("p", "note", "Set a signaling service URL in "), settings = h("a", "", "Settings");
+      var service = h("p", "note", "Choose an Internet service in "), settings = h("a", "", "Settings");
       var guide = h("a", "", "Free internet hosting setup");
       settings.href = "settings.html#advanced-section";
       guide.href = "docs.html#online-play/signaling";
@@ -1600,12 +1600,13 @@
     }
   }
 
-  function onHostStop() {
-    if (!hosting) return;
+  function onHostStop(message) {
+    if (!hosting && !message) return;
     host = null;
     hosting = false;
     hostCfg = null;
     showSetup();
+    if (message) notice(message);
   }
 
   function render() {

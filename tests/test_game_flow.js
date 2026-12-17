@@ -182,7 +182,7 @@ function sandbox(htmlFile, extra) {
     assert.match(setup.textContent, /enable Advanced Mode/);
     storage.set("advanced-mode", "1");
     click(B.page, btn(setup, "Host a game"));
-    assert.match(setup.textContent, /Set a signaling service URL/);
+    assert.match(setup.textContent, /Choose an Internet service/);
     assert(buttons(setup).filter(b => b.textContent === "Host a game").at(-1).disabled);
     storage.set("playgloss-signaling", "https://example.workers.dev");
     click(B.page, btn(setup, "Host a game"));

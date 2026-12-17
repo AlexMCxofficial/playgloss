@@ -27,7 +27,7 @@
     $("glass-clear").hidden = s.glass !== "clear";
     $("glass-tint").hidden = s.glass !== "tinted";
     $("glass-range").value = s.transparency;
-    $("glass-value").textContent = s.transparency + "%";
+    if ($("glass-value") !== document.activeElement) $("glass-value").value = s.transparency;
     if (s.glass === "tinted" && !glassPicker) {
       glassPicker = ColorPicker.create({ value: s.tint, onChange: tint => PGTheme.set({ tint }) });
       $("glass-tint").appendChild(glassPicker.el);
@@ -72,7 +72,7 @@
     }
     pressed("data-bg-fit", s.bgFit);
     $("bg-blur-slider").value = s.bgBlur;
-    $("bg-blur-value").textContent = s.bgBlur;
+    if ($("bg-blur-value") !== document.activeElement) $("bg-blur-value").value = s.bgBlur;
     var preview = $("bg-image-preview"), saved = PGWallpaper.get(), poster = saved ? saved.poster : s.bgImage;
     preview.hidden = !poster;
     if (poster) $("bg-image-preview-img").src = poster;
@@ -126,13 +126,18 @@
   }
 
   var iconPicker, iconStatus = $("app-icon-status"), translucency = $("app-icon-translucency");
+  var iconDisabled = /Android|Linux/i.test(navigator.userAgent + " " + navigator.platform);
   function paintIcon() {
+    if (iconDisabled) {
+      iconStatus.textContent = "App icon changes are unavailable on Linux and Android.";
+      return;
+    }
     var icon = PGAppIcon.get();
     pressed("data-icon-style", icon.style);
     $("app-icon-clear").hidden = icon.style !== "clear";
     $("app-icon-tint").hidden = icon.style !== "tinted";
     translucency.value = icon.translucency;
-    $("app-icon-translucency-value").textContent = icon.translucency + "%";
+    if ($("app-icon-translucency-value") !== document.activeElement) $("app-icon-translucency-value").value = icon.translucency;
     if (icon.style === "tinted" && !iconPicker) {
       iconPicker = ColorPicker.create({ value: icon.color, onChange: function (color) { saveIcon({ color }); } });
       $("app-icon-tint").append(iconPicker.el);
@@ -155,9 +160,31 @@
   }
 
   document.querySelectorAll("[data-icon-style]").forEach(function (button) {
+    button.disabled = iconDisabled;
     button.onclick = function () { saveIcon({ style: button.dataset.iconStyle }); };
   });
-  translucency.addEventListener("input", function () { saveIcon({ translucency: Number(translucency.value) }); });
+  function pair(slider, field, save) {
+    var min = Number(slider.min), max = Number(slider.max);
+    slider.oninput = function () {
+      field.value = slider.value;
+      save(Number(slider.value));
+    };
+    field.oninput = function () {
+      var n = field.valueAsNumber;
+      if (Number.isInteger(n) && n >= min && n <= max) {
+        slider.value = n;
+        save(n);
+      }
+    };
+    field.onchange = function () {
+      var n = Math.round(field.valueAsNumber);
+      if (isFinite(n)) slider.value = Math.max(min, Math.min(max, n));
+      slider.oninput();
+    };
+  }
+  pair($("glass-range"), $("glass-value"), transparency => PGTheme.set({ transparency }));
+  pair($("bg-blur-slider"), $("bg-blur-value"), bgBlur => PGTheme.set({ bgBlur }));
+  if (!iconDisabled) pair(translucency, $("app-icon-translucency-value"), translucency => saveIcon({ translucency }));
 
   function onlineOn() { try { return localStorage.getItem("online") === "1"; } catch (e) { return false; } }
   function paintOnline() {
@@ -179,7 +206,14 @@
     $("docs-side-phone").hidden = !phone;
   }
 
+  function paintDirectWarning() {
+    var enabled = PGInternet.directWarningEnabled();
+    $("direct-warning-restore").disabled = enabled;
+    $("direct-warning-status").textContent = enabled ? "Warning is on." : "Warning is off.";
+  }
+
   function paintAdvanced() {
+    paintDirectWarning();
     var adv = PGAdvanced.enabled();
     Array.prototype.forEach.call(document.querySelectorAll("[data-advanced-set]"), function (b) {
       b.setAttribute("aria-pressed", (b.dataset.advancedSet === "on") === adv);
@@ -267,16 +301,13 @@
 
   document.addEventListener("input", function (e) {
     var id = e.target.id;
-    if (id === "glass-range") PGTheme.set({ transparency: Number(e.target.value) });
-    else if (id === "font-size-slider") {
+    if (id === "font-size-slider") {
       var v = parseInt(e.target.value, 10);
       $("font-size-input").value = v;
       PGTheme.set({ fontSize: v / 100 });
     } else if (id === "font-size-input") {
       var n = parseInt(e.target.value, 10);
       if (n >= 75 && n <= 150) { $("font-size-slider").value = n; PGTheme.set({ fontSize: n / 100 }); }
-    } else if (id === "bg-blur-slider") {
-      PGTheme.set({ bgBlur: parseInt(e.target.value, 10) });
     }
   });
   document.addEventListener("change", function (e) {
@@ -336,13 +367,22 @@
   $("online-signaling-save").onclick = function () {
     if (!PGAdvanced.enabled()) return;
     var value = signalingInput.value.trim(), endpoint = Link.signaling(value);
-    if (value && !endpoint) { signalingStatus.textContent = "Enter a valid HTTPS signaling URL."; return; }
+    if (value && !endpoint) { signalingStatus.textContent = "Enter a valid HTTPS service URL."; return; }
     try {
       if (endpoint) localStorage.setItem(PGInternet.storage, endpoint);
       else localStorage.removeItem(PGInternet.storage);
       signalingInput.value = PGInternet.endpoint();
-      signalingStatus.textContent = endpoint ? "Signaling service saved." : "Signaling service cleared.";
+      signalingStatus.textContent = endpoint ? "Internet service saved." : "Internet service cleared.";
     } catch (err) { signalingStatus.textContent = "The setting could not be saved."; }
+  };
+
+  $("direct-warning-restore").onclick = function () {
+    try {
+      PGInternet.restoreDirectWarning();
+      paintDirectWarning();
+    } catch (err) {
+      $("direct-warning-status").textContent = "The warning setting could not be saved.";
+    }
   };
 
   PGTheme.subscribe(paint);

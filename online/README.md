@@ -1,35 +1,43 @@
-# Set up PlayGloss internet hosting
+# PlayGloss Internet rooms
 
-Enable **Advanced Mode** and save the shared PlayGloss signaling URL or your own HTTPS URL to host internet rooms. Guests only need the invite link or QR code. The native app can host on the same network using its LAN relay.
+## Use the shared relay
 
-## Shared PlayGloss service
+1. Use PlayGloss 0.3.5 or later on both sides. In Settings turn on **Advanced Mode**. Under **Internet hosting** select **Use defaults**, confirm and press **Save**.
+2. Open **Play → Online → Host a game**. In the native app select **Internet**. Choose the mode, create a room and privately share its full invite or QR code.
+3. Guests open the invite, enter their names and join. Approve requests and start the game. Keep the host app or tab open. No separate server computer, Cloudflare account, payment method or Cloudflare Realtime setup is needed for players.
+4. Guests can reconnect while the host remains online. If the host socket closes, start a fresh room. If free quotas are exhausted, wait and try again. There is no direct fallback.
 
-In **Settings → Advanced Mode → Internet hosting**, choose **Use defaults**, confirm, then select **Save**. The shared PlayGloss service has no TURN relay in 0.3.4. Hosts and guests must choose **Share IP and connect** to play directly unless they previously saved consent for that service and role. The other side could see your public IP address before lobby approval. Choose **Cancel** to decline. The shared service may also be unavailable if it reaches its usage limits.
+## Update the existing shared Worker
 
-## Free HTTPS URL with Cloudflare Workers
+These steps are for the operator of `playgloss-signaling.playgloss.workers.dev`. Other addresses are treated as custom WebRTC signaling services by the client.
 
-Cloudflare Workers Free can run the included signaling service on a stable `workers.dev` URL. You need a free Cloudflare account, a terminal with Node.js 24 and npm, and the PlayGloss source folder. The free plan requires no credit card or purchased domain. The endpoint is available on demand within free quotas, so you can close your terminal after deploying. [Cloudflare Free plan](https://www.cloudflare.com/plans/developer-platform/) · [Workers limits](https://developers.cloudflare.com/workers/platform/limits/)
-
-1. Sign in to [Cloudflare](https://dash.cloudflare.com/sign-up). Keep the account on **Workers Free**.
-2. Open a terminal in the PlayGloss source folder. Check that `online/wrangler.jsonc` is present, then run:
+1. Use Node.js 24 and npm in the source folder containing `online/wrangler.jsonc`. Stay on Workers Free. Keep the existing Worker name, `ROOMS` binding, `SignalingRoom` class and v1 SQLite migration. No separate database or new migration is necessary.
+2. Run the checks and sign in to the account that owns the Worker. Check the deployment history before replacing the current version.
 
    ```sh
+   npm run check-version
+   npm test
    npx --yes wrangler@4 login
+   npx --yes wrangler@4 deployments list --config online/wrangler.jsonc
+   npx --yes wrangler@4 deploy --dry-run --config online/wrangler.jsonc
+   ```
+
+3. For a local network test, run `npx --yes wrangler@4 dev --local --config online/wrangler.jsonc --port 8799 --log-level error`. In a second Bash terminal run `PLAYGLOSS_TEST_RELAY=ws://127.0.0.1:8799 node tests/test_relay.js`. Stop local Wrangler with Ctrl+C.
+4. Coordinate the client release. The shared configuration rejects old WebRTC signaling requests and may interrupt active rooms. Deploy and verify the printed address before testing.
+
+   ```sh
    npx --yes wrangler@4 deploy --config online/wrangler.jsonc
+   PLAYGLOSS_TEST_RELAY=wss://playgloss-signaling.playgloss.workers.dev node tests/test_relay.js
    ```
 
-   Approve the browser sign-in. If prompted to register a free `workers.dev` subdomain, choose a name and rerun the deploy command if needed. [Cloudflare command-line setup](https://developers.cloudflare.com/workers/get-started/guide/) · [Subdomain setup](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)
+5. Check that Workers Logs, invocation logging and external log exports are off. Do not stream live request logs or copy full invites into diagnostics. The smoke test creates temporary rooms with synthetic data, checks encrypted forwarding, isolation, rejoining and lobby approval in every mode, then simulates relay failure locally.
+6. Publish the matching web files and native builds separately. Try an invite across two networks. A shared room should show only secure relay sockets for game traffic and no peer connection. For a failure check, block the relay locally and confirm the error. There is no need to exhaust the free quota.
 
-3. Copy the base HTTPS URL that Wrangler prints. It looks like `https://playgloss-signaling.your-name.workers.dev`. Open it in a browser. A successful setup responds with:
+The host opens `/v2/relay`. The Worker generates a random room ID and routes each guest at `/v2/relay/<room>` into the same SQLite-backed Durable Object. Hibernating WebSockets carry random routing tags and opaque encrypted game frames. The host socket owns the room. The invite key stays after `#` on the client. No game frames or addresses are written to storage. Cloudflare can see connecting IP addresses. [Durable Object free quotas](https://developers.cloudflare.com/durable-objects/platform/pricing/) and [WebSocket hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/) explain usage.
 
-   ```json
-   {"service":"PlayGloss signaling","status":"ok"}
-   ```
+## Custom WebRTC services
 
-4. In PlayGloss, turn on **Settings → Advanced Mode**. Under **Internet hosting**, paste that same URL into **Internet signaling service** and click **Save**.
-5. Choose **Play → Online → Host a game**. In the native app select **Internet**. Send the room invite to a friend on a different network. Approve them, play a round, and close the room.
-
-The Worker exchanges encrypted offers and answers. SQLite-backed Durable Objects keep room and negotiation records across idle periods and clear expired rooms. An open room uses signaling requests while its host waits for guests. Close the room when you finish to stay within the daily free quota. [Durable Objects pricing and limits](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+For a separate custom signaling Worker, copy the configuration, give it a different Worker name and set `RELAY_ONLY` to false in the copy. Deploy with the copied config path and save that Worker’s HTTPS address in Settings. Never change the shared deployment to enable direct play. Custom operators should disable access logging and avoid recording request headers or encrypted messages.
 
 ## Test locally or run your own Node server
 
@@ -46,12 +54,12 @@ For a public Node deployment, run `node online/server.mjs` behind an HTTPS rever
 
 ## Protect player IP addresses with TURN
 
-A signaling URL alone does not provide a relay. With TURN configured, 0.3.4 clients use relay-only WebRTC and skip public STUN. If the relay fails, check its credentials and reachability. Without TURN, hosts and guests must explicitly accept a direct connection that could reveal their IP addresses before lobby approval. If you already operate a TURN service such as coturn, enable its shared-secret credentials and configure:
+A signaling URL alone does not provide a relay. With TURN configured, 0.3.5 clients use relay-only WebRTC and skip public STUN. If the relay fails, check its credentials and reachability. Without TURN, direct WebRTC can reveal player IP addresses before lobby approval. Players can remember approval when they choose to connect and restore the warning under **Settings → Advanced Mode → Internet hosting → Show warning again**. If you already operate a TURN service such as coturn, enable its shared-secret credentials and configure:
 
 - `PLAYGLOSS_TURN_URLS` with comma-separated TURN URLs. Include TLS over TCP when available.
-- `PLAYGLOSS_TURN_SECRET` with the service’s shared secret. For Cloudflare, run `npx --yes wrangler@4 secret put PLAYGLOSS_TURN_SECRET --config online/wrangler.jsonc` and set the URLs as a Worker variable. Keep the secret out of PlayGloss settings, the repository and room links.
+- `PLAYGLOSS_TURN_SECRET` with the service’s shared secret. For your custom Worker, run `npx --yes wrangler@4 secret put PLAYGLOSS_TURN_SECRET --config path/to/custom.jsonc` and set the URLs as a Worker variable. Keep the secret out of PlayGloss settings, the repository and room links.
 - `PLAYGLOSS_STUN_URLS` controls direct connections only. Set a comma-separated list to replace Google STUN, or an empty string to omit STUN.
 
-The signaling service issues TURN credentials that last one hour. Configure the relay’s connection and bandwidth limits. The Cloudflare Worker provides signaling. TURN availability and cost depend on the relay you use. [WebRTC signaling and ICE](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling)
+The signaling service issues TURN credentials that last one hour. Configure the relay’s connection and bandwidth limits. The custom Worker provides signaling. TURN availability and cost depend on the relay you use. [WebRTC signaling and ICE](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling)
 
-Kahoot-like, Gold Hunt, and Fish Catching internet rooms support up to 128 players. New rooms start with 30 player seats. If you operate a signaling service, redeploy the updated Worker or restart the updated Node server to handle a full room joining at once. A room expires after about 90 seconds without a host poll. Keep the host’s tab or app open while you play.
+Kahoot-like, Gold Hunt, and Fish Catching internet rooms support up to 128 players. New rooms start with 30 player seats. If you operate a signaling service, redeploy the updated Worker or restart the updated Node server to handle a full room joining at once. Custom signaling reservations expire after about 90 seconds without a host poll. Shared rooms instead last for the host socket’s lifetime. Keep the host’s tab or app open while you play.

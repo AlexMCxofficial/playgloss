@@ -338,7 +338,7 @@
       });
       if (stopping) { await relay.stop(); return; }
       await qr;
-      if (stopping) return;
+      if (stopping || !relay) return;
       if (!relay.invite) throw new Error("No local network address is available.");
       var invite = get("quiz-invite");
       invite.append(RoomControls.invite(relay.invite, password, qrModule, function () { return room.locked; },

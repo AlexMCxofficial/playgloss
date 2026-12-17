@@ -5,8 +5,123 @@ var PGInternet = (function () {
   var defaultEndpoint = "https://playgloss-signaling.playgloss.workers.dev";
   var website = "https://alexmcxofficial.github.io/playgloss/";
   var iceDeadline = 8000;
+  var directWarningKey = "playgloss-hide-direct-warning";
 
-  function supported() {
+  function directWarningEnabled() {
+    try { return localStorage.getItem(directWarningKey) !== "1"; }
+    catch (err) { return true; }
+  }
+
+  function restoreDirectWarning() {
+    localStorage.removeItem(directWarningKey);
+  }
+
+  var unavailable = "The shared PlayGloss relay is unavailable, the room closed, or a free quota was reached. Try again later. No direct connection was attempted.";
+
+  function shared(server) {
+    return server && new URL(server).hostname.replace(/\.$/, "") === new URL(defaultEndpoint).hostname;
+  }
+
+  // Only the random room ID travels in the URL. Proto has already sealed each payload.
+  function relaySocket(room, receive, lost) {
+    var ws, timer, ready = false, ended = false, waiting = false, rejectOpen;
+    function close(failed) {
+      if (ended) return;
+      ended = true;
+      clearTimeout(timer);
+      if (ws) ws.close();
+      if (!ready) rejectOpen(new Error(unavailable));
+      else if (failed) lost(unavailable);
+    }
+    function fail() { close(true); }
+    function send(data) {
+      if (!ended && ready && ws.readyState === 1 && ws.bufferedAmount <= 1024 * 1024) {
+        try { ws.send(data); return true; } catch (err) {}
+      }
+      fail();
+      return false;
+    }
+    function heartbeat() {
+      if (waiting || !send("ping")) return fail();
+      waiting = true;
+      timer = setTimeout(heartbeat, 30000);
+    }
+    var opened = new Promise(function (resolve, reject) {
+      rejectOpen = reject;
+      try {
+        if (room !== null && !/^[a-f0-9]{32}$/.test(room)) return fail();
+        ws = new WebSocket(defaultEndpoint.replace(/^https:/, "wss:") + "/v2/relay" + (room ? "/" + room : ""));
+      } catch (err) { return fail(); }
+      timer = setTimeout(fail, 12000);
+      ws.onerror = ws.onclose = fail;
+      ws.onmessage = function (event) {
+        if (ended) return;
+        var data = event.data;
+        if (typeof data !== "string") return fail();
+        if (!ready) {
+          if (!/^ready:[a-f0-9]{32}$/.test(data) || (room && data.slice(6) !== room)) return fail();
+          ready = true;
+          clearTimeout(timer);
+          timer = setTimeout(heartbeat, 30000);
+          resolve(data.slice(6));
+        } else if (data === "pong") waiting = false;
+        else receive(data);
+      };
+    });
+    return { opened, send, close: function () { close(false); } };
+  }
+
+  async function relayHost(options) {
+    var peers = new Set();
+    function drop(id) {
+      if (peers.has(id)) socket.send(id + ":");
+    }
+    var socket = relaySocket(null, function (frame) {
+      var id = frame.slice(0, 32), text = frame.slice(33);
+      if (!/^[a-f0-9]{32}:/.test(frame)) return;
+      if (!text) {
+        if (peers.delete(id) && options.lost) options.lost(id);
+      } else if (!peers.has(id) && peers.size >= options.limit) socket.send(id + ":");
+      else {
+        peers.add(id);
+        options.receive(id, text);
+      }
+    }, function (message) { if (options.onClosed) options.onClosed(message); });
+    var room = await socket.opened;
+    return {
+      invite: invite(options.page, options.key, room, defaultEndpoint),
+      send: function (id, data) {
+        if (!peers.has(id)) return;
+        if (data.length > 24576) drop(id);
+        else socket.send(id + ":" + data);
+      },
+      drop: function (id) { setTimeout(function () { drop(id); }, 500); },
+      status: function () { return Array.from(peers, id => ({ id, idle: 0 })); },
+      stop: socket.close
+    };
+  }
+
+  function relayGuest(join, receive, onLost) {
+    var active;
+    function close() {
+      if (active) active.close();
+      active = null;
+    }
+    async function send(data) {
+      if (!active || data.length > 8192 || !active.send(data)) throw new Error(unavailable);
+    }
+    async function connect(id, hello) {
+      close();
+      var peer = active = relaySocket(join.room, receive, onLost);
+      await peer.opened;
+      if (peer !== active) throw new Error("Connection closed.");
+      await send(hello);
+    }
+    return { connect, send, close };
+  }
+
+  function supported(server) {
+    if (shared(server || endpoint())) return typeof WebSocket === "function";
     return typeof RTCPeerConnection === "function" && typeof RTCPeerConnection.prototype.createDataChannel === "function";
   }
 
@@ -50,10 +165,10 @@ var PGInternet = (function () {
     }
   }
 
-  async function route(servers, abort, serverUrl, hosting) {
+  async function route(servers, abort) {
     var turn = [], stun = [];
     for (var server of servers || []) {
-      var urls = [].concat(server.urls || []).filter(url => typeof url === "string");
+      var urls = [].concat(server.urls || []).filter(url => typeof url === "string").map(url => url.trim());
       var relay = urls.filter(url => /^turns?:/i.test(url));
       if (relay.length) turn.push({ urls: relay, username: server.username, credential: server.credential });
       stun.push(...urls.filter(url => /^stuns?:/i.test(url)));
@@ -61,17 +176,15 @@ var PGInternet = (function () {
     if (turn.length) return { iceServers: turn, iceTransportPolicy: "relay" };
     if (abort.aborted) throw new Error("Connection closed.");
     var direct = { iceServers: stun.length ? [{ urls: stun }] : [], iceTransportPolicy: "all" };
-    var preference = "playgloss-direct-consent:" + (hosting ? "host:" : "guest:") + serverUrl;
-    try { if (localStorage.getItem(preference) === "1") return direct; } catch (err) {}
+    if (!directWarningEnabled()) return direct;
     var dialog = document.createElement("dialog");
     dialog.className = "room-password-dialog";
-    dialog.setAttribute("aria-label", "Connect directly?");
-    var risk = hosting ? "Anyone you share the invite with could see your public IP address before you approve them."
-      : "The host could see your public IP address before approving you.";
-    dialog.innerHTML = '<h2>Connect directly?</h2><p>No TURN relay is available for this room.</p><p><strong>' + risk +
-      '</strong></p><p>Choose Cancel if you want to avoid sharing your IP with other players. Only continue with people you trust.</p>' +
+    dialog.setAttribute("aria-label", "Direct connection can reveal your public IP address");
+    dialog.innerHTML = '<h2>Direct connection can reveal your public IP address</h2>' +
+      '<p>This room has no TURN relay. If you continue, the other side may see your public IP address, even before the host approves the guest or checks the room password. Only continue if you accept that risk.</p>' +
       '<form method="dialog" class="row"><button class="small" autofocus>Cancel</button><button class="small" value="direct">Share IP and connect</button>' +
-      '<button class="small" type="button" aria-pressed="false">Do not show this again</button></form>';
+      '<button class="small" type="button" aria-pressed="false">Don’t show this again</button></form>' +
+      '<p class="note">Turn this on and choose Share IP and connect to skip future direct connection warnings on this device. You can turn the warning back on in Settings.</p>';
     var remember = dialog.querySelector("button[aria-pressed]");
     remember.onclick = function () {
       remember.setAttribute("aria-pressed", remember.getAttribute("aria-pressed") !== "true");
@@ -81,10 +194,11 @@ var PGInternet = (function () {
     try {
       abort.addEventListener("abort", cancel);
       dialog.showModal();
+      dialog.querySelector?.("button[autofocus]")?.focus();
       await new Promise(resolve => dialog.onclose = resolve);
       if (abort.aborted || dialog.returnValue !== "direct") throw new Error("Direct connection cancelled. Choose a service with a TURN relay.");
       if (remember.getAttribute("aria-pressed") === "true") {
-        try { localStorage.setItem(preference, "1"); } catch (err) {}
+        try { localStorage.setItem(directWarningKey, "1"); } catch (err) {}
       }
       return direct;
     } finally {
@@ -148,12 +262,14 @@ var PGInternet = (function () {
   }
 
   async function host(options) {
-    if (!supported()) throw new Error("This runtime cannot host WebRTC rooms. Open the PlayGloss website in a browser.");
+    if (shared(options.server)) return relayHost(options);
+    if (!supported(options.server)) throw new Error("This runtime cannot host WebRTC rooms. Open the PlayGloss website in a browser.");
     var server = options.server, controller = new AbortController(), abort = controller.signal;
     var api = server + "/v1/rooms", peers = new Map(), pending = new Set(), timer;
     var created = await request(api, "POST");
     var url = api + "/" + created.roomId, secret = created.secret, config;
-    try { config = await route(created.iceServers, abort, server, true); }
+    var initialConsent = directWarningEnabled();
+    try { config = await route(created.iceServers, abort); }
     catch (err) { await stop(); throw err; }
 
     function drop(id, notify) {
@@ -166,6 +282,9 @@ var PGInternet = (function () {
       if (notify && options.lost) options.lost(id);
     }
 
+    // The host's initial choice covers one peer. Serialize later prompts so
+    // simultaneous offers cannot reuse that choice or stack modal dialogs.
+    var consent = Promise.resolve();
     async function answer(record) {
       var id = record.id, signal = Proto.open(options.key, record.offer);
       if (!signal || signal.id !== id || signal.type !== "offer" || !signal.sdp || peers.size >= options.limit) {
@@ -173,6 +292,19 @@ var PGInternet = (function () {
         return;
       }
       var controller = new AbortController(), peerAbort = controller.signal;
+      if (config.iceTransportPolicy === "all") {
+        var decision = consent.then(function () {
+          if (initialConsent) { initialConsent = false; return; }
+          return route(created.iceServers, abort);
+        });
+        consent = decision.catch(function () {});
+        try { await decision; } catch (err) { await request(url + "/" + id, "DELETE", secret); return; }
+      }
+      if (abort.aborted) return;
+      if (peers.size >= options.limit) {
+        await request(url + "/" + id, "DELETE", secret);
+        return;
+      }
       var pc = connection(config, peerAbort);
       var peer = { controller, timer: setTimeout(function () { drop(id, true); }, 25000) };
       peers.set(id, peer);
@@ -242,6 +374,7 @@ var PGInternet = (function () {
   }
 
   function guest(join, key, receive, onLost) {
+    if (shared(join.server)) return relayGuest(join, receive, onLost);
     var active, url = join.server + "/v1/rooms/" + join.room;
 
     function close() {
@@ -255,7 +388,7 @@ var PGInternet = (function () {
 
     async function connect(id, hello) {
       close();
-      if (!supported()) throw new Error("This runtime does not support WebRTC. Open the invite in a browser.");
+      if (!supported(join.server)) throw new Error("This runtime does not support WebRTC. Open the invite in a browser.");
       var controller = new AbortController(), abort = controller.signal;
       var peer = { controller, url: url + "/" + id };
       active = peer;
@@ -263,7 +396,7 @@ var PGInternet = (function () {
       try {
         var info = await request(peer.url, "POST", null, null, abort);
         peer.secret = info.secret;
-        var pc = connection(await route(info.iceServers, abort, join.server), abort);
+        var pc = connection(await route(info.iceServers, abort), abort);
         var channel = peer.channel = pc.createDataChannel("playgloss");
         channel.onmessage = function (event) {
           if (active === peer && typeof event.data === "string" && event.data.length <= 24576) receive(event.data);
@@ -318,5 +451,5 @@ var PGInternet = (function () {
   }
 
   return { supported, endpoint, defaultEndpoint, storage: STORAGE, website, publicPage,
-    host, guest };
+    host, guest, directWarningEnabled, restoreDirectWarning };
 })();

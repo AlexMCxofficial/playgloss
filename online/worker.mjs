@@ -1,3 +1,4 @@
+import { upgrade, accept, forward, disconnect } from "./relay.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { apply, failure, headersFor, openRoom, readSignal, roomId, route, signalingOptions } from "./signaling.mjs";
 
@@ -20,19 +21,30 @@ const reply = ({ status, data }) =>
 
 export default {
   async fetch(request, env) {
+    const pathname = new URL(request.url).pathname;
+    if (pathname.startsWith("/v2/")) return upgrade(request, env, roomId);
+    if (env.RELAY_ONLY && pathname !== "/") return reply(failure(410, "Update PlayGloss to use the shared relay."));
     const path = route(request.method, new URL(request.url).pathname);
     if (path.status) return reply(path);
-    const headers = new Headers(request.headers);
-    headers.delete(creationHeader);
+    const headers = new Headers();
+    if (request.headers.has("Authorization")) headers.set("Authorization", request.headers.get("Authorization"));
     const id = path.roomId || roomId();
     if (!path.roomId) headers.set(creationHeader, id);
-    try { return await env.ROOMS.getByName(id).fetch(new Request(request, { headers })); }
+    try { return await env.ROOMS.getByName(id).fetch(new Request("https://room.internal" + pathname, { method: request.method, body: request.body, duplex: "half", headers })); }
     catch { return reply(failure(503, "Signaling is busy. Try again shortly.")); }
   }
 };
 
 export class SignalingRoom extends DurableObject {
+  webSocketMessage(ws, data) { forward(this.ctx, ws, data); }
+  webSocketClose(ws) { disconnect(this.ctx, ws); }
+  webSocketError(ws) { disconnect(this.ctx, ws); }
+
   async fetch(request) {
+    const url = new URL(request.url);
+    if (url.hostname === "room.internal" && request.headers.get("Upgrade") === "websocket") {
+      return accept(this.ctx, url.pathname, roomId);
+    }
     const path = route(request.method, new URL(request.url).pathname);
     if (path.status) return reply(path);
     const storage = this.ctx.storage, options = signalingOptions(this.env);

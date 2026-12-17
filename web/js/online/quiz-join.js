@@ -16,7 +16,7 @@
     status.textContent = "Open the full invite link or scan the QR code provided by your host.";
     return;
   }
-  if (link.room && !PGInternet.supported()) {
+  if (link.room && !PGInternet.supported(link.server)) {
     RoomControls.browserFallback(status);
     return;
   }

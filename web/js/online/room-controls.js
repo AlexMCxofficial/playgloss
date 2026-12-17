@@ -167,13 +167,13 @@ var RoomControls = (function () {
   }
 
   function browserFallback(status) {
-    status.textContent = "This runtime cannot connect to WebRTC rooms. ";
+    status.textContent = "This runtime cannot connect to this Internet service. ";
     if (window.__TAURI__) {
       var link = document.createElement("a");
       link.href = PGInternet.publicPage();
       link.textContent = "Open this invite in your browser";
       status.append(link);
-    } else status.append("Use a browser with WebRTC support.");
+    } else status.append("Use a browser that supports this service.");
   }
 
   return { checkbox, penalty, password, askPassword, drawQR, invite, browserFallback };

@@ -26,7 +26,7 @@ var Host = (function () {
         key: me.K, page: "join.html", server: me.o.cfg.server, limit: 12,
         receive: function (id, text) { if (me.session && me.transport) me.session.receive(id, text); },
         lost: function (id) { if (me.session && me.transport) me.onRelayClose(id); },
-        onClosed: function () { if (me.running) me.stop(); }
+        onClosed: function (message) { if (me.running) me.stop(message); }
       });
       me.running = true;
       me.statusTimer = setInterval(function () { me.pollStatus(); }, 5000);
@@ -115,7 +115,7 @@ var Host = (function () {
     });
   };
 
-  Host.prototype.stop = async function () {
+  Host.prototype.stop = async function (message) {
     if (!this.running) return;
     this.running = false;
     clearInterval(this.statusTimer);
@@ -123,7 +123,7 @@ var Host = (function () {
     this.session = null;
     if (this.o.cfg.server) await new Promise(function (resolve) { setTimeout(resolve, 300); });
     await this.transport.stop();
-    this.o.ui.onStop();
+    this.o.ui.onStop(message);
   };
 
   return Host;

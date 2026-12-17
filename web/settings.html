@@ -99,9 +99,12 @@
 </div>
 
 <div class="setrow"><span class="setlabel">Liquid Glass</span><div class="row" role="group" aria-label="Liquid Glass"><button type="button" class="small" data-glass="default">Default</button><button type="button" class="small" data-glass="clear">Clear</button><button type="button" class="small" data-glass="tinted">Tinted</button></div></div>
-<div id="glass-clear" class="setcustom" hidden>
-<label for="glass-range">Translucency <output id="glass-value" for="glass-range"></output></label>
-<input id="glass-range" type="range" min="1" max="99">
+<div id="glass-clear" class="setrow" hidden>
+<span class="setlabel">Translucency</span>
+<div class="row slidebox" role="group" aria-label="Liquid Glass translucency">
+<input id="glass-range" type="range" min="1" max="99" value="35" aria-label="Liquid Glass translucency in percent">
+<label class="numbox"><input type="number" id="glass-value" min="1" max="99" value="35" inputmode="numeric" aria-label="Liquid Glass translucency in percent"><span aria-hidden="true">%</span></label>
+</div>
 </div>
 <div id="glass-tint" class="setcustom" hidden></div>
 <p class="note">Default keeps solid accents. Clear lets the background show through buttons and highlights. Tinted adds a single color.</p>
@@ -130,9 +133,12 @@
 </div>
 </div>
 <div class="app-icon-preview"><img id="app-icon-preview" src="icons/icon-192.png" width="64" height="64" alt="App icon preview"></div>
-<div id="app-icon-clear" class="setcustom" hidden>
-<label for="app-icon-translucency">Translucency <output id="app-icon-translucency-value" for="app-icon-translucency">35%</output></label>
-<input id="app-icon-translucency" type="range" min="1" max="99" value="35">
+<div id="app-icon-clear" class="setrow" hidden>
+<span class="setlabel">Translucency</span>
+<div class="row slidebox" role="group" aria-label="App icon translucency">
+<input id="app-icon-translucency" type="range" min="1" max="99" value="35" aria-label="App icon translucency in percent">
+<label class="numbox"><input type="number" id="app-icon-translucency-value" min="1" max="99" value="35" inputmode="numeric" aria-label="App icon translucency in percent"><span aria-hidden="true">%</span></label>
+</div>
 </div>
 <div id="app-icon-tint" class="setcustom" hidden></div>
 <p class="note">Applies to the browser tab, installed splash, and supported desktop window or Dock icons.</p>
@@ -201,7 +207,7 @@
 <span class="setlabel" id="bg-blur-label">Blur</span>
 <div class="row slidebox" role="group" aria-labelledby="bg-blur-label">
 <input type="range" id="bg-blur-slider" min="0" max="10" step="1" value="0" aria-label="Background blur from 0 to 10">
-<output id="bg-blur-value" for="bg-blur-slider">0</output>
+<label class="numbox"><input type="number" id="bg-blur-value" min="0" max="10" value="0" inputmode="numeric" aria-label="Background blur in pixels"><span aria-hidden="true">px</span></label>
 </div>
 </div>
 
@@ -295,7 +301,7 @@
 <div id="advanced-note" hidden>
 <h3 id="internet-hosting">Internet hosting</h3>
 <div class="setrow signaling-row">
-<label class="setlabel" for="online-signaling">Internet signaling service</label>
+<label class="setlabel" for="online-signaling">Internet service</label>
 <div class="row signaling-controls">
 <input id="online-signaling" type="url" maxlength="240" placeholder="https://signal.example.org" spellcheck="false">
 <button id="online-signaling-default" class="small" type="button">Use defaults</button>
@@ -305,14 +311,21 @@
 <p id="online-signaling-status" class="note" role="status"></p>
 <dialog id="signaling-default-dialog" aria-labelledby="signaling-default-title" aria-describedby="signaling-default-warning">
 <h2 id="signaling-default-title">Use the shared PlayGloss service?</h2>
-<p class="note" id="signaling-default-warning">The shared PlayGloss service has no TURN relay. Hosts and guests are asked before direct play unless they previously chose to remember their consent. Direct play can reveal your public IP address to the other side before lobby approval.</p>
+<p class="note" id="signaling-default-warning">The shared relay forwards encrypted game traffic through Cloudflare. Other players cannot see your IP through the connection. Cloudflare can see connecting IP addresses. If the relay is unavailable or reaches a quota, play stops.</p>
 <label class="signaling-warning-choice"><input id="signaling-default-dismiss" type="checkbox"> Skip this setup reminder next time</label>
 <div class="row">
 <button class="small" type="button" value="cancel" autofocus>Cancel</button>
 <button class="small" type="button" value="use">Use defaults</button>
 </div>
 </dialog>
-<p class="note">Use the shared PlayGloss service or enter your own HTTPS address, then click Save. Guests get the address from the room invite. The shared service has no TURN relay. PlayGloss asks before direct play unless you chose to remember your consent for that service and role. <a href="docs.html#online-play/signaling">Free signaling setup guide</a></p>
+<p class="note">Use the shared PlayGloss service or enter your own HTTPS address, then click Save. Guests get the address from the room invite. Custom services use relay-only TURN when available. Direct connections can reveal your public IP address. <a href="docs.html#online-play/signaling">Free Internet setup guide</a></p>
+<div class="setrow signaling-row">
+<span class="setlabel" id="direct-warning-label">Direct connection warning</span>
+<div class="row" role="group" aria-labelledby="direct-warning-label">
+<button id="direct-warning-restore" class="small" type="button">Show warning again</button>
+<span id="direct-warning-status" class="note" role="status"></span>
+</div>
+</div>
 <p class="note">Advanced Mode is on. With Custom rules switched on, an <strong>Advanced</strong> tab appears before <strong>Teams</strong>. In it you can:</p>
 <ul class="note">
 <li>change the chance of every level and of 2x, 3x, Shield and Free 5 (in percent, up to two decimals, and together exactly 100%; you always see how much is left to give out),</li>
@@ -326,7 +339,7 @@
 
 <section aria-labelledby="about">
 <h2 id="about" class="settings-about-title">About <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></h2>
-<p class="note" id="about-version">PlayGloss Version 0.3.4</p>
+<p class="note" id="about-version">PlayGloss Version 0.3.5</p>
 <p class="note">Copyright ©︎ 2026 PlayGloss Contributors</p>
 </section>
 </main>

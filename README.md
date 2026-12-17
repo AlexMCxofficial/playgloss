@@ -5,10 +5,19 @@ Spin the wheel and guess what an English word means. Race to 100 points on one s
 - Free and open source (MIT)
 - PlayGloss has no ads, accounts or analytics.
 - Works fully offline, on phone and desktop, in dark or light mode
-- Host or join WebRTC rooms across networks from the website or a supported app. The native app also supports offline LAN rooms.
+- Host or join encrypted Internet rooms across networks from the website or a supported app. The native app also supports offline LAN rooms.
 - Play in the browser: https://playgloss.pages.dev/ (if it does not work, please try https://alexmcxofficial.github.io/playgloss)
 
-**Hosting across networks?** Use the shared PlayGloss signaling service or follow the [free internet hosting setup](#free-internet-hosting-setup) to run your own.
+**Hosting across networks?** Use the shared PlayGloss WebSocket relay or follow the [free internet hosting setup](#free-internet-hosting-setup).
+
+> [!WARNING]
+> **PlayGloss versions below 0.3.5 can no longer host or join shared Internet rooms.** Both the host and guests need PlayGloss 0.3.5 or later to use the shared service.
+
+## 0.3.5 release notes
+
+- Update hosts and guests together. Shared rooms now use end-to-end encrypted WebSockets over Cloudflare Workers Free. Earlier clients cannot create or join shared rooms. Offline games and local network rooms keep their existing transports.
+- Custom WebRTC rooms use TURN exclusively when supplied. You can remember approval for direct connections and turn the warning back on in Settings.
+- Tinted Liquid Glass uses a WebKit-compatible color fill. Background blur and both Clear translucency controls pair a slider with an editable number. App icon buttons are disabled on Linux and Android.
 
 ## Download
 
@@ -113,7 +122,7 @@ In 1 vs 1 and 2 vs 2, a random draw from 0 to 9 decides who goes first, and the 
   - **Export question**: before every Start game or Host a game with Custom rules, with or without Advanced Mode, PlayGloss asks "Would you like to export this configuration?". Tick "Don't show this again" to stop it (you can turn it back on in the same box).
 - **Documentation navigation:** the Documentation page has tabs and sub-tabs (Getting Started, Game Modes, Settings, Online Play, Download and Install, Privacy and Legal) and a search bar. On large screens it is a sidebar with a toggle icon, and Settings → General → Documentation puts it on the left or the right. On tablets and phones it is a drawer opened with the Contents button (always on the left on phones, where the choice is greyed out).
 - **App startup.** The installed app briefly shows the PlayGloss logo on launch. With the Extreme color scheme selected, it shows a dark red Extreme Color splash. Turn the splash off under **Settings → General → Startup splash screen**.
-- **App icon.** Under **Settings → General → App icon**, choose from three rounded styles. Keep **Default**, set **Clear** translucency from 1% to 99%, or use the shared Presets, Hex, RGB, and Wheel picker for **Tinted**. The preference applies to the browser tab and installed startup artwork, and to the running desktop window icon or macOS Dock icon where the platform supports it. Android and installed web app launchers use their packaged icons.
+- **App icon.** Under **Settings → General → App icon**, choose from three rounded styles. Keep **Default**, set **Clear** translucency from 1% to 99%, or use the shared Presets, Hex, RGB, and Wheel picker for **Tinted**. The preference applies to the browser tab and installed startup artwork, and to the running desktop window icon or macOS Dock icon where the platform supports it. Linux and Android disable these controls. Installed web app launchers keep their packaged icons.
 - **About.** Check the version and copyright at the bottom of Settings.
 - **Audio.** Game and interface sounds are on at 50% by default. Use **Settings → General** to turn audio off or set its volume from 0% to 100%. LAN guests can use **Audio settings** on the join page.
 - **Local player artwork:** In Solo, 1 vs 1, or 2 vs 2 setup, select **Edit artwork** next to a player. With Custom rules on, find the same button under **Teams**. Profile pictures and banners start blank and are saved per mode and player slot on this device.
@@ -132,7 +141,9 @@ The full rules, the exact odds and install steps for every platform are in [`web
 
 In the native app, use **Settings → Play Online → Allow LAN hosting** for same-network rooms. To host across networks from the app or website, turn on **Settings → Advanced Mode**. Under **Internet hosting**, enter your own HTTPS signaling URL or choose **Use defaults** to fill the shared PlayGloss URL, then click **Save**. The shared service may be unavailable when it reaches its usage limits. You can suppress the warning when you confirm. Then choose **Play → Online → Host a game** and select the connection type in the native app.
 
-**The shared PlayGloss service has no TURN relay in 0.3.4.** PlayGloss uses only the TURN relay when the service provides one. Without a relay, PlayGloss asks each person to choose **Share IP and connect**, unless they saved consent for that service and role. Anyone with the invite could learn the host’s IP before approval. Choose **Cancel** if you want to keep it private. See [relay setup](online/README.md) and [privacy](PRIVACY.md).
+**Shared Internet rooms** keep player IP addresses hidden from each other. Cloudflare can see connecting IP addresses. The relay forwards encrypted traffic and never receives the invite key. If the relay fails or reaches a quota, the connection stops. There is no direct fallback.
+
+**Custom Internet services** use WebRTC. If TURN is supplied, a failed relay stops the connection. Without TURN, players with the warning enabled must select **Share IP and connect** before direct WebRTC starts. This can reveal public IP addresses even before approval or password checks. **Cancel** is focused first. Toggle **Don’t show this again** on and select **Share IP and connect** to skip future direct connection warnings for hosting and joining on this device. To restore the warning, go to **Settings → Advanced Mode → Internet hosting → Show warning again**. See [privacy](PRIVACY.md).
 
 Share the invite link or QR code. Guests can open the link in a browser or paste it into **Play → Online → Join a game**. LAN guests need the host’s network. Internet guests can join from a different network. On Android, turn on your hotspot before creating a Same network room and have friends connect to it. Mobile carriers can block direct connections between phones. Choose **Internet** if you’re on separate networks.
 
@@ -140,23 +151,12 @@ The guest screen keeps the game open by leaving out the main navigation and sett
 
 ### Free internet hosting setup
 
-Use Cloudflare Workers Free to give your signaling service a reusable HTTPS address. You need a free Cloudflare account, Node.js 24 with npm, and the PlayGloss source. [Cloudflare Workers Free](https://www.cloudflare.com/plans/developer-platform/)
+1. Update all devices to 0.3.5 or later. In **Settings**, enable **Advanced Mode**. Under **Internet hosting**, click **Use defaults**, confirm and click **Save**.
+2. Choose **Play → Online → Host a game**. Select **Internet** in the native app, choose the mode and create the room.
+3. Share the full link or QR code privately. Have guests open it, enter a name and join. Approve requests and keep the host app or tab open while playing.
+4. If the relay is unavailable, check your network and try again later. A closed host room needs a fresh invite. Free limits apply.
 
-1. Get the PlayGloss source. On the [GitHub repository](https://github.com/AlexMCxofficial/playgloss), choose **Code → Download ZIP** and extract it, or use the checkout you already have. Open a terminal inside the folder containing `online/wrangler.jsonc`.
-2. Install [Node.js 24](https://nodejs.org/en/download) if needed, and create a [free Cloudflare account](https://dash.cloudflare.com/sign-up). Run:
-
-   ```sh
-   npx --yes wrangler@4 login
-   npx --yes wrangler@4 deploy --config online/wrangler.jsonc
-   ```
-
-   Approve the browser sign-in. If Cloudflare prompts you to choose a `workers.dev` subdomain, choose one and rerun the deploy command.
-
-3. Copy the complete HTTPS URL printed by Wrangler, such as `https://playgloss-signaling.your-name.workers.dev`. Open it in a browser. A working service displays `{"service":"PlayGloss signaling","status":"ok"}`.
-4. In PlayGloss, go to **Settings → Advanced Mode** and turn it on. Under **Internet hosting**, paste that URL into **Internet signaling service** and click **Save**.
-5. Open **Play → Online → Host a game**. In the native app, choose **Internet**. Copy the room invite or share its QR code. Guests can open the invite directly.
-
-[Local Node hosting and TURN configuration](online/README.md)
+Players need no Cloudflare account, payment method, Realtime service or separate server. See [Worker deployment, verification and custom WebRTC setup](online/README.md).
 
 ### Kahoot-like hosting
 
@@ -196,7 +196,7 @@ Enable the wrong-answer penalty during any local or online setup and choose a de
 - The word list uses each word's most common meaning only.
 - Memory use differs a lot between systems because the apps use each system's own web engine. I have not measured it properly yet.
 - In-app QR scanning requires a browser or web view with a built-in QR reader. You can open or paste the full invite on any supported runtime.
-- Android can host Traditional, Kahoot-like Solo and Team, Gold Hunt and Fish Catching over LAN. For internet rooms, WebRTC support depends on the installed web view. A current browser can host the website's internet rooms.
+- Android can host Traditional, Kahoot-like Solo and Team, Gold Hunt and Fish Catching over LAN. Shared Internet rooms require WebSocket support. Custom Internet services require WebRTC.
 
 ## Run it locally
 
@@ -266,7 +266,7 @@ The app window is the system web view (WebView2 on Windows, WebKitGTK on Linux, 
       package.json       Tauri command-line tools and build scripts for the apps
       build-web.mjs      copies web/ into native/dist/ without the website-only files
       src-tauri/         Tauri app configuration and native code (LAN server, guest client, memory settings)
-    online/              internet room signaling service
+    online/              shared WebSocket relay and custom signaling
     linux/               user-level browser launcher
     tools/build_words.py builds the word list (1,400 words per level) from WordNet
     tools/run-tests.js   runs every test in tests/ (npm test)

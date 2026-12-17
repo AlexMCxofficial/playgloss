@@ -123,7 +123,9 @@ var PGTheme = (function () {
     root.setAttribute("data-motion", st.reduce ? "reduce" : "auto");
     root.setAttribute("data-glass", st.glass);
     root.style.setProperty("--glass-opacity", 100 - st.transparency + "%");
-    var tinted = st.glass === "tinted" && scheme !== "extreme";
+    var tinted = st.glass === "tinted";
+    // Resolve the tint directly for WebKit versions without reliable color-mix support.
+    root.style.setProperty("--glass-tint", "rgba(" + rgb(st.tint).join(",") + ",0.86)");
     root.setAttribute("data-theme", theme);
     root.setAttribute("data-scheme", appliedScheme = scheme);
     if (shortcut) shortcut.setAttribute("aria-pressed", scheme === "extreme");

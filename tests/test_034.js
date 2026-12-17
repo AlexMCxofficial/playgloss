@@ -3,7 +3,8 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const read = path => fs.readFileSync("web/" + path, "utf8");
 const load = (name, context) => vm.runInNewContext(read("js/" + name + ".js"), context);
-const events = {}, prefs = new Map(), root = { style: { setProperty() {}, removeProperty() {} }, setAttribute() {} };
+const colors = new Map();
+const events = {}, prefs = new Map(), root = { style: { setProperty(name, value) { colors.set(name, value); }, removeProperty() {} }, setAttribute() {} };
 const context = {
   document: {
     documentElement: root, addEventListener(k, f) { events[k] = f; },
@@ -30,6 +31,7 @@ load("core/wheel", context);
 for (const quiz of [true, false]) assert.equal(context.Wheel.spin({ style: {} }, 2, 8, quiz), 0);
 assert.equal(theme.get().glass, "tinted");
 assert.equal(theme.get().tint, "#32abfe");
+assert.equal(colors.get("--glass-tint"), "rgba(50,171,254,0.86)");
 assert.equal(theme.get().transparency, 99);
 events.DOMContentLoaded();
 const clicks = [];
@@ -58,7 +60,7 @@ async function privacy() {
   const servers = openRoom("test", options, Date.now()).response.data.iceServers;
   assert.deepEqual(servers.map(s => s.urls), [["turns:relay.example:443"]]);
   const routes = [], warnings = [];
-  let decision = "", rememberConsent = true, prompts = 0, deletes = 0, iceServers = [];
+  let decision = "", toggles = 1, prompts = 0, deletes = 0, iceServers = [];
   const consents = new Map();
   class Peer {
     constructor(config) { this.config = config; routes.push(config); }
@@ -68,27 +70,34 @@ async function privacy() {
   }
   const rtc = {
     AbortController, RTCPeerConnection: Peer, setTimeout, clearTimeout, URL, URLSearchParams,
-    localStorage: { getItem: key => consents.get(key), setItem: (key, value) => consents.set(key, value) },
+    localStorage: { getItem: key => consents.get(key), setItem: (key, value) => consents.set(key, value), removeItem: key => consents.delete(key) },
     location: { href: "https://play.example/" }, window: {}, Proto: { b64e: () => "key" },
     fetch: async (_, request) => {
       if (request.method === "DELETE") deletes++;
       return { ok: true, json: async () => ({ iceServers, roomId: "test", secret: "secret" }) };
     },
-    document: { body: { append() {} }, createElement: () => ({
-      setAttribute() {},
-      querySelector() {
+    document: {
+      body: { append() {} },
+      createElement() {
         let pressed = "false";
-        return this.remember = { getAttribute: () => pressed, setAttribute: (_, value) => pressed = String(value) };
-      },
-      showModal() {
-        warnings.push(this.innerHTML);
-        prompts++;
-        if (rememberConsent) this.remember.onclick();
-        this.returnValue = decision;
-        queueMicrotask(() => this.onclose());
-      },
-      remove() {}
-    }) }
+        const toggle = {
+          getAttribute: () => pressed,
+          setAttribute: (_, value) => { pressed = String(value); }
+        };
+        return {
+          setAttribute() {},
+          querySelector: selector => selector.includes("aria-pressed") ? toggle : null,
+          showModal() {
+            warnings.push(this.innerHTML);
+            prompts++;
+            for (let i = 0; i < toggles; i++) toggle.onclick();
+            this.returnValue = decision;
+            queueMicrotask(() => this.onclose());
+          },
+          remove() {}
+        };
+      }
+    }
   };
   load("online/rtc", rtc);
   const guest = rtc.PGInternet.guest({ server: "https://signal.example", room: "test" });
@@ -96,30 +105,39 @@ async function privacy() {
   await assert.rejects(host(), /cancelled/);
   iceServers = [{ urls: "stun:example.org" }];
   await assert.rejects(guest.connect("one"), /cancelled/);
-  assert.match(warnings[0], /share the invite.*public IP address before you approve/);
-  assert.match(warnings[1], /host could see your public IP address before approving/);
-  assert(warnings.slice(0, 2).every(warning => /autofocus>Cancel/.test(warning)));
+  for (const warning of warnings) {
+    assert.match(warning, /Direct connection can reveal your public IP address/);
+    assert.match(warning, /This room has no TURN relay. If you continue, the other side may see your public IP address, even before the host approves the guest or checks the room password. Only continue if you accept that risk./);
+    assert.equal(warning.match(/<button/g).length, 3);
+    assert.match(warning, /autofocus>Cancel/);
+    assert.match(warning, /Don’t show this again/);
+  }
   assert.equal(routes.length, 0);
   assert.equal(deletes, 2);
   assert.equal(consents.size, 0);
   decision = "direct";
+  toggles = 2;
   await assert.rejects(guest.connect("two"), /stop after/);
   assert.equal(routes[0].iceTransportPolicy, "all");
-  assert.match(warnings[2], /Do not show this again/);
-  assert.equal(consents.size, 1);
-  await assert.rejects(guest.connect("remembered"), /stop after/);
-  assert.equal(prompts, 3);
+  assert.equal(consents.size, 0);
+  toggles = 1;
+  await assert.rejects(guest.connect("remember"), /stop after/);
+  assert.equal(rtc.PGInternet.directWarningEnabled(), false);
   decision = "";
+  await assert.rejects(guest.connect("skip"), /stop after/);
+  await (await host()).stop();
+  assert.equal(prompts, 4);
+  rtc.PGInternet.restoreDirectWarning();
+  assert.equal(rtc.PGInternet.directWarningEnabled(), true);
   await assert.rejects(host(), /cancelled/);
-  const otherGuest = rtc.PGInternet.guest({ server: "https://other.example", room: "test" });
-  await assert.rejects(otherGuest.connect("other"), /cancelled/);
   assert.equal(prompts, 5);
-  assert.equal(consents.size, 1);
+  assert.equal(consents.size, 0);
+  assert.equal(routes.length, 3);
   iceServers.push(...servers);
   await assert.rejects(guest.connect("three"), /stop after/);
-  assert.equal(routes[2].iceTransportPolicy, "relay");
-  assert.equal(routes[2].iceServers.length, 1);
-  assert.equal(routes[2].iceServers[0].urls[0], "turns:relay.example:443");
+  assert.equal(routes[3].iceTransportPolicy, "relay");
+  assert.equal(routes[3].iceServers.length, 1);
+  assert.equal(routes[3].iceServers[0].urls[0], "turns:relay.example:443");
   assert.equal(prompts, 5);
   await (await host()).stop();
   assert.equal(prompts, 5);
