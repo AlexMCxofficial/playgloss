@@ -17,3 +17,7 @@ yarn-error.log*
 .wrangler/
 .env
 .env.local
+.claude/settings.local.json
+*.jks
+*.keystore
+native/site/
