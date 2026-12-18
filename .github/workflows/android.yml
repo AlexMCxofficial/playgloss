@@ -119,8 +119,8 @@ jobs:
             exit 1
           fi
           "$BT/aapt" dump badging "$APK" | grep -x "targetSdkVersion:'36'"
-          permissions=$("$BT/aapt" dump permissions "$APK" | sed -n "s/^uses-permission[^:]*: name='\(android\.permission\.[^']*\)'.*/\1/p" | sort -u)
-          diff -u <(printf '%s\n' android.permission.CAMERA android.permission.INTERNET) <<< "$permissions"
+          permissions=$("$BT/aapt" dump permissions "$APK" | sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" | LC_ALL=C sort -u)
+          diff -u <(printf '%s\n' android.permission.CAMERA android.permission.INTERNET) - <<< "$permissions"
           CODE=$(node -p 'require("./native/src-tauri/tauri.conf.json").bundle.android.versionCode')
           "$BT/aapt" dump badging "$APK" | grep -F "versionCode='${CODE}' versionName='${VERSION}'"
           OUT="dist/PlayGloss_${VERSION}_android.apk"
