@@ -1080,24 +1080,40 @@
     video.setAttribute("playsinline", ""); video.muted = true; video.setAttribute("aria-label", "Camera"); video.style.cssText = "width:100%;max-width:22rem;border-radius:12px";
     cancel.type = "button"; cam.appendChild(video); cam.appendChild(cancel);
     var end = function () {
+      if (stopScan !== end) return;
       clearInterval(timer); if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      video.srcObject = null;
+      status.textContent = "";
       stream = null; stopScan = null; btn.disabled = false; if (cam.parentNode) cam.parentNode.removeChild(cam);
     };
     stopScan = end; cancel.onclick = function () { end(); status.textContent = ""; };
+    box.appendChild(cam);
     btn.disabled = true; status.textContent = "Asking for the camera...";
-    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }).then(function (st) {
+    function failed() {
+      if (stopScan !== end) return;
+      end();
+      status.textContent = "The camera is not available. Paste the link instead.";
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false }).then(async function (st) {
       if (stopScan !== end) { st.getTracks().forEach(function (t) { t.stop(); }); return; }
-      stream = st; video.srcObject = st; box.appendChild(cam); video.play().catch(function () {});
+      stream = st;
+      st.getTracks().forEach(function (t) { t.onended = failed; });
+      video.srcObject = st;
+      await video.play();
+      if (stopScan !== end) return;
       status.textContent = "Point the camera at the host's QR code.";
       var det = new BarcodeDetector({ formats: ["qr_code"] }), busy2 = false;
-      timer = setInterval(function () {
+      timer = setInterval(async function () {
         if (busy2 || video.readyState < 2) return;
         busy2 = true;
-        det.detect(video).then(function (codes) {
+        try {
+          var codes = await det.detect(video);
+          if (stopScan !== end) return;
           for (var i = 0; i < codes.length; i++) { var l = Link.parse(codes[i].rawValue); if (l) { end(); done(l.url); return; } }
-        }).catch(function () {}).then(function () { busy2 = false; });
+        } catch (err) { failed(); }
+        finally { busy2 = false; }
       }, 300);
-    }, function () { end(); status.textContent = "The camera is not available. Paste the link instead."; });
+    }).catch(failed);
   }
 
   function field(label, val, f, set, setF) {
@@ -1803,6 +1819,7 @@
   });
   $("new").onclick = newGame;
   window.addEventListener("pagehide", function () {
+    if (stopScan) stopScan();
     save();
     if (host && host.transport) host.transport.stop();
   });
@@ -1816,7 +1833,11 @@
     if ($("hidden-rate-dialog").open && (!PGAdvanced.enabled() || e.key === PGAdvanced.HIDDEN_UNLOCKED)) $("hidden-rate-dialog").close();
     drawSetup();
   });
-  document.addEventListener("visibilitychange", function () { if (document.hidden) save(); });
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden) return;
+    if (stopScan) stopScan();
+    save();
+  });
 
   var savedRules = PGConfig.savedCustom();
   var skipped = restore();

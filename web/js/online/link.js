@@ -3,7 +3,7 @@ var Link = (function () {
 
   function hostOk(h) {
     var m = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3}):(\d{4,5})$/.exec(String(h || ""));
-    if (!m) return false;
+    if (!m || m[5][0] === "0") return false;
     var parts = m.slice(1, 5), o = parts.map(Number), port = Number(m[5]);
     if (parts.some(function (s) { return s.length > 1 && s.charAt(0) === "0"; })) return false;
     if (o.some(function (n) { return n > 255; }) || port < 1024 || port > 65535) return false;
@@ -15,12 +15,14 @@ var Link = (function () {
     try {
       var url = new URL(text.trim());
       var local = url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-      if (!(url.protocol === "https:" || local) || url.username || url.password || url.search || url.hash) return "";
-      return url.href.replace(/\/+$/, "");
+      var endpoint = url.href.replace(/\/+$/, "");
+      if (!(url.protocol === "https:" || local) || url.username || url.password || /[?#]/.test(endpoint) || endpoint.length > 240) return "";
+      return endpoint;
     } catch (err) { return ""; }
   }
 
   function internet(params) {
+    if (params.getAll("room").length !== 1 || params.getAll("server").length !== 1) return null;
     var room = params.get("room"), server = signaling(params.get("server"));
     return /^[a-f0-9]{32}$/.test(room || "") && server && !params.has("h") ? { room, server } : null;
   }
@@ -54,7 +56,7 @@ var Link = (function () {
     var params = new URLSearchParams(location.search);
     if (params.has("room") || params.has("server")) return internet(params);
     var host = params.get("h");
-    if (host !== null) return native && hostOk(host) ? { host } : null;
+    if (host !== null) return native && params.getAll("h").length === 1 && hostOk(host) ? { host } : null;
     return location.protocol === "http:" && hostOk(location.host) ? { host: null } : null;
   }
 

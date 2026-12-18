@@ -5,7 +5,7 @@ var Session = (function () {
   var Power = typeof module !== "undefined" && module.exports ? require("../core/power") : PGPower;
   var COLOR = /^#[0-9a-f]{6}$/i, FMT = /^[biu]{0,3}$/;
 
-  function cleanName(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, MAX_NAME); }
+  function cleanName(v) { return typeof v === "string" ? v.replace(/\s+/g, " ").replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, "").trim().slice(0, MAX_NAME) : ""; }
   function cleanColor(v) { return typeof v === "string" && COLOR.test(v) ? v.toLowerCase() : undefined; }
   function cleanFmt(v) { return typeof v === "string" && FMT.test(v) ? v : undefined; }
 
@@ -76,23 +76,26 @@ var Session = (function () {
     }
     for (var t = 0; t < nt; t++) {
       var s = g.teams[t];
-      if (!s || !COLOR.test(s.color) || !Array.isArray(s.players)) return null;
-      var ids = s.players.map(function (k) { return k; });
-      if (ids.some(function (k) { return k !== Math.floor(k) || k < 0 || k >= np; })) return null;
+      if (!s || !cleanColor(s.color) || !Array.isArray(s.players)) return null;
+      var ids = s.players.slice();
+      if (ids.length !== np / nt || new Set(ids).size !== ids.length ||
+          ids.some(k => !Number.isInteger(k) || k < 0 || k >= np || out.players[k].team !== t)) return null;
       out.teams.push({ name:name(s.name, "Team " + (t + 1)), fmt:cleanFmt(s.fmt) || "", color:s.color, players:ids, out:!!s.out });
     }
-    if (g.order.length !== np || g.order.some(function (k) { return k !== Math.floor(k) || k < 0 || k >= np; })) return null;
+    if (new Set(g.order).size !== np || g.order.length !== np || g.order.some(function (k) { return !Number.isInteger(k) || k < 0 || k >= np; })) return null;
     out.order = g.order.slice();
     if (!(g.turn >= 0 && g.turn < np) || g.turn !== Math.floor(g.turn)) return null;
     out.turn = g.turn;
+    out.pos = out.order.indexOf(g.turn);
+    if (Number.isSafeInteger(g.turns) && g.turns >= 0) out.turns = g.turns;
     if (g.winner === 0 || g.winner === 1) out.winner = Math.min(g.winner, nt - 1);
     out.reason = typeof g.reason === "string" ? g.reason.replace(/[^\x20-\x7e]/g, "").slice(0, 80) : "";
     return out;
   }
 
   function cleanExtras(e) {
-    var str = function (v, n) { return String(v == null ? "" : v).replace(/[\u0000-\u001f]/g, " ").slice(0, n); };
-    var num = function (v, lo, hi) { v = Number(v); return isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
+    var str = function (v, n) { return (typeof v === "string" ? v : "").replace(/[\u0000-\u001f]/g, " ").slice(0, n); };
+    var num = function (v, lo, hi) { return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : lo; };
     var o = { msg:str(e && e.msg, 200), busy:!!(e && e.busy), spin:null, pu:null, q:null, egg:null, drawOffer:null };
     if (!e || typeof e !== "object") return o;
     if (e.spin && typeof e.spin === "object") o.spin = { n:num(e.spin.n, 0, 1e9), index:Math.floor(num(e.spin.index, 0, 99)) };
@@ -116,7 +119,7 @@ var Session = (function () {
   }
 
   function Host(o) {
-    this.o = o; this.conns = {}; this.seats = []; this.locked = false; this.phase = "lobby"; this.rules = cleanRules(null);
+    this.o = o; this.conns = Object.create(null); this.seats = []; this.locked = false; this.phase = "lobby"; this.rules = cleanRules(null);
   }
   Host.prototype.setRules = function (r) { this.rules = cleanRules(r); };
   Host.prototype.setSeats = function (list) {
@@ -319,17 +322,18 @@ var Session = (function () {
   Host.prototype.closeAll = function () {
     var me = this;
     Object.keys(this.conns).forEach(function (id) { me.tell(id, { t:"kick", why:"The host stopped the game" }); me.o.drop(id); });
-    this.conns = {}; this.seats.forEach(function (s) { s.guest = null; s.token = null; });
+    this.conns = Object.create(null); this.seats.forEach(function (s) { s.guest = null; s.token = null; });
   };
 
   Host.prototype.dispatch = function (c, m) {
     var o = this.o;
     if (m.t === "take") {
+      if (!Number.isInteger(m.seat)) return this.strike(c);
       var seat = m.seat, s = this.seats[seat], nm = cleanName(m.name);
       if (this.phase !== "lobby" && (this.o.lateJoin === false || c.seat >= 0)) {
         return this.tell(c.id, { t:"err", why:"The game has started." });
       }
-      if (typeof seat !== "number" || seat !== Math.floor(seat) || !s || !s.open) return this.strike(c);
+      if (!s || !s.open) return this.strike(c);
       if (s.guest && s.guest !== c.id && this.conns[s.guest]) return this.tell(c.id, { t:"err", why:"That seat is taken." });
       if (nm && o.Filter.bad(nm)) return this.tell(c.id, { t:"err", why:"That name is not allowed. Please choose a different one." });
       if (!this.canTake(seat)) return this.tell(c.id, { t:"err", why:"This seat is in a turn. Try again when the turn ends." });
@@ -352,6 +356,7 @@ var Session = (function () {
 
   function Guest(o) { this.o = o; this.state = "new"; this.chan = null; this.hello = null; this.seat = -1; this.token = null; }
   Guest.prototype.join = function (name, resume, profile, fmt, color) {
+    this.seat = -1; this.token = this.chan = null;
     this.hello = this.o.Proto.guestHello(this.o.K, { name:cleanName(name), resume:resume || null, profile:profile || undefined,
       fmt:cleanFmt(fmt), color:cleanColor(color), passwordPrompt:true });
     this.state = "waiting";

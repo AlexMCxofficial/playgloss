@@ -9,7 +9,11 @@ var PGWallpaper = (function () {
   async function store(value) {
     var id = PGMedia.id();
     await PGMedia.data("wallpaper/" + id, value);
-    localStorage.setItem(key, id);
+    try { localStorage.setItem(key, id); }
+    catch (err) {
+      await PGMedia.data("wallpaper/" + id, null).catch(function () {});
+      throw err;
+    }
     current = value;
     return id;
   }

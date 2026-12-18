@@ -1,7 +1,7 @@
 "use strict";
 const fs = require("fs"), vm = require("vm"), assert = require("assert"), path = require("path");
 const root = path.join(__dirname, "..");
-const ctx = {}; vm.createContext(ctx);
+const ctx = { atob, TextDecoder, pako: require("../web/js/vendor/pako_inflate.min") }; vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(root, "web/js/words.js"), "utf8"), ctx, { filename: "web/js/words.js" });
 const Words = ctx.Words;
 const src = (f) => JSON.parse(fs.readFileSync(path.join(root, f), "utf8"));

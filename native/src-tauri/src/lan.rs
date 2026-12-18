@@ -17,7 +17,7 @@ const MAX_HITS: usize = 40;
 const MAX_IP_HITS: usize = 150;
 const POLL_SECS: u64 = 20;
 
-const ASSETS: [&str; 66] = [
+const ASSETS: [&str; 67] = [
     "/join.html",
     "/quiz-join.html",
     "/js/online/quiz.js",
@@ -37,7 +37,6 @@ const ASSETS: [&str; 66] = [
     "/js/mkv.js",
     "/js/vendor/mediabunny.min.mjs",
     "/js/vendor/omggif.js",
-    "/js/pwa.js",
     "/js/app.js",
     "/js/audio.js",
     "/js/vendor/nacl-fast.min.js",
@@ -72,6 +71,8 @@ const ASSETS: [&str; 66] = [
     "/img/fish/sunfin.webp",
     "/icons/icon-192.png",
     "/icons/icon-512.png",
+    "/fonts/fira-code-latin-wght-normal.woff2",
+    "/fonts/jetbrains-mono-latin-wght-normal.woff2",
     "/fonts/lato-latin-400-normal.woff2",
     "/fonts/lato-latin-700-normal.woff2",
     "/fonts/lato-latin-900-normal.woff2",
@@ -87,16 +88,16 @@ const ASSETS: [&str; 66] = [
 ];
 
 struct Peer {
+    address: IpAddr,
     out: VecDeque<(u64, String)>,
     next: u64,
     last: Instant,
     hits: VecDeque<Instant>,
-    blocked: bool,
 }
 
 impl Peer {
-    fn new() -> Peer {
-        Peer { out: VecDeque::new(), next: 0, last: Instant::now(), hits: VecDeque::new(), blocked: false }
+    fn new(address: IpAddr) -> Peer {
+        Peer { address, out: VecDeque::new(), next: 0, last: Instant::now(), hits: VecDeque::new() }
     }
 }
 
@@ -109,6 +110,7 @@ struct Shared {
     per_ip: Mutex<HashMap<IpAddr, usize>>,
     ip_hits: Mutex<HashMap<IpAddr, VecDeque<Instant>>>,
     peers: Mutex<HashMap<String, Peer>>,
+    closed: Mutex<VecDeque<String>>,
 }
 
 #[derive(Default)]
@@ -160,6 +162,7 @@ fn start(app: AppHandle, hub: &Hub, quiz_players: usize) -> Result<String, Strin
         per_ip: Mutex::new(HashMap::new()),
         ip_hits: Mutex::new(HashMap::new()),
         peers: Mutex::new(HashMap::new()),
+        closed: Mutex::default(),
     });
     let sh2 = Arc::clone(&sh);
     thread::spawn(move || accept_loop(listener, sh2, app));
@@ -189,9 +192,6 @@ pub fn lan_send(hub: State<'_, Hub>, id: String, data: String) -> Result<(), Str
     let sh = current(&hub).ok_or_else(|| "not hosting".to_string())?;
     let mut peers = sh.peers.lock().map_err(|_| "busy".to_string())?;
     let p = peers.get_mut(&id).ok_or_else(|| "unknown guest".to_string())?;
-    if p.blocked {
-        return Err("removed".to_string());
-    }
     p.next += 1;
     let n = p.next;
     p.out.push_back((n, data));
@@ -208,11 +208,12 @@ pub fn lan_close(hub: State<'_, Hub>, id: String) {
     }
     if let Some(sh) = current(&hub) {
         if let Ok(mut peers) = sh.peers.lock() {
-            if sh.quiz_players > 0 {
-                peers.remove(&id);
-            } else if let Some(p) = peers.get_mut(&id) {
-                p.blocked = true;
-                p.out.clear();
+            if peers.remove(&id).is_some() {
+                // Ignore delayed retries without keeping a slot or its outbox.
+                if let Ok(mut closed) = sh.closed.lock() {
+                    closed.push_back(id);
+                    if closed.len() > 64 { closed.pop_front(); }
+                }
             }
         }
     }
@@ -231,7 +232,7 @@ pub fn lan_status(hub: State<'_, Hub>) -> String {
     };
     let list: Vec<String> = peers
         .iter()
-        .map(|(id, p)| format!("{{\"id\":\"{}\",\"idle\":{},\"blocked\":{}}}", id, p.last.elapsed().as_secs(), p.blocked))
+        .map(|(id, p)| format!("{{\"id\":\"{}\",\"idle\":{}}}", id, p.last.elapsed().as_secs()))
         .collect();
     format!(
         "{{\"running\":{},\"ip\":\"{}\",\"port\":{},\"peers\":[{}]}}",
@@ -404,6 +405,9 @@ fn handle(mut s: TcpStream, ip: IpAddr, sh: &Arc<Shared>, app: &AppHandle) {
         }
     };
 
+    if !sh.running.load(Ordering::SeqCst) {
+        return;
+    }
     let me = format!("{}:{}", sh.ip, sh.port);
     let host_ok = req.headers.get("host").map_or(false, |h| h.eq_ignore_ascii_case(&me));
     if !host_ok {
@@ -442,15 +446,15 @@ fn handle(mut s: TcpStream, ip: IpAddr, sh: &Arc<Shared>, app: &AppHandle) {
     }
 
     if req.method == "POST" && req.path.starts_with("/m/") {
-        post_msg(&mut s, &req, sh, app);
+        post_msg(&mut s, &req, sh, app, ip);
     } else if req.method == "GET" && req.path.starts_with("/p/") {
-        poll(&mut s, &req, sh);
+        poll(&mut s, &req, sh, ip);
     } else if req.method == "GET" {
         match asset(app, &req.path) {
             Some((mime, bytes)) => {
-                let csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+                let csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; frame-src 'none'; object-src 'none'";
                 if mime.starts_with("text/html") {
-                    reply(&mut s, 200, &mime, &bytes, &[("Content-Security-Policy", csp), ("X-Frame-Options", "DENY")]);
+                    reply(&mut s, 200, &mime, &bytes, &[("Content-Security-Policy", csp), ("X-Frame-Options", "DENY"), ("Permissions-Policy", "camera=(), microphone=(), geolocation=()")]);
                 } else {
                     reply(&mut s, 200, &mime, &bytes, &[]);
                 }
@@ -462,7 +466,7 @@ fn handle(mut s: TcpStream, ip: IpAddr, sh: &Arc<Shared>, app: &AppHandle) {
     }
 }
 
-fn post_msg(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>, app: &AppHandle) {
+fn post_msg(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>, app: &AppHandle, ip: IpAddr) {
     let cid = &req.path[3..];
     let data = std::str::from_utf8(&req.body).unwrap_or("");
     if !valid_id(cid) || data.is_empty() || !is_safe_text(data) {
@@ -471,25 +475,21 @@ fn post_msg(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>, app: &AppHandle) {
     }
     let code: u16 = match sh.peers.lock() {
         Ok(mut peers) => {
-            let limit = if sh.quiz_players > 0 {
-                peers.retain(|_, p| p.last.elapsed() < Duration::from_secs(90));
-                sh.quiz_players * 2 + 16
-            } else {
-                MAX_PEERS
-            };
-            if !peers.contains_key(cid) && peers.len() >= limit {
+            let limit = if sh.quiz_players > 0 { sh.quiz_players * 2 + 16 } else { MAX_PEERS };
+            peers.retain(|_, p| p.last.elapsed() < Duration::from_secs(90));
+            if !sh.running.load(Ordering::SeqCst) || (!peers.contains_key(cid) && peers.len() >= limit) {
                 503
+            } else if !peers.contains_key(cid) && sh.closed.lock().map_or(true, |ids| ids.iter().any(|id| id == cid)) {
+                403
             } else {
-                let p = peers.entry(cid.to_string()).or_insert_with(Peer::new);
-                if p.blocked {
+                let p = peers.entry(cid.to_string()).or_insert_with(|| Peer::new(ip));
+                if p.address != ip {
                     403
-                } else {
+                } else if hit(&mut p.hits, MAX_HITS, Duration::from_secs(10)) {
                     p.last = Instant::now();
-                    if hit(&mut p.hits, MAX_HITS, Duration::from_secs(10)) {
-                        204
-                    } else {
-                        429
-                    }
+                    204
+                } else {
+                    429
                 }
             }
         }
@@ -501,7 +501,7 @@ fn post_msg(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>, app: &AppHandle) {
     reply(s, code, "text/plain", b"", &[]);
 }
 
-fn poll(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>) {
+fn poll(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>, ip: IpAddr) {
     let cid = &req.path[3..];
     if !valid_id(cid) {
         reply(s, 400, "text/plain", b"", &[]);
@@ -520,14 +520,18 @@ fn poll(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>) {
         match sh.peers.lock() {
             Ok(mut peers) => match peers.get_mut(cid) {
                 None => status = 404,
+                Some(p) if p.address != ip => status = 403,
                 Some(p) => {
-                    if p.blocked {
-                        status = 403;
+                    if after > p.next {
+                        status = 400;
                     } else {
                         p.last = Instant::now();
+                        while p.out.front().is_some_and(|(n, _)| *n <= after) {
+                            p.out.pop_front();
+                        }
                         // Limit each batch to the native guest client's 64 KiB response cap.
                         let mut bytes = 64;
-                        let items: Vec<_> = p.out.iter().filter(|it| it.0 > after).take_while(|it| {
+                        let items: Vec<_> = p.out.iter().take_while(|it| {
                             bytes += it.1.len() + 3;
                             bytes <= 64 * 1024
                         }).collect();
@@ -598,53 +602,64 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
     hay.windows(needle.len()).position(|w| w == needle)
 }
 
-fn read_request(s: &mut TcpStream) -> Result<Req, u16> {
+fn read_request(s: &mut impl Read) -> Result<Req, u16> {
+    let deadline = Instant::now() + Duration::from_secs(10);
     let mut buf: Vec<u8> = Vec::with_capacity(1024);
     let mut tmp = [0u8; 1024];
     let head_end = loop {
         if let Some(p) = find(&buf, b"\r\n\r\n") {
+            if p + 4 > 8192 { return Err(431); }
             break p + 4;
         }
-        if buf.len() > 8192 {
+        if buf.len() >= 8192 {
             return Err(431);
         }
+        if Instant::now() >= deadline { return Err(408); }
         match s.read(&mut tmp) {
             Ok(0) => return Err(400),
             Ok(n) => buf.extend_from_slice(&tmp[..n]),
             Err(_) => return Err(408),
         }
     };
-    let head = String::from_utf8_lossy(&buf[..head_end]).to_string();
+    let head = std::str::from_utf8(&buf[..head_end]).map_err(|_| 400u16)?;
     let mut lines = head.split("\r\n");
     let first = lines.next().unwrap_or("");
     let mut parts = first.split(' ');
     let method = parts.next().unwrap_or("").to_string();
     let target = parts.next().unwrap_or("").to_string();
     let version = parts.next().unwrap_or("");
-    if !version.starts_with("HTTP/1.") || !target.starts_with('/') || target.len() > 300 {
+    if !matches!(version, "HTTP/1.0" | "HTTP/1.1") || parts.next().is_some()
+        || !target.starts_with('/') || target.len() > 300 || target.bytes().any(|b| b.is_ascii_control()) {
         return Err(400);
     }
     let mut headers: HashMap<String, String> = HashMap::new();
-    for l in lines {
-        if l.is_empty() {
-            break;
+    for (index, line) in lines.enumerate() {
+        if line.is_empty() { break; }
+        if index >= 40 { return Err(431); }
+        let (key, value) = line.split_once(':').ok_or(400u16)?;
+        if key.is_empty() || !key.bytes().all(|b| b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b))
+            || value.bytes().any(|b| b.is_ascii_control() && b != b'\t') {
+            return Err(400);
         }
-        if headers.len() >= 40 {
-            return Err(431);
+        let key = key.to_ascii_lowercase();
+        if matches!(key.as_str(), "host" | "content-length" | "origin" | "sec-fetch-site" | "sec-fetch-mode")
+            && headers.contains_key(&key) {
+            return Err(400);
         }
-        if let Some((k, v)) = l.split_once(':') {
-            headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
-        }
+        headers.insert(key, value.trim().to_string());
     }
-    if headers.contains_key("transfer-encoding") {
-        return Err(400);
-    }
-    let len: usize = headers.get("content-length").and_then(|v| v.parse().ok()).unwrap_or(0);
+    if headers.contains_key("transfer-encoding") { return Err(400); }
+    let len = match headers.get("content-length") {
+        Some(s) if s.bytes().all(|b| b.is_ascii_digit()) => s.parse::<usize>().map_err(|_| 400u16)?,
+        Some(_) => return Err(400),
+        None => 0,
+    };
     if len > MAX_BODY {
         return Err(413);
     }
     let mut body: Vec<u8> = buf[head_end..].to_vec();
     while body.len() < len {
+        if Instant::now() >= deadline { return Err(408); }
         match s.read(&mut tmp) {
             Ok(0) => return Err(400),
             Ok(n) => body.extend_from_slice(&tmp[..n]),
@@ -694,4 +709,26 @@ fn reply(s: &mut TcpStream, code: u16, ctype: &str, body: &[u8], extra: &[(&str,
         let _ = s.write_all(body);
     }
     let _ = s.flush();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn request_framing() {
+        fn parse(headers: &str) -> Result<Req, u16> {
+            let request = format!("POST /m/id HTTP/1.1\r\nHost: 10.0.0.1:1234\r\n{headers}\r\n\r\nabc");
+            read_request(&mut request.as_bytes())
+        }
+        assert_eq!(parse("Content-Length: 3").unwrap().body, b"abc");
+        for bad in [
+            "HOST: other", "Origin: one\r\norigin: two", "Content-Length: 3\r\nContent-Length: 1",
+            "Content-Length: +3", "Content-Length: 4", "Transfer-Encoding: chunked", "Broken header",
+        ] {
+            assert!(matches!(parse(bad), Err(400)));
+        }
+        assert!(matches!(parse("Content-Length: 8193"), Err(413)));
+        assert!(matches!(parse(&format!("X-Pad: {}", "a".repeat(8192))), Err(431)));
+    }
 }

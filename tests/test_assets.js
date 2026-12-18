@@ -6,8 +6,8 @@ var lan = read("native/src-tauri/src/lan.rs"), block = /const ASSETS: \[&str; (\
 var served = block[2].match(/"[^"]+"/g).map(function (s) { return s.slice(1, -1); });
 assert.strictEqual(served.length, Number(block[1]), "ASSETS length must match its declared size");
 
-var join = read("web/join.html") + read("web/quiz-join.html"), needs = ["/quiz-join.html"];
-join.replace(/<script src="([^"]+)"/g, function (m, p) { needs.push("/" + p); });
+var join = read("web/join.html") + read("web/quiz-join.html"), needs = ["/join.html", "/quiz-join.html"];
+join.replace(/<script src="([^"]+)"/g, function (m, p) { if (p !== "js/pwa.js") needs.push("/" + p); });
 join.replace(/<link rel="stylesheet" href="([^"]+)"/g, function (m, p) { needs.push("/" + p); });
 needs.push("/img/heart.png");
 needs.forEach(function (p) { assert(served.indexOf(p) >= 0, "guests cannot download " + p + " (add it to ASSETS in lan.rs)"); });
@@ -42,7 +42,7 @@ audio.forEach(function (name) {
 });
 console.log("ok  sound files are WAVs and are available offline and to LAN guests (" + audio.length + " checked)");
 
-var W = new Function(read("web/js/words.js") + ";return Words")();
+var W = new Function("pako", read("web/js/words.js") + ";return Words")(require("../web/js/vendor/pako_inflate.min"));
 var ids = W.levels(), seen = {};
 assert.strictEqual(ids.length, 8, "eight levels");
 ids.forEach(function (id) {

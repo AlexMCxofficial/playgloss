@@ -179,6 +179,7 @@ var PGOpenDocument = (function () {
           hasParagraph = true;
         }
         if (!hasParagraph) value = cell.getAttributeNS(NS.office, "string-value") || cell.getAttributeNS(NS.office, "value") || "";
+        if (value.length > MAX_CELL) throw new Error("An OpenDocument value is too long.");
         for (var i = 0; i < times; i++) values[width++] = value;
       }
       if (!values.some(function (value) { return value.trim(); })) { pending = Math.min(pending + repeated, maxRows + 1); return; }

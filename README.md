@@ -13,7 +13,7 @@ Spin the wheel and guess what an English word means. Race to 100 points on one s
 > [!WARNING]
 > **PlayGloss versions below 0.3.5 can no longer host or join shared Internet rooms.** Both the host and guests need PlayGloss 0.3.5 or later to use the shared service.
 
-Version 0.3.6 improves wallpaper themes and mobile documentation. The updated online services check browser origins for signaling and relay connections. Self-hosting? See the [origin settings](online/README.md#browser-origins).
+Version 0.3.7 reduces the size of the game, limits native permissions and fixes QR scanning, LAN rooms and file imports. Self-hosting? See the [origin settings](online/README.md#browser-origins).
 
 ## Download
 
@@ -206,10 +206,10 @@ Open [http://localhost:8000/](http://localhost:8000/). The source-folder page op
 
 ## Build the apps
 
-The apps are made with [Tauri 2](https://tauri.app/) and live in their own folder, `native/`. The game itself is the plain files in `web/`, so there is nothing to compile for the front end: before every build, `native/build-web.mjs` copies `web/` into `native/dist/` and leaves out the files only the website needs (the offline service worker, the web app manifest and the Safari home-screen icon).
+The apps are made with [Tauri 2](https://tauri.app/) and live in their own folder, `native/`. You can serve `web/` directly. The native build uses esbuild to minify the game scripts and CSS in `native/dist/` and omits website-only assets. To build the website as deployed by GitHub Pages, run `node build-web.mjs --website` in `native/` after `npm ci`. The output goes to `native/site/`.
 
     cd native
-    npm install
+    npm ci
     npx tauri dev            # opens the app window
     npx tauri build          # builds installers for your own system
 
@@ -237,7 +237,7 @@ The release configuration compiles against and targets SDK 36. This keeps LAN ac
 
 The app window is the system web view (WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS, Android System WebView). Most of the memory an app like this uses belongs to that browser engine, not to the game. PlayGloss limits memory use in the following ways:
 
-- **Windows:** WebView2 starts with the browser features PlayGloss never uses turned off (`additionalBrowserArgs` in `native/src-tauri/tauri.conf.json`): no back/forward page cache, no spare pre-started renderer, a single renderer process, no translation, background networking, component updates, sync, extensions or media casting, and V8 tuned for size. While the window is minimized, WebView2 is asked to keep as little memory as it can; restoring the window brings it back to normal (`native/src-tauri/src/memory.rs`). Online play keeps working while minimized.
+- **Windows:** WebView2 starts with the browser features PlayGloss never uses turned off (`additionalBrowserArgs` in `native/src-tauri/tauri.conf.json`): no back/forward page cache, no spare pre-started renderer, a single renderer process, no translation, background networking, sync, extensions or media casting, and V8 tuned for size. While the window is minimized, WebView2 is asked to keep as little memory as it can; restoring the window brings it back to normal (`native/src-tauri/src/memory.rs`). Online play keeps working while minimized.
 - **Linux:** The native app uses WebKitGTK’s document-viewer cache model. The browser launcher reuses your default browser and avoids starting a separate WebKitGTK instance. Its incremental memory use depends on the browser and open tabs.
 - **All platforms:** the app no longer loads the website's service worker or manifest, background videos and animated profile media pause while the window is hidden, and the sound engine releases the audio device while the window is hidden.
 
@@ -260,7 +260,7 @@ The app window is the system web view (WebView2 on Windows, WebKitGTK on Linux, 
       js/words.js        generated questions
     native/              the desktop and Android apps
       package.json       Tauri command-line tools and build scripts for the apps
-      build-web.mjs      copies web/ into native/dist/ without the website-only files
+      build-web.mjs      prepares the native frontend or the GitHub Pages site
       src-tauri/         Tauri app configuration and native code (LAN server, guest client, memory settings)
     online/              shared WebSocket relay and custom signaling
     linux/               user-level browser launcher
@@ -284,7 +284,7 @@ py tools/build_words.py --freq freq.txt
 py tools/pack_words.py
 ```
 
-This makes `tools/data/words.json` (1,400 words for each of the 8 levels), plus a review sheet in `tools/`. `pack_words.py` packs it into `web/js/words.js`. Check the review sheet before releasing. (Extreme mode no longer needs its own list.) If PowerShell blocks the activate line, open a fresh PowerShell and run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first, then activate the environment.
+This makes `tools/data/words.json` (1,400 words for each of the 8 levels), plus a review sheet in `tools/`. `pack_words.py` packs it into `web/js/words.js`. Check the review sheet before releasing. Both modes use the same words. The review sheets and legacy Extreme list are archived in `tools/word-reviews.zip`. Extract it under `tools/` to restore the original paths. If PowerShell blocks the activate line, open a fresh PowerShell and run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first, then activate the environment.
 
 For Mac/Linux use `python3 -m venv .venv`, `source .venv/bin/activate`, and replace `py` with `python3`.
 

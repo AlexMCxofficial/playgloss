@@ -2,6 +2,8 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' https: http://localhost:* http://127.0.0.1:* wss://playgloss-signaling.playgloss.workers.dev">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Host quiz - PlayGloss</title>
 <link rel="icon" href="logo.svg" type="image/svg+xml">
@@ -50,6 +52,7 @@
 <script src="js/name-style.js"></script>
 <script src="js/core/wheel.js"></script>
 <script src="js/core/game.js"></script>
+<script src="js/vendor/pako_inflate.min.js"></script>
 <script src="js/words.js"></script>
 <script src="js/advanced.js"></script>
 <script src="js/online/proto.js"></script>

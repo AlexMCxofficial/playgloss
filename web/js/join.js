@@ -6,7 +6,7 @@
   var hash = location.hash.slice(1);
   if (!hash) { $("join-status").textContent = "Invalid link: missing game code."; $("join").hidden = false; return; }
   var K;
-  try { K = Proto.b64d(hash); } catch (e) { $("join-status").textContent = "Invalid game code."; $("join").hidden = false; return; }
+  try { if (hash.length === 43) K = Proto.b64d(hash); } catch (e) { $("join-status").textContent = "Invalid game code."; $("join").hidden = false; return; }
   if (!K || K.length !== 32) { $("join-status").textContent = "Invalid game code."; $("join").hidden = false; return; }
 
   var link = Link.locationInfo(location, !!window.__TAURI__);

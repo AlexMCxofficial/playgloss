@@ -1,6 +1,25 @@
 {
   "identifier": "default",
-  "description": "Lets the app open web links in the system browser and receive online play messages",
+  "description": "Receive LAN events and open PlayGloss links in the system browser",
   "windows": ["main"],
-  "permissions": ["core:default", "opener:default"]
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://alexmcxofficial.github.io/playgloss/*" },
+        { "url": "https://github.com/AlexMCxofficial/playgloss" },
+        { "url": "https://github.com/AlexMCxofficial/playgloss/*" },
+        { "url": "https://docs.github.com/en/site-policy/*" },
+        { "url": "https://support.apple.com/en-us/102445" },
+        { "url": "https://4kwallpapers.com/" },
+        { "url": "https://wallpapercave.com/" },
+        { "url": "https://unsplash.com/wallpapers" },
+        { "url": "https://wallpapers.com/" },
+        { "url": "https://minecraft.wiki/" },
+        { "url": "https://www.minecraft.net/en-us/collectibles*" }
+      ]
+    }
+  ]
 }

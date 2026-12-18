@@ -64,7 +64,7 @@ var PGAdvanced = (function () {
     if ([2, 3, 4].indexOf(choices) < 0) return { error: "choices must be 2, 3 or 4" };
     var word = cleanText(q.word, MAX_WORD), meaning = cleanText(q.meaning, MAX_TEXT);
     if (!word || !meaning) return { error: "the word and its meaning are needed" };
-    var raw = Array.isArray(q.wrong) ? q.wrong : [], wrong = [], seen = {};
+    var raw = Array.isArray(q.wrong) ? q.wrong : [], wrong = [], seen = Object.create(null);
     seen[meaning.toLowerCase()] = 1;
     for (var i = 0; i < choices - 1; i++) {
       var w = cleanText(raw[i], MAX_TEXT);
@@ -224,7 +224,7 @@ var PGAdvanced = (function () {
 
   function importWordlist(text) {
     if (String(text).length > MAX_FILE) return { ok: false, error: "The file is too big." };
-    try { return importWordlistRows(tableCodec().readCsv(text)); }
+    try { return importWordlistRows(tableCodec().readCsv(text, MAX_QUESTIONS + 1, 6)); }
     catch (err) { return { ok: false, error: err.message }; }
   }
 
@@ -237,7 +237,7 @@ var PGAdvanced = (function () {
     for (var i = 1; i < rows.length; i++) {
       var r = rows[i].slice();
       while (r.length < 6) r.push("");
-      var res = cleanQuestion({ word: r[0], meaning: r[1], wrong: [r[2], r[3], r[4]], choices: parseInt(r[5], 10) });
+      var res = cleanQuestion({ word: r[0], meaning: r[1], wrong: [r[2], r[3], r[4]], choices: Number(r[5]) });
       if (res.error) return { ok: false, error: "Line " + (i + 1) + ": " + res.error + "." };
       list.push(res.q);
     }

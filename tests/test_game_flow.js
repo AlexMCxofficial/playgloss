@@ -138,6 +138,37 @@ function sandbox(htmlFile, extra) {
     assert.equal(saved.teams[0].color, "#e03131");
   });
 
+  await test("QR cancellation and unsupported detectors release the camera and ignore late results", async () => {
+    let stops = 0, finish;
+    const stream = { getTracks: () => [{ stop: () => stops++ }] };
+    const B = sandbox("play.html", {
+      navigator: { mediaDevices: { getUserMedia: async opts => {
+        assert.equal(opts.audio, false);
+        return stream;
+      } } },
+      BarcodeDetector: class { detect() { return new Promise(resolve => finish = resolve); } },
+      localStorage: { getItem: () => null, setItem() {} }
+    });
+    B.page.doc.createElement = tag => Object.assign(B.page.mk(tag), { readyState: 2, play: async () => {} });
+    B.load(SHARED.concat(["js/color.js", "js/view.js", "js/overlays.js", "js/online/link.js", "js/advanced.js", "js/online/quiz-loot.js",
+      "js/online/quiz.js", "js/online/quiz-setup.js", "js/online/room-controls.js", "js/ui.js"]));
+    const setup = B.page.byId["setup-body"];
+    click(B.page, btn(setup, "Online"));
+    const scan = btn(setup, "Scan QR code");
+    click(B.page, scan);
+    await advance(320);
+    click(B.page, btn(setup, "Cancel scan"));
+    finish([{ rawValue: "http://10.0.0.1:1234/join.html#" + "A".repeat(43) }]);
+    await settle();
+    assert.equal(B.ctx.location.href, undefined);
+    assert.equal(stops, 1);
+    B.ctx.BarcodeDetector = class { constructor() { throw Error("Unsupported"); } };
+    click(B.page, scan);
+    await settle();
+    assert.equal(stops, 2);
+    assert(!scan.disabled);
+  });
+
   const tauri = {
     core: { invoke: (cmd, a) => {
       if (cmd === "lan_start") return Promise.resolve(JSON.stringify({ port: 4000, ips: ["192.168.0.2"] }));
@@ -151,7 +182,7 @@ function sandbox(htmlFile, extra) {
   const H = sandbox("play.html", { __TAURI__: tauri, localStorage: {
     getItem: key => hostStorage.get(key) ?? null, setItem: (key, value) => hostStorage.set(key, value)
   } });
-  H.load(SHARED.concat(["js/words.js"]));
+  H.load(SHARED.concat(["js/vendor/pako_inflate.min.js", "js/words.js"]));
   vm.runInContext("var ColorPicker={norm:function(c){return /^#[0-9a-f]{6}$/i.test(c)?c.toLowerCase():null;},close:function(){return false;},create:function(){return {el:document.createElement('div'),refresh:function(){}};}};", H.ctx);
   let seed = 7;
   H.ctx.__rnd = () => { if (H.ctx.__rq && H.ctx.__rq.length) return H.ctx.__rq.shift(); seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -211,7 +242,7 @@ function sandbox(htmlFile, extra) {
       __TAURI__: { core: { invoke: async () => 24 } },
       localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) }
     });
-    D.load(SHARED.concat(["js/words.js", "js/color.js", "js/view.js", "js/overlays.js",
+    D.load(SHARED.concat(["js/vendor/pako_inflate.min.js", "js/words.js", "js/color.js", "js/view.js", "js/overlays.js",
       "js/advanced.js", "js/online/quiz-loot.js", "js/online/quiz.js", "js/online/quiz-setup.js", "js/online/room-controls.js", "js/ui.js"]));
     const page = D.page, setup = page.byId["setup-body"];
     page.byId.setup.querySelector = () => null;
@@ -310,7 +341,7 @@ function sandbox(htmlFile, extra) {
 
   await test("a new local Solo game carries its wrong-answer penalty into the game", async () => {
     const D = sandbox("play.html", {});
-    D.load(SHARED.concat(["js/words.js", "js/color.js", "js/view.js", "js/overlays.js",
+    D.load(SHARED.concat(["js/vendor/pako_inflate.min.js", "js/words.js", "js/color.js", "js/view.js", "js/overlays.js",
       "js/advanced.js", "js/online/room-controls.js", "js/online/quiz-loot.js", "js/online/quiz.js", "js/ui.js"]));
     const setup = D.page.byId["setup-body"];
     click(D.page, btn(setup, "Solo"));
@@ -399,7 +430,7 @@ function sandbox(htmlFile, extra) {
 
   await test("a local sudden-death surprise displays the odds and keeps the same turn", async () => {
     const D = sandbox("play.html", {});
-    D.load(SHARED.concat(["js/words.js", "js/color.js", "js/view.js", "js/overlays.js", "js/advanced.js", "js/online/quiz-loot.js", "js/online/quiz.js"]));
+    D.load(SHARED.concat(["js/vendor/pako_inflate.min.js", "js/words.js", "js/color.js", "js/view.js", "js/overlays.js", "js/advanced.js", "js/online/quiz-loot.js", "js/online/quiz.js"]));
     const g = D.ctx.Game.create({
       mode: "1v1", customOn: true, custom: { adv: { eggMultiplier: 2 } },
       teams: [{ name: "Red", color: "#e03131", players: ["Red"] }, { name: "Blue", color: "#2f80ed", players: ["Blue"] }]

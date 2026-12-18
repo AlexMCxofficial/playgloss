@@ -1,6 +1,6 @@
 use std::io::{Read, Write};
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, TcpStream};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const MAX_BODY: usize = 8 * 1024;
 const MAX_REPLY: usize = 64 * 1024;
@@ -10,7 +10,7 @@ fn parse_host(host: &str) -> Result<(SocketAddr, String), String> {
     let (ip_text, port_text) = host.split_once(':').ok_or_else(|| "bad address".to_string())?;
     let ip: Ipv4Addr = ip_text.parse().map_err(|_| "bad address".to_string())?;
     let port: u16 = port_text.parse().map_err(|_| "bad address".to_string())?;
-    if port < 1024 || !crate::lan::local_address(ip) {
+    if port_text != port.to_string() || port < 1024 || !crate::lan::local_address(ip) {
         return Err("not a local network address".to_string());
     }
     Ok((SocketAddr::new(IpAddr::V4(ip), port), format!("{}:{}", ip, port)))
@@ -30,13 +30,16 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
 
 fn exchange(addr: SocketAddr, request: Vec<u8>, read_secs: u64) -> Result<(u16, Vec<u8>), String> {
     let mut s = TcpStream::connect_timeout(&addr, Duration::from_secs(5)).map_err(|e| format!("connect: {}", e))?;
-    s.set_read_timeout(Some(Duration::from_secs(read_secs))).map_err(|e| e.to_string())?;
+    let deadline = Instant::now() + Duration::from_secs(read_secs);
     s.set_write_timeout(Some(Duration::from_secs(10))).map_err(|e| e.to_string())?;
     let _ = s.set_nodelay(true);
     s.write_all(&request).map_err(|e| format!("send: {}", e))?;
     let mut buf: Vec<u8> = Vec::with_capacity(1024);
     let mut tmp = [0u8; 4096];
     loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() { return Err("reply timed out".into()); }
+        s.set_read_timeout(Some(remaining)).map_err(|e| e.to_string())?;
         match s.read(&mut tmp) {
             Ok(0) => break,
             Ok(n) => {
@@ -129,6 +132,7 @@ mod tests {
         assert!(parse_host("8.8.8.8:49152").is_err());
         assert!(parse_host("127.0.0.1:49152").is_err());
         assert!(parse_host("192.168.1.23:80").is_err());
+        assert!(parse_host("192.168.1.23:01024").is_err());
         assert!(parse_host("example.com:49152").is_err());
         assert!(parse_host("192.168.1.23").is_err());
     }

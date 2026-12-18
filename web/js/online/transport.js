@@ -14,7 +14,7 @@ var QuizTransport = (function () {
         }).catch(function (err) { throw new Error(String(err)); });
       }
       var path = post ? "/m/" + peer.id : "/p/" + peer.id + "?a=" + peer.ack;
-      var options = { cache: "no-store", signal: peer.abort.signal, redirect: "error" };
+      var options = { cache: "no-store", credentials: "omit", signal: peer.abort.signal, redirect: "error" };
       if (post) {
         options.method = "POST";
         options.headers = { "Content-Type": "text/plain" };
@@ -30,13 +30,16 @@ var QuizTransport = (function () {
       if (active !== peer) return;
       request(peer, false).then(function (result) {
         if (active !== peer) return;
+        if (!result || !Number.isSafeInteger(result.n) || !Array.isArray(result.m) ||
+            result.n < peer.ack + result.m.length || result.m.length > 64 ||
+            result.m.some(text => typeof text !== "string" || text.length > 24576)) throw new Error("Invalid room update.");
         result.m.forEach(function (text) { if (active === peer) receive(text); });
         peer.ack = result.n;
         peer.failures = 0;
         setTimeout(function () { poll(peer); }, 30);
       }).catch(function (err) {
         if (active !== peer) return;
-        if (/HTTP (403|404)$/.test(err.message) || ++peer.failures >= 5) {
+        if (/HTTP (400|403|404)$/.test(err.message) || ++peer.failures >= 5) {
           close();
           onLost("Connection closed. Check your network and try joining again.");
         } else setTimeout(function () { poll(peer); }, 1000);

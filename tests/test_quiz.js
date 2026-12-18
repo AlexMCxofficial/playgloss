@@ -15,6 +15,7 @@ global.Game = load("core/game.js", "Game");
 global.Wheel = load("core/wheel.js", "Wheel");
 global.PGAdvanced = require("../web/js/advanced");
 const levels = Wheel.slices.slice(0, 8);
+global.pako = require("../web/js/vendor/pako_inflate.min");
 const words = load("words.js", "Words");
 const defaults = PGQuiz.defaults(128);
 const weights = Object.fromEntries(levels.map((lv, i) => [lv.id, i === 2 ? 100 : 0]));

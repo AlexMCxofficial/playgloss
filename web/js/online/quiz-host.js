@@ -301,6 +301,7 @@
       sessionStorage.removeItem(PGQuiz.LAUNCH);
       var requested = JSON.parse(launch);
       var server = requested && Link.signaling(requested.server);
+      if (requested && requested.server && !server) throw new Error("Check the Internet service address in Settings.");
       var capacity = await PGQuiz.deviceCapacity(!!server);
       if (!capacity || !requested || !Object.hasOwn(QuizLoot.modes, requested.mode) || !PGQuiz.enabled(!!server)) {
         status.textContent = "Open this room from Online → Host a game → Custom rules → Advanced setup.";

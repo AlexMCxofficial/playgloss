@@ -1,5 +1,5 @@
 // When you change any file in web/, change the number in CACHE so devices fetch the new version.
-var CACHE = "playgloss-v55";
+var CACHE = "playgloss-v56";
 var FILES = [
   "./", "startup.html", "marketplace.html", "index.html", "play.html", "join.html", "quiz-host.html", "quiz-join.html", "docs.html", "settings.html", "manifest.json", "logo.svg",
   "css/style.css",
@@ -26,36 +26,42 @@ self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES.map(file => new Request(file, { cache: "reload" }))); }).then(function () { return self.skipWaiting(); }));
 });
 
+// Isolate multiple PlayGloss installations on one origin. Older builds used
+// an unscoped name, so remove those only when they contain this installation.
+var scope = self.registration.scope;
+CACHE += ":" + scope;
+var assets = new Set(FILES.map(file => new URL(file, scope).href));
+
 self.addEventListener("activate", function (e) {
-  e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k.startsWith("playgloss-v") && k !== CACHE; }).map(function (k) { return caches.delete(k); }));
-  }).then(function () { return self.clients.claim(); }));
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(async key => {
+    if (key === CACHE || !/^playgloss-v\d+(:|$)/.test(key)) return;
+    if (key.includes(":") ? key.slice(key.indexOf(":") + 1) === scope
+        : await caches.match(new URL("play.html", scope).href, { cacheName: key })) {
+      await caches.delete(key);
+    }
+  }))).then(() => self.clients.claim()));
 });
-
-async function offlineNavigation(request, hit) {
-  var url = new URL(request.url);
-  if (!hit && !url.pathname.endsWith("/") && !url.pathname.endsWith(".html")) {
-    var html = await caches.match(url.origin + url.pathname + ".html", { ignoreSearch: true });
-    if (html && html.redirected && html.url === url.origin + url.pathname) hit = html;
-  }
-  if (!hit || !hit.redirected) return hit;
-  if (new URL(hit.url).origin !== url.origin) return;
-
-  // A navigation cannot use a response whose fetch already followed a redirect.
-  return new Response(hit.body, { status: hit.status, headers: hit.headers });
-}
 
 self.addEventListener("fetch", function (e) {
   var req = e.request;
-  if (req.method !== "GET" || req.cache === "no-store" || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(caches.match(req, { ignoreSearch: true }).then(function (hit) {
-    var net = fetch(req).then(function (res) {
-      if (res && res.ok) { var copy = res.clone(); caches.open(CACHE).then(function (c) { c.put(req, copy); }); }
-      return res;
-    }).catch(function () {
-      return req.mode === "navigate" ? offlineNavigation(req, hit) : hit;
-    });
-    if (req.mode === "navigate") return net.then(res => res && res.ok ? res : hit ? offlineNavigation(req, hit) : res);
-    return hit || net;
-  }));
+  if (req.method !== "GET" || req.cache === "no-store" || req.headers.has("range")) return;
+  var url = new URL(req.url);
+  url.search = url.hash = "";
+  var path = url.href, navigation = req.mode === "navigate";
+  // Some static hosts redirect /play.html to /play.
+  if (navigation && !assets.has(path)) path += ".html";
+  if (!assets.has(path)) return;
+  e.respondWith((async function () {
+    // Only the install list is cached. Never persist invites or arbitrary URLs.
+    var hit = await caches.match(path, { cacheName: CACHE }).catch(() => null);
+    if (!hit || (path !== url.href && hit.url !== url.href)) return fetch(req);
+    if (!navigation) return hit;
+    try {
+      var response = await fetch(req);
+      if (response.ok) return response;
+    } catch {}
+    if (!hit.redirected) return hit;
+    if (new URL(hit.url).origin !== url.origin) return Response.error();
+    return new Response(hit.body, { status: hit.status, headers: hit.headers });
+  })());
 });

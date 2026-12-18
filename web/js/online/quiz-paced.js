@@ -80,8 +80,8 @@ var QuizPaced = (function () {
     }
     if (pace.stage === "target") {
       state.targets = Array.from(this.players.values()).filter(function (other) {
-        return other.id !== player.id && other.peer;
-      }).map(function (other) { return { id: other.id, name: other.name }; });
+        return other.id !== player.id && other.peer && !other.away;
+      }).map(function (other) { return { id: other.order, name: other.name }; });
     }
     this.tell(player.peer, state);
     if (this.feed.length && player.peer.lastFeed !== this.feed) {
@@ -131,8 +131,9 @@ var QuizPaced = (function () {
       if (/^(swap|take)/.test(pace.chests[index][0])) pace.stage = "target";
       else this.gold(player);
     } else if (message.t === "target" && pace.stage === "target") {
-      var target = this.players.get(message.id);
-      if (message.id === null || (target && target !== player && target.peer)) this.gold(player, target);
+      // The public roster number stays separate from the private transport ID.
+      var target = Array.from(this.players.values()).find(p => p.order === message.id);
+      if (message.id === null || (target && target !== player && target.peer && !target.away)) this.gold(player, target);
     } else return true;
     this.sendState(player);
     return true;

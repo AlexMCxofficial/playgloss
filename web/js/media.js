@@ -87,6 +87,9 @@ var PGMedia = (function () {
         i = skipBlocks(i);
         if (label === 249 && i - at === 8) control = bytes.slice(at, i);
       } else if (kind === 44 && i + 9 < size) {
+        if (!word(i + 4) || !word(i + 6) || word(i) + word(i + 4) > word(6) || word(i + 2) + word(i + 6) > word(8)) {
+          throw new Error("A GIF frame is outside the image.");
+        }
         var flags = bytes[i + 8];
         i = skipBlocks(i + 10 + (flags & 128 ? 3 * (2 << (flags & 7)) : 0));
         control = control || Uint8Array.of(33, 249, 4, 0, 10, 0, 0, 0);

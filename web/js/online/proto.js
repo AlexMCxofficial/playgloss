@@ -38,7 +38,7 @@ var Proto = (function () {
       send:function (o) { o.s = ++out; o.d = me; return seal(key, o); },
       recv:function (text) {
         var o = open(key, text);
-        if (!o || o.d === me || (o.d !== "h" && o.d !== "g") || typeof o.s !== "number" || o.s <= last) return null;
+        if (!o || o.d === me || (o.d !== "h" && o.d !== "g") || !Number.isSafeInteger(o.s) || o.s <= last) return null;
         last = o.s;
         return o;
       }
@@ -50,6 +50,7 @@ var Proto = (function () {
     return s;
   }
   function key32(text) {
+    if (text.length !== 43) return null;
     try { var u = b64d(text); return u.length === 32 ? u : null; } catch (e) { return null; }
   }
 
@@ -71,7 +72,7 @@ var Proto = (function () {
   function guestAnswer(K, pair, text) {
     var o = open(K, text), pk;
     if (!o) return null;
-    if (o.t === "no") return { ok:false, why:String(o.why || "") };
+    if (o.t === "no") return { ok:false, why:typeof o.why === "string" ? o.why.slice(0, 60) : "" };
     if (o.t !== "ok" || typeof o.pk !== "string") return null;
     pk = key32(o.pk);
     return pk ? { ok:true, auth:o.auth === true, chan:channel(nacl.box.before(pk, pair.secretKey), "g") } : null;

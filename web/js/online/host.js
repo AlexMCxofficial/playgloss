@@ -44,9 +44,10 @@ var Host = (function () {
     var c = me.session.conns[id];
     if (!c) return;
     if (c.state !== "ok" || c.seat < 0) {
-      if (me.o.cfg.server) me.session.kick(id, "Connection closed");
+      me.session.kick(id, "Connection closed");
       return;
     }
+    if (c.away) return;
     c.away = true;
     me.o.ui.onLobbyUpdate(me.session.seats, me.session.phase);
   };
@@ -54,17 +55,21 @@ var Host = (function () {
   Host.prototype.pollStatus = function () {
     var me = this;
     if (!me.running) return;
+    var session = me.session, guests = Object.values(session.conns);
     Promise.resolve(me.transport.status()).then(function (peers) {
-      if (!me.running || !me.session) return;
+      if (!me.running || session !== me.session) return;
       var changed = false;
-      peers.forEach(function (peer) {
-        var guest = me.session.conns[peer.id];
-        if (!guest) return;
+      var idle = new Map(peers.map(peer => [peer.id, peer.idle]));
+      guests.forEach(function (guest) {
+        var id = guest.id;
+        if (session.conns[id] !== guest) return;
+        if (!idle.has(id)) return me.onRelayClose(id);
         if (guest.state !== "ok") {
-          if (peer.idle > 30) me.session.refuse(peer.id, "The join request expired.");
+          if (idle.get(id) > 30) me.session.refuse(id, "The join request expired.");
           return;
         }
-        var away = peer.idle > 30;
+        var away = idle.get(id) > 30;
+        if (away && guest.seat < 0) return me.onRelayClose(id);
         if (!!guest.away !== away) { guest.away = away; changed = true; }
       });
       if (changed) me.o.ui.onLobbyUpdate(me.session.seats, me.session.phase);

@@ -152,7 +152,7 @@ var PGInternet = (function () {
     if (data) headers["Content-Type"] = "application/json";
     try {
       var response = await fetch(url, { method, headers, signal: controller.signal,
-        body: data && JSON.stringify(data), cache: "no-store", redirect: "error", keepalive: method === "DELETE" });
+        body: data && JSON.stringify(data), credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store", redirect: "error", keepalive: method === "DELETE" });
       var value = await response.json();
       if (!response.ok) throw Object.assign(new Error(value.error || "Signaling failed."), { status: response.status });
       return value;
@@ -267,6 +267,8 @@ var PGInternet = (function () {
     var server = options.server, controller = new AbortController(), abort = controller.signal;
     var api = server + "/v1/rooms", peers = new Map(), pending = new Set(), timer;
     var created = await request(api, "POST");
+    if (typeof created.roomId !== "string" || !/^[a-f0-9]{32}$/.test(created.roomId) ||
+        typeof created.secret !== "string" || !created.secret) throw new Error("Invalid room response.");
     var url = api + "/" + created.roomId, secret = created.secret, config;
     var initialConsent = directWarningEnabled();
     try { config = await route(created.iceServers, abort); }
@@ -287,7 +289,7 @@ var PGInternet = (function () {
     var consent = Promise.resolve();
     async function answer(record) {
       var id = record.id, signal = Proto.open(options.key, record.offer);
-      if (!signal || signal.id !== id || signal.type !== "offer" || !signal.sdp || peers.size >= options.limit) {
+      if (!signal || signal.id !== id || signal.type !== "offer" || typeof signal.sdp !== "string" || !signal.sdp || peers.size >= options.limit) {
         await request(url + "/" + id, "DELETE", secret);
         return;
       }
@@ -344,7 +346,9 @@ var PGInternet = (function () {
         var value = await request(url, "GET", secret, null, abort);
         if (abort.aborted) return;
         value.offers.forEach(function (record) {
-          if (pending.has(record.id) || peers.has(record.id)) return;
+          if (!record || typeof record.id !== "string" || !/^[a-f0-9]{32}$/.test(record.id) ||
+              typeof record.offer !== "string" || record.offer.length > 65536 ||
+              pending.size >= 264 || pending.has(record.id) || peers.has(record.id)) return;
           pending.add(record.id);
           answer(record).catch(function () {}).finally(function () { pending.delete(record.id); });
         });
@@ -395,6 +399,7 @@ var PGInternet = (function () {
       var timedOut = false, timer = setTimeout(function () { timedOut = true; controller.abort(); }, 33000);
       try {
         var info = await request(peer.url, "POST", null, null, abort);
+        if (typeof info.secret !== "string" || !info.secret) throw new Error("Invalid connection response.");
         peer.secret = info.secret;
         var pc = connection(await route(info.iceServers, abort), abort);
         var channel = peer.channel = pc.createDataChannel("playgloss");
@@ -420,8 +425,9 @@ var PGInternet = (function () {
         while (!abort.aborted) {
           var value = await request(peer.url, "GET", peer.secret, null, abort);
           if (value.answer) {
+            if (typeof value.answer !== "string" || value.answer.length > 65536) throw new Error("Invalid room answer.");
             var answer = Proto.open(key, value.answer);
-            if (!answer || answer.id !== id || answer.type !== "answer" || !answer.sdp) throw new Error("Invalid room answer.");
+            if (!answer || answer.id !== id || answer.type !== "answer" || typeof answer.sdp !== "string" || !answer.sdp) throw new Error("Invalid room answer.");
             await pc.setRemoteDescription({ type: answer.type, sdp: answer.sdp });
             break;
           }

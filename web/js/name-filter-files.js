@@ -39,7 +39,7 @@ var PGNameFilterFiles = (function () {
     var suffix = file.name.split(".").pop().toLowerCase(), lines;
     if (suffix === "ods") lines = fromTable(await PGOpenDocument.read(file, "ods", Filter.MAX_TERMS + 1, 1));
     else if (suffix === "odt") lines = await PGOpenDocument.read(file, "odt", Filter.MAX_TERMS);
-    else if (suffix === "csv") lines = fromTable(PGTable.readCsv(await file.text()));
+    else if (suffix === "csv") lines = fromTable(PGTable.readCsv(await file.text(), Filter.MAX_TERMS + 1, 1));
     else if (suffix === "md") lines = fromMarkdown(await file.text());
     else if (suffix === "txt") return file.text();
     else throw new Error("Choose a TXT, MD, ODT, CSV or ODS file.");

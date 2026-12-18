@@ -17,6 +17,7 @@
     "core:window:allow-set-position",
     "core:window:allow-set-icon",
     "core:image:allow-new",
+    "core:resources:allow-close",
     "core:app:allow-default-window-icon"
   ]
 }

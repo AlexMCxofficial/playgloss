@@ -11,7 +11,7 @@
   var stageTimer, holdStop, paceShortcut, frenzyTimer, distractionTimer, feedPanel, frenzyLabel, recentCatches = [];
   var link = Link.locationInfo(location, !!window.__TAURI__);
 
-  try { key = Proto.b64d(hash); } catch (err) {}
+  try { if (hash.length === 43) key = Proto.b64d(hash); } catch (err) {}
   if (!key || key.length !== 32 || !link) {
     status.textContent = "Open the full invite link or scan the QR code provided by your host.";
     return;

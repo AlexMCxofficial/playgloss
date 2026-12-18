@@ -28,6 +28,7 @@ def configure(project):
         ("uses-permission", "android.permission.INTERNET", {}),
         ("uses-permission", "android.permission.CAMERA", {}),
         ("uses-feature", "android.hardware.camera", {f"{{{ANDROID}}}required": "false"}),
+        ("uses-feature", "android.hardware.camera.autofocus", {f"{{{ANDROID}}}required": "false"}),
     ):
         item = next((child for child in root.findall(tag) if child.get(name) == value), None)
         if item is None:

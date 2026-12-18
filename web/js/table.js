@@ -12,17 +12,18 @@ var PGTable = (function () {
     }).join("\r\n") + "\r\n";
   }
 
-  function readCsv(text) {
+  function readCsv(text, maxRows = Infinity, maxColumns = Infinity) {
     text = String(text).replace(/^\uFEFF/, "");
     var rows = [], row = [], cell = "", quoted = false, closed = false;
     function addCell() {
-      row.push(cell.charAt(0) === "'" && formula.test(cell.slice(1)) ? cell.slice(1) : cell);
+      if (row.length < maxColumns) row.push(cell.charAt(0) === "'" && formula.test(cell.slice(1)) ? cell.slice(1) : cell);
       cell = "";
       closed = false;
     }
     function addRow() {
       addCell();
       if (row.some(function (item) { return item !== ""; })) rows.push(row);
+      if (rows.length > maxRows) throw new Error("The CSV has too many rows.");
       row = [];
     }
     for (var i = 0; i < text.length; i++) {

@@ -74,7 +74,7 @@ async function privacy() {
     location: { href: "https://play.example/" }, window: {}, Proto: { b64e: () => "key" },
     fetch: async (_, request) => {
       if (request.method === "DELETE") deletes++;
-      return { ok: true, json: async () => ({ iceServers, roomId: "test", secret: "secret" }) };
+      return { ok: true, json: async () => ({ iceServers, roomId: "a".repeat(32), secret: "secret" }) };
     },
     document: {
       body: { append() {} },

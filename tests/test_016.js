@@ -5,7 +5,7 @@ const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: 
 const properties = {};
 const style = { setProperty(k, v) { properties[k] = v; }, removeProperty(k) { delete properties[k]; } };
 const root = { attrs: {}, style, setAttribute(k, v) { this.attrs[k] = v; } };
-const ctx = { localStorage, document: { documentElement: root, querySelector: () => null, addEventListener() {}, getElementById: () => null } };
+const ctx = { atob, TextDecoder, pako: require("../web/js/vendor/pako_inflate.min"), localStorage, document: { documentElement: root, querySelector: () => null, addEventListener() {}, getElementById: () => null } };
 vm.createContext(ctx);
 for (const f of ["web/js/words.js", "web/js/core/power.js", "web/js/core/wheel.js", "web/js/core/game.js", "web/js/online/session.js", "web/js/table.js", "web/js/advanced.js", "web/js/overlays.js", "web/js/theme.js"])
   vm.runInContext(fs.readFileSync(f, "utf8"), ctx, { filename: f });
@@ -139,6 +139,7 @@ for (const [text, why] of [
   ["a,b,c,d,e,f\nx,y,z,,,2", "wrong header"],
   ["word,meaning,wrong1,wrong2,wrong3,choices\nx,y,z,,,3", "3 choices need 2 wrong"],
   ["word,meaning,wrong1,wrong2,wrong3,choices\nx,y,y,,,2", "wrong equals right"],
+  ["word,meaning,wrong1,wrong2,wrong3,choices\nx,y,z,,,2.5", "fractional choices"],
   ["word,meaning,wrong1,wrong2,wrong3,choices\nx,y,z,,,5", "5 choices"],
   ["word,meaning,wrong1,wrong2,wrong3,choices\n,y,z,,,2", "no word"],
   ["word,meaning,wrong1,wrong2,wrong3,choices\n", "only a header"]

@@ -1,6 +1,6 @@
 {
   "name": "playgloss-native",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "private": true,
   "license": "MIT",
   "description": "The PlayGloss desktop and Android apps (Tauri 2). The game itself lives in ../web.",
@@ -12,6 +12,7 @@
     "build": "tauri build"
   },
   "devDependencies": {
-    "@tauri-apps/cli": "^2.12.4"
+    "@tauri-apps/cli": "^2.12.4",
+    "esbuild": "0.28.2"
   }
 }

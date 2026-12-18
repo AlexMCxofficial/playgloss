@@ -176,6 +176,10 @@ var Game = (function () {
     var p = cur(g), t = g.teams[p.team];
     p.out = true; g.offered = false;
     t.out = t.players.every(function (i) { return g.players[i].out; });
+    if (g.mode === "solo") {
+      g.over = true; g.winner = 0; g.reason = p.name + " resigned";
+      return "win";
+    }
     if (t.out && !g.inf) {
       g.over = true; g.winner = 1 - p.team;
       g.reason = t.players.length > 1 ? t.name + " has no players left" : p.name + " resigned";

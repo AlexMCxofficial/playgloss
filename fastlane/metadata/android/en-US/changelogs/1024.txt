@@ -1,0 +1,1 @@
+PlayGloss 0.3.7 keeps all 11,200 words in a smaller download. QR scanning now releases the camera when you cancel or leave. LAN rooms free up disconnected guests’ slots, and Gold Hunt keeps connection IDs private. We also fixed solo resignation, wheel labels and file imports.

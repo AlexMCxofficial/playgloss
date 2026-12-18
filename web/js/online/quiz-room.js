@@ -47,7 +47,7 @@ var QuizRoom = (function () {
     var peer = this.peers.get(id);
     if (!peer) {
       var hello = Proto.hostReadHello(this.key, text);
-      if (!hello) return;
+      if (!hello) return this.o.drop(id);
       if (this.peers.size >= this.settings.maxPlayers * 2 + 8) {
         this.o.send(id, Proto.hostRefuse(this.key, "The room is busy. Try again shortly."));
         this.o.drop(id);
@@ -65,7 +65,7 @@ var QuizRoom = (function () {
     else if (msg.t === "leave") {
       if (peer.player && this.phase === "lobby") this.remove(peer.player);
       else {
-        if (peer.player) peer.player.peer = null;
+        if (peer.player) { peer.player.peer = null; peer.player.away = true; }
         this.drop(peer, "You left the room.");
         this.lobbyChanged();
       }

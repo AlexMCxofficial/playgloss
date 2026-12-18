@@ -71,7 +71,7 @@ var PGConfig = (function () {
       const key = PGDocs.reading().key;
       const reading = Object.keys(localStorage).filter(k => k === key || k.startsWith(key + "."));
       replace(settingsKeys.concat(reading, "bg-image", PGAdvanced.HIDDEN_RATE, PGAdvanced.HIDDEN_UNLOCKED,
-        "adv-egg-multiplier", "playgloss-hide-signaling-warning"), {});
+        "adv-egg-multiplier", "playgloss-hide-signaling-warning", "playgloss-hide-direct-warning", "playgloss-signaling"), {});
     } catch (err) { await PGProfile.restoreArtwork(former); throw err; }
   }
 

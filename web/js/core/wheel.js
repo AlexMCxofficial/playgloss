@@ -96,7 +96,7 @@ var Wheel = (function () {
 
   function draw(element, slices, shortLabels) {
     var state = graphics.get(element) || { angle: 0 };
-    var key = JSON.stringify(slices.map(function (slice) { return [slice.id, slice.color, slice.ink, slice.label]; }));
+    var key = JSON.stringify([shortLabels, slices.map(function (slice) { return [slice.id, slice.color, slice.ink, slice.label]; })]);
     if (key === state.key) return;
     state.key = key;
     graphics.set(element, state);
@@ -106,13 +106,16 @@ var Wheel = (function () {
       var t = (angle - 90) * Math.PI / 180;
       return (100 + r * Math.cos(t)).toFixed(2) + " " + (100 + r * Math.sin(t)).toFixed(2);
     }
+    function escape(value) {
+      return String(value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+    }
     var shapes = slices.map(function (slice, index) {
       var angle = (index + 0.5) * step, label = shortLabels ? shortLabels[index] : slice.label;
       var pivot = point(angle, 58), rotation = shortLabels ? 0 : angle > 180 ? angle + 90 : angle - 90;
       return '<path d="M100 100L' + point(index * step, radius) + "A96 96 0 0 1 " +
-        point((index + 1) * step, radius) + 'Z" fill="' + slice.color + '" stroke="var(--fg)" stroke-width=".6"/>' +
+        point((index + 1) * step, radius) + 'Z" fill="' + escape(slice.color) + '" stroke="var(--fg)" stroke-width=".6"/>' +
         '<text transform="translate(' + pivot + ") rotate(" + rotation + ')" text-anchor="middle" ' +
-        'dy=".35em" font-size="' + (shortLabels ? 11 : 6.5) + '" fill="' + slice.ink + '">' + label + "</text>";
+        'dy=".35em" font-size="' + (shortLabels ? 11 : 6.5) + '" fill="' + escape(slice.ink) + '">' + escape(label) + "</text>";
     });
     element.innerHTML = '<svg viewBox="0 0 200 200" aria-hidden="true">' + shapes.join("") + "</svg>";
   }
