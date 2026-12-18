@@ -21,6 +21,8 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: Check signing secrets
         env:
@@ -107,6 +109,7 @@ jobs:
           set -euo pipefail
           BT="$ANDROID_HOME/build-tools/${BUILD_TOOLS}"
           KS="$RUNNER_TEMP/release.jks"
+          umask 077
           trap 'rm -f "$KS"' EXIT
           echo "$KEYSTORE_B64" | base64 -d > "$KS"
           mkdir dist
@@ -116,7 +119,8 @@ jobs:
             exit 1
           fi
           "$BT/aapt" dump badging "$APK" | grep -x "targetSdkVersion:'36'"
-          "$BT/aapt" dump permissions "$APK" | grep -F "android.permission.INTERNET"
+          permissions=$("$BT/aapt" dump permissions "$APK" | sed -n "s/^uses-permission[^:]*: name='\(android\.permission\.[^']*\)'.*/\1/p" | sort -u)
+          diff -u <(printf '%s\n' android.permission.CAMERA android.permission.INTERNET) <<< "$permissions"
           CODE=$(node -p 'require("./native/src-tauri/tauri.conf.json").bundle.android.versionCode')
           "$BT/aapt" dump badging "$APK" | grep -F "versionCode='${CODE}' versionName='${VERSION}'"
           OUT="dist/PlayGloss_${VERSION}_android.apk"
