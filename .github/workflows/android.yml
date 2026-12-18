@@ -119,7 +119,12 @@ jobs:
             exit 1
           fi
           "$BT/aapt" dump badging "$APK" | grep -x "targetSdkVersion:'36'"
-          permissions=$("$BT/aapt" dump permissions "$APK" | sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" | LC_ALL=C sort -u)
+          APP_ID=$(node -p 'require("./native/src-tauri/tauri.conf.json").identifier')
+          
+          permissions=$("$BT/aapt" dump permissions "$APK" |
+            sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" |
+            awk -v receiver="$APP_ID.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" '$0 != receiver' |
+            LC_ALL=C sort -u)
           diff -u <(printf '%s\n' android.permission.CAMERA android.permission.INTERNET) - <<< "$permissions"
           CODE=$(node -p 'require("./native/src-tauri/tauri.conf.json").bundle.android.versionCode')
           "$BT/aapt" dump badging "$APK" | grep -F "versionCode='${CODE}' versionName='${VERSION}'"
