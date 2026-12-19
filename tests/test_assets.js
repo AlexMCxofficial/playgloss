@@ -2,6 +2,15 @@ var assert = require("assert"), fs = require("fs"), path = require("path");
 var root = path.join(__dirname, "..");
 var read = function (p) { return fs.readFileSync(path.join(root, p), "utf8"); };
 
+// GitHub Releases must remain the default; SourceForge is an opt-in alternative.
+var home = read("web/index.html");
+var downloads = Array.from(home.matchAll(/<a class="btn" href="([^"]+)">Download\s/g));
+assert.strictEqual(downloads.length, 1, "there must be one primary Download button");
+assert.strictEqual(downloads[0][1], "https://github.com/AlexMCxofficial/playgloss/releases");
+assert(home.includes('<a href="https://sourceforge.net/projects/playgloss/">SourceForge (alternative download)</a>'),
+  "SourceForge must be available as a secondary link");
+console.log("ok  GitHub Releases is the primary download and SourceForge is optional");
+
 var lan = read("native/src-tauri/src/lan.rs"), block = /const ASSETS: \[&str; (\d+)\] = \[([\s\S]*?)\];/.exec(lan);
 var served = block[2].match(/"[^"]+"/g).map(function (s) { return s.slice(1, -1); });
 assert.strictEqual(served.length, Number(block[1]), "ASSETS length must match its declared size");

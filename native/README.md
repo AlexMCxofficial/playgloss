@@ -3,6 +3,8 @@
 This folder holds everything that is only needed for the desktop (Windows, macOS, Linux) and Android apps. The game
 itself is the shared `../web` folder, which is also the website.
 
+Download prebuilt installers from [GitHub Releases](https://github.com/AlexMCxofficial/playgloss/releases) (recommended). [SourceForge](https://sourceforge.net/projects/playgloss/) is also available as an alternative download source.
+
     native/
       package.json        Tauri command-line tools (npm) and the build scripts
       package-lock.json

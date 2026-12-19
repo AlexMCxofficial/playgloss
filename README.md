@@ -15,7 +15,10 @@ Spin the wheel and guess what a word means in English, Science, Math, Social or 
 
 ## Download
 
-Installers are on the [Releases page](https://github.com/AlexMCxofficial/playgloss/releases).
+GitHub Releases is the primary download source for PlayGloss. PlayGloss is now also available on SourceForge.
+
+- **[Download from GitHub Releases](https://github.com/AlexMCxofficial/playgloss/releases)** — recommended; choose the release asset for your platform.
+- [Download from SourceForge (alternative)](https://sourceforge.net/projects/playgloss/) — open the Files tab to choose your platform, package format or an older version.
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 

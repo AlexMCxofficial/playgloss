@@ -40,6 +40,6 @@ Hosting starts when you choose **Online → Host a game** after enabling LAN hos
 - Gloss Flight runs on the guest's device during a spectator waiting lobby and renders the guest’s selected picture and banner locally when available. Runs, scores and medals stay in page memory and are discarded when the guest leaves the lobby.
 - An optional room password goes to the host over the guest’s encrypted session channel. The QR code, invite link and exported configurations omit the password. The app or browser passes the password to the spectator host page through temporary session storage and clears that value when the room opens.
 
-The website and download host have their own privacy policy.
+The website and third-party download hosts have their own privacy policies. [GitHub Releases](https://github.com/AlexMCxofficial/playgloss/releases) (the primary download source) and the [PlayGloss SourceForge project](https://sourceforge.net/projects/playgloss/) (an alternative download source) are operated by their respective providers, not by the PlayGloss app. The app’s no-ads, no-accounts and no-analytics policy does not describe those external sites.
 
 [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)

@@ -2,6 +2,8 @@
 
 This user-level launcher opens PlayGloss in your default browser. It reuses the browser you already have open, so it starts no separate WebKitGTK instance. Local games are available offline once the browser has cached the game. Use the native package if you want to host without internet access over LAN.
 
+Download the browser-launcher archive from [GitHub Releases](https://github.com/AlexMCxofficial/playgloss/releases) (recommended), or use [SourceForge](https://sourceforge.net/projects/playgloss/) (under Files) as an alternative.
+
 From the source tree or the directory where you extracted the browser-launcher archive, run:
 
 ```sh
