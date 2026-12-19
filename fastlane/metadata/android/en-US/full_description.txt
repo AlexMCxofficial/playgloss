@@ -1,5 +1,9 @@
-PlayGloss is a free English word game for two teams, Red and Blue, sharing one phone or tablet. Spin the wheel, see how hard your word will be, then pick the correct meaning before time runs out.
+PlayGloss is a free vocabulary game. Play solo, share a phone or tablet with friends, or host a live quiz.
 
-Eight difficulty levels, from Very Easy to Impossible (Almost), use thousands of English words from everyday to very rare. Harder words are worth more points. Power-ups can double or triple your points, protect you from a wrong answer, or hand you free points. The first team to reach 100 wins, and as in chess you can resign or offer a draw.
+Spin the wheel and pick the right meaning before time runs out. Eight difficulty levels run from Very Easy to Impossible (Almost). Harder words earn more points. Power-ups can double or triple your points, protect you from a wrong answer, or give you free points. Race to 100 or customize the rules.
 
-PlayGloss supports offline play, LAN rooms and encrypted Internet rooms through the shared relay or a custom WebRTC service. Host Kahoot-like Solo or Team, Gold Hunt or Fish Catching from your phone. PlayGloss has no ads, accounts or analytics. Word meanings come from Princeton WordNet. PlayGloss Contributors release the source code under the MIT License. Find your version in Settings under About.
+Choose from 11,200 English words or try Science, Math, Social and Geography with 1,400 terms each. You can also write and import your own questions.
+
+Play offline or host an encrypted room over LAN or the Internet. Guests can open a link or choose a QR photo to scan on their device. Host Kahoot-like Solo or Team, Gold Hunt or Fish Catching. Chat with the room or with your team and host. Hosts can moderate messages, filter terms and mute players.
+
+PlayGloss has no ads, accounts or analytics. Word meanings come from Princeton WordNet. PlayGloss Contributors release the source code under the MIT License. Find your version in Settings under About.

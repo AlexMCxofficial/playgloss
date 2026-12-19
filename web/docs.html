@@ -83,7 +83,7 @@
 
 <section data-doc="getting-started/how-to-play" data-group="Getting Started" data-title="How to Play">
 <h2>How to Play</h2>
-<p>PlayGloss is an English guess-the-meaning game for one to four players sharing one screen. Spin the wheel, get a word, pick the right meaning, and be the first to reach 100 points.</p>
+<p>PlayGloss is a vocabulary game for one to four players sharing one screen. Spin the wheel, get a word, pick the right meaning, and be the first to reach 100 points.</p>
 <h3>A turn</h3>
 <ol>
 <li>Spin the wheel. It lands on a level or on a power-up.</li>
@@ -107,7 +107,7 @@
 </tbody>
 </table>
 </div>
-<p>The wheel looks evenly divided, but the odds are not: easier levels come up far more often. Every level has its own 1,400 words.</p>
+<p>The wheel looks evenly divided, but the odds are not: easier levels come up far more often. English has 1,400 words per level. Science, Math, Social and Geography each have 1,400 across all eight levels.</p>
 <h3>Power-ups</h3>
 <ul>
 <li><strong>2x</strong> doubles your points if you are right (1.02%).</li>
@@ -175,7 +175,7 @@
 <h2>Custom</h2>
 <p>Turn on <strong>Custom rules</strong> in Solo, 1 vs 1, 2 vs 2, or the online host setup. Its settings are in tabs:</p>
 <ul>
-<li><strong>General:</strong> Default or Extreme, Infinite on or off where available, and <strong>Custom Name Filters</strong>. Put one word or phrase per line in any language. The name filter checks for each phrase anywhere in a name and ignores case by default. The matching options and list work alongside the built-in filter in local games and both online layouts. They are available with Advanced Mode on or off and go into full configuration exports.</li>
+<li><strong>General:</strong> Default or Extreme, Infinite on or off where available, and <strong>Custom Name Filters</strong>. Put one word or phrase per line in any language. The name filter checks for each phrase anywhere in a name and includes capitalization variants by default. The matching options and list work alongside the built-in filter in local games and both online layouts. They are available with Advanced Mode on or off and go into full configuration exports.</li>
 <li><strong>Time:</strong> the time to answer for each level. Very Easy gives the most time, Impossible the least.</li>
 <li><strong>Colors:</strong> the color of each level on the wheel.</li>
 <li><strong>Teams:</strong> team names.</li>
@@ -183,7 +183,7 @@
 </ul>
 <h3>Custom Name Filter files</h3>
 <p>Use <strong>Import filters</strong> or <strong>Export filters</strong> in General. TXT uses one term per line, Markdown accepts plain lines or list items, and ODT uses one term per paragraph. CSV and ODS read the first column, with an optional <code>term</code> heading. ODS imports use the first sheet. Import replaces the current list. Use a full game configuration to carry the matching options with the list.</p>
-<p>Turn on digit and symbol swaps for spellings such as <code>Fr1ck</code>, <code>R05e</code>, and <code>Ba55</code>. You can also ignore spaces and punctuation, repeated letters, or Latin accents. Turn on several options to combine them.</p>
+<p>Turn on digit and symbol swaps for spellings such as <code>Fr1ck</code>, <code>R05e</code>, and <code>Ba55</code>. You can also include variants with spaces and punctuation, repeated letters or Latin accents. Turn on several options to combine them.</p>
 <p>With <a href="#settings/advanced">Advanced Mode</a> on, an <strong>Advanced</strong> tab appears before Teams. A progress bar above each name fills as you get closer to the goal. With Infinite it starts full and loses one share for every lost heart. It shows no number.</p>
 <p>Before every Start game or Host a game with Custom rules, PlayGloss asks &ldquo;Would you like to export this configuration?&rdquo;. Tick &ldquo;Don&apos;t show this again&rdquo; to stop it.</p>
 </section>
@@ -292,7 +292,7 @@
 <ul>
 <li><strong>Probabilities:</strong> the chance of each of the eight levels and each selected power-up, in percent with up to two decimals. They must add up to exactly 100%. The page always shows how much is left to give out and the most each item can still take. Extreme mode still flips the eight level chances.</li>
 <li><strong>Enable/Disable &ldquo;?&rdquo;:</strong> switches the surprise slice on or off.</li>
-<li><strong>Questions:</strong> <em>Default</em> (the built-in words) or <em>Custom</em> (your own multiple-choice questions with 2, 3 or 4 choices, up to 1,000). Import and export a CSV or ODS word list with the header <code>word,meaning,wrong1,wrong2,wrong3,choices</code>. Use the first sheet and paste formula results as values before importing an ODS file.</li>
+<li><strong>Questions:</strong> English, Science, Math, Social (social studies), Geography or <em>Custom</em> (your own multiple-choice questions with 2, 3 or 4 choices, up to 1,000). Import and export a CSV or ODS word list with the header <code>word,meaning,wrong1,wrong2,wrong3,choices</code>. Use the first sheet and paste formula results as values before importing an ODS file.</li>
 <li><strong>Advanced Custom Mode Configurations:</strong> export or import the whole Custom setup plus the Advanced settings as one JSON file. Saving a file, sharing it or copying the text all work in the apps and in the browser.</li>
 </ul>
 <p>In <strong>Custom → Advanced</strong>, use <strong>+ Add Power Up</strong> to add a multiplier or a separate Free reward, such as Free 6 alongside Free 5. You can remove any reward, including defaults, and add it again later. In wheel games, a newly added reward starts at 0%. Removing a reward moves its saved probability to the Very Easy row. Shield's reward accepts 0.01% to 100% with a slider or typed input.</p>
@@ -343,13 +343,15 @@
 <section data-doc="online-play/spectator" data-group="Online Play" data-title="Kahoot-like Hosting">
 <h2>Kahoot-like Hosting</h2>
 <p>Turn on <strong>Advanced Mode</strong> and <a href="#online-play/host">set up hosting</a>. Open <strong>Play → Online → Host a game</strong>, turn on <strong>Custom rules</strong>, then select <strong>Advanced → Layout → Kahoot-like</strong>. Traditional is the default. Website and Android players can join from the invite link or QR code.</p>
+<p>Open <strong>Chat</strong> in Kahoot-like or Blooket-like rooms. Global Chat reaches everyone. In Team games, Team Chat reaches your team and the host. Use the formatting buttons or Ctrl/Cmd+B, I or U to style the whole message. Messages can be up to 280 characters. You can edit and delete your own messages.</p>
+<p>The host can edit and delete any message and mute or unmute players in the lobby or under <strong>Manage players</strong>. Under <strong>General → Name and chat filters</strong>, import or export the terms that apply to names, messages and edits. Chat stays in memory for the room session. Don’t type sensitive information in chat.</p>
 <p>Choose <strong>Solo</strong> for individual scores or <strong>Team</strong> for shared scores. In <strong>Team Settings</strong>, choose 2–64 teams (default 2), then an even number of seats from 2 to 128. Each team needs at least one seat. Select a team to edit its name and formatting. Pick its color with Presets, Hex, RGB or Wheel.</p>
 <p>Players join the smallest team automatically. Start when at least two teams are connected. Everyone answers individually. The leaderboard and podium add up all teammates’ points and show the top three contributors with their own scores. Reconnecting keeps your team and points.</p>
 <p>The host approves or removes players in the waiting lobby. With Approve Guests off, anyone who can open the invite can join while a place is available. Start with at least two connected players. Everyone answers on their own devices.</p>
 <p>New rooms start with <strong>30 player seats</strong>. Use <strong>Max Players</strong> to raise the internet room limit to <strong>128</strong>. Native LAN rooms use the host device’s estimated limit, which may lower the starting seat count.</p>
 <p>While waiting for the host, guests can open <strong>Play Gloss Flight</strong>. Tap or press Space with the flight panel open to start and fly through green pipes. By default, the character is a yellow circle and the sky is solid light blue. A custom profile picture replaces the character, and a custom banner replaces the sky. Clear 100 gates for <strong>You Win</strong>. A failed run shows <strong>Game Over</strong> with bronze at 10–19, silver at 20–29 or gold at 30–99. The run and its medal stay on the guest's device and disappear when the quiz starts.</p>
 <ul>
-<li>With <strong>Difficulty Tiers</strong> on, spin once per question. Each player gets a different question at the same tier, with the same points and time limit. Set the eight tier probabilities in this tab.</li>
+<li>With <strong>Difficulty Tiers</strong> on, spin once per question. Choose a subject under <strong>Vocabulary</strong>. The level name stays hidden during play. The room draws different words until the tier needs reshuffling. Set the eight tier probabilities in this tab.</li>
 <li>With <strong>Difficulty Tiers</strong> off, add 1–1,000 custom questions in the order you want to ask them. Set the answer format, 1–1,000 points and an optional 2× or 3× multiplier for each. Each question has 20 seconds. Use the separate question-set import and export in this tab to reuse a list.</li>
 <li>Choose multiple choice, tick box with one or more correct answers, or matching pairs. Preview Question gives players 5–20 seconds to read the prompt before choices appear. Timed Scores adjusts earned points by response time. Partial scoring starts on for tick-box and matching-pair questions. Incorrect tick-box selections offset correct ones, and each correct matching pair earns a share of the points. Turn it off in Answer Format to require every answer to be correct for points. Only fully correct answers build streaks.</li>
 <li>Power-ups are off by default and can be switched on in the <strong>Power-Ups</strong> tab. Everyone receives the same reward each round from the host’s list and may spend one power-up when submitting an answer. Free rewards are credited immediately. An empty list or a disabled power-up setting awards none.</li>
@@ -377,7 +379,7 @@
 <p>Join in the app or on the website. Internet invites work across networks. LAN invites require the host’s network.</p>
 <ol>
 <li>On the Play page choose <strong>Online</strong>, then <strong>Join a game</strong>.</li>
-<li>Paste the link, or scan the host&apos;s QR code. You can also scan it with any camera app, or open the link in any browser.</li>
+<li>Paste the link, scan the host’s QR code, or select <strong>Upload QR Code</strong> to scan a photo or screenshot locally. Only PlayGloss invite codes are accepted. You can also scan it with any camera app, or open the link in any browser.</li>
 <li>Before joining, use <strong>B</strong>, <strong>I</strong>, and <strong>U</strong> next to your name to format it. In Traditional games, open <strong>Player color</strong> to choose a custom color for your player.</li>
 <li>If the host requires approval, wait for them to let you in.</li>
 </ol>
@@ -402,8 +404,8 @@
 <li>Same-network rooms connect directly to the host’s local or carrier-shared address. The invite key stays in the URL fragment in both connection types.</li>
 <li>The camera is used only after you press the scan button and only while the preview is open. Nothing is saved or sent.</li>
 <li><strong>Paste link</strong> reads your clipboard only when you press it, once, and keeps nothing.</li>
-<li>The host shares the game rules with guests and applies any Custom Name Filters when checking names.</li>
-<li>The host can approve a join request with the player&apos;s artwork hidden. In Traditional play, use <strong>Hide artwork</strong> in the lobby or on the player card. In Kahoot-like play, use it in the lobby or open <strong>Manage player artwork</strong> during the game. Hiding artwork updates the room for everyone.</li>
+<li>The host shares the game rules with guests and applies the room filter when checking names, chat messages and edits.</li>
+<li>The host can approve a join request with the player&apos;s artwork hidden. In Traditional play, use <strong>Hide artwork</strong> in the lobby or on the player card. In Kahoot-like play, use it in the lobby or open <strong>Manage players</strong> during the game. Hiding artwork updates the room for everyone.</li>
 </ul>
 </section>
 
@@ -490,6 +492,7 @@
 <li>Gloss Flight runs, scores and medals stay in the guest's page while the spectator lobby is open.</li>
 <li>Wallpapers, configuration files, local profiles and word lists are stored and read on your device. Third-party wallpaper sites open when you choose a link.</li>
 <li>Scores, power-ups and answers exist only while the page is open.</li>
+<li>QR images stay on your device. Room chat uses the existing encrypted connections. The host sees all channels, including Team Chat. PlayGloss keeps up to 50 messages per channel in memory without saving a transcript.</li>
 <li>Internet rooms use the shared relay or a custom WebRTC service. The camera and clipboard are used when you press the matching button.</li>
 </ul>
 <p>The full text is in <a href="https://github.com/AlexMCxofficial/playgloss/blob/main/PRIVACY.md">PRIVACY.md</a>.</p>
@@ -503,7 +506,7 @@
 <section data-doc="privacy-legal/credits" data-group="Privacy and Legal" data-title="Credits">
 <h2>Credits</h2>
 <p>Word meanings come from Princeton WordNet. Lato, Fira Code and JetBrains Mono use the SIL Open Font License. Third-party material is listed with its license in <a href="https://github.com/AlexMCxofficial/playgloss/blob/main/CREDITS.md">CREDITS.md</a>.</p>
-<p>Mediabunny and omggif process media locally. Marketplace wallpaper links credit 4K Wallpapers, Wallpaper Cave, Unsplash, Wallpapers.com, and Official Minecraft Wallpapers. PlayGloss is unaffiliated with these sites.</p>
+<p>jsQR scans selected images locally. Mediabunny and omggif process media locally. Marketplace wallpaper links credit 4K Wallpapers, Wallpaper Cave, Unsplash, Wallpapers.com, and Official Minecraft Wallpapers. PlayGloss is unaffiliated with these sites.</p>
 <p>PlayGloss Contributors maintain the project and decide which features to build. Claude by Anthropic helped write the original code, and Codex by OpenAI helped implement versions 0.2.6, 0.2.7, 0.3.0, 0.3.4 and 0.3.6. The app icon and Easter egg screen design are original PlayGloss work.</p>
 <p>The GitHub Privacy Statement and Terms of Service, linked in the footer, apply to the repository on GitHub.</p>
 <h3>MIT License</h3>

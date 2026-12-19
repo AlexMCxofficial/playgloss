@@ -134,6 +134,7 @@ var PGQuiz = (function () {
     result.previewSeconds = integer(data.previewSeconds, 5, 20, "Preview time");
     if (!hasFormat(data.format)) throw new Error("Invalid answer format.");
     result.format = data.format;
+    if (["Science", "Math", "Social", "Geography"].includes(data.subject)) result.subject = data.subject;
     result.questions = questions(data.questions, 0);
     if (data.rules !== undefined) result.rules = wheelRules(data.rules);
     if (mode === "kahoot" && data.power !== undefined) result.power = PGPower.clean(data.power);
@@ -272,9 +273,10 @@ var PGQuiz = (function () {
   function assignWords(ids, bank, level, settings, extreme, random) {
     var pool = shuffle(Array.from({ length: bank.count(level.id, extreme) }, function (_, i) { return i; }), random);
     var count = settings.format === "pairs" ? settings.choices : settings.format === "tick" && settings.choices > 2 ? 2 : 1;
-    if (pool.length < ids.length * count) throw new Error("This tier does not have enough words for every player.");
+    if (pool.length < count) throw new Error("This tier does not have enough words for every player.");
     var assigned = new Map(), offset = 0;
     ids.forEach(function (id) {
+      if (pool.length - offset < count) { pool = shuffle(pool, random); offset = 0; }
       var words = [];
       while (words.length < count && offset < pool.length) {
         var candidate = bank.get(level.id, extreme, pool[offset++]);

@@ -414,21 +414,21 @@
 
   function drawNameFilters(parent, quiz) {
     var data = quiz ? quizSettings : cfg.custom;
-    var box = h("section", "name-filters"), input = h("textarea", "xfer-text"), label = h("label", "setlabel", "Custom Name Filters");
+    var box = h("section", "name-filters"), input = h("textarea", "xfer-text"), label = h("label", "setlabel", quiz ? "Name and chat filters" : "Custom Name Filters");
     input.id = "custom-name-filters"; label.htmlFor = input.id;
     input.rows = 4; input.maxLength = Filter.MAX_INPUT; input.spellcheck = false;
     input.value = data.nameFilters.join("\n");
-    var note = h("p", "note", "Enter one word or phrase per line, in any language. A name is blocked if it contains a matching term.");
+    var note = h("p", "note", "Enter one word or phrase per line, in any language. " + (quiz ? "Block matching names and chat messages, including edits." : "Block names containing a matching term."));
     note.id = "name-filter-help"; input.setAttribute("aria-describedby", note.id);
     var status = h("p", "note"); status.setAttribute("role", "status");
     var matching = h("fieldset", "name-filter-options");
     matching.appendChild(h("legend", "", "Matching options"));
     [
-      ["ignoreCase", "Ignore capitalization"],
-      ["symbolSwaps", "Match digit and symbol swaps (1/i, 0/o, 5/s, @/a)"],
-      ["ignoreSeparators", "Ignore spaces and punctuation"],
-      ["ignoreRepeatedLetters", "Ignore repeated letters"],
-      ["ignoreLatinAccents", "Ignore Latin accents"]
+      ["ignoreCase", "Include capitalization variants"],
+      ["symbolSwaps", "Include digit and symbol swaps (1/i, 0/o, 5/s, @/a)"],
+      ["ignoreSeparators", "Include variants with spaces and punctuation"],
+      ["ignoreRepeatedLetters", "Include repeated letters"],
+      ["ignoreLatinAccents", "Include Latin accent variants"]
     ].forEach(function (pair) {
       var label = h("label", "xfer-check"), toggle = h("input");
       toggle.type = "checkbox"; toggle.checked = data.nameFilterOptions[pair[0]];
@@ -455,7 +455,7 @@
     };
     importButton.onclick = function () {
       PGTransfer.importFile({
-        title: "Import Custom Name Filters", accept: PGNameFilterFiles.ACCEPT, maxArchive: PGOpenDocument.MAX_ARCHIVE, readFile: PGNameFilterFiles.readFile,
+        title: "Import filters", accept: PGNameFilterFiles.ACCEPT, maxArchive: PGOpenDocument.MAX_ARCHIVE, readFile: PGNameFilterFiles.readFile,
         note: "Choose TXT, MD, ODT, CSV or ODS, or paste one term per line. Import replaces the current list.",
         onText: function (text) { return PGNameFilterFiles.parse(text, data.nameFilterOptions); },
         onDone: function (result) {
@@ -467,7 +467,7 @@
       });
     };
     exportButton.onclick = function () {
-      PGTransfer.exportFile({ title: "Export Custom Name Filters", formats: PGNameFilterFiles.formats(data.nameFilters) });
+      PGTransfer.exportFile({ title: "Export filters", formats: PGNameFilterFiles.formats(data.nameFilters) });
     };
     row.append(importButton, exportButton);
     box.append(label, input, note, matching, row, status); parent.appendChild(box);
@@ -665,8 +665,8 @@
     drawSurpriseSlice(parent, adv);
 
     parent.appendChild(h("h3", "", "Words and questions"));
-    var defNote = h("p", "note", "Default uses the built-in word list, with 1,400 words for every level, so any odds you choose still give fresh words."), box = h("div", "qbox");
-    pair(parent, "Questions", [["default", "Default"], ["custom", "Custom"]], adv.questionsMode, function (m) {
+    var defNote = h("p", "note", "English has 11,200 words. Each other subject has 1,400 across eight levels."), box = h("div", "qbox");
+    pair(parent, "Questions", [["default", "English"], ...PGAdvanced.subjects.map(name => [name, name]), ["custom", "Custom"]], adv.questionsMode, function (m) {
       PGAdvanced.set({ questionsMode: m }); defNote.hidden = m === "custom"; box.hidden = m !== "custom";
     });
     defNote.hidden = adv.questionsMode === "custom"; box.hidden = adv.questionsMode !== "custom";
@@ -883,7 +883,7 @@
     if (!cfg.customOn || !PGAdvanced.enabled()) return "";
     if (advDraft && draftTotal() !== 10000) return "The probabilities in the Advanced tab must add up to exactly 100%.";
     var a = PGAdvanced.get();
-    if (a.questionsMode === "custom" && !a.customQuestions.length) return "Questions is set to Custom, but there are no questions yet. Add some in the Advanced tab, or set Questions back to Default.";
+    if (a.questionsMode === "custom" && !a.customQuestions.length) return "Questions is set to Custom, but there are no questions yet. Add some in the Advanced tab, or choose a vocabulary preset.";
     return "";
   }
   function notice(text) { warn(text); }
@@ -1061,6 +1061,48 @@
       };
       buttons.appendChild(paste);
     }
+    var upload = h("button", "small act", "Upload QR Code"), file = h("input");
+    file.type = "file"; file.accept = "image/*"; file.hidden = true;
+    upload.type = "button";
+    upload.onclick = function () { file.click(); };
+    file.onchange = async function () {
+      var photo = file.files[0];
+      file.value = "";
+      if (!photo) return;
+      if (!photo.type.startsWith("image/")) { status.textContent = "Choose an image file."; return; }
+      if (stopScan) stopScan();
+      upload.disabled = true;
+      status.textContent = "Looking for a QR code on this device…";
+      var url = URL.createObjectURL(photo), img = new Image();
+      try {
+        img.src = url;
+        await Promise.all([img.decode(), import("./vendor/jsqr.min.js")]);
+        var canvas = h("canvas"), ctx = canvas.getContext("2d", { willReadFrequently: true });
+        var w = img.naturalWidth, height = img.naturalHeight, found;
+        // Try the whole photo, then overlapping crops for small, off-centre codes.
+        for (var [x, y, size] of [[0,0,1], [0,0,.6], [.4,0,.6], [0,.4,.6], [.4,.4,.6], [.2,.2,.6]]) {
+          if (!box.isConnected) return;
+          var scale = Math.min(size, 1440 / Math.max(w, height));
+          canvas.width = Math.max(1, Math.round(w * scale));
+          canvas.height = Math.max(1, Math.round(height * scale));
+          ctx.fillStyle = "white";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, x*w, y*height, w*size, height*size, 0, 0, canvas.width, canvas.height);
+          var code = window.jsQR(ctx.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+          if (code) {
+            found = true;
+            var link = Link.parse(code.data);
+            if (link && Proto.b64e(Proto.b64d(link.key)) === link.key &&
+                (!link.room || [...new URL(link.url).searchParams].length === 2)) return join(link.url);
+          }
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }
+        status.textContent = found ? "That QR code isn’t a PlayGloss invite." : "No QR code found. Try a clearer photo.";
+      } catch (err) { status.textContent = "Could not scan this image. Try a PNG or JPEG."; }
+      finally { URL.revokeObjectURL(url); upload.disabled = false; }
+    };
+    buttons.append(upload, file);
+    box.appendChild(h("p", "note", "QR images are scanned on this device and never uploaded."));
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.BarcodeDetector) {
       var scan = h("button", "small act", "Scan QR code"); scan.type = "button";
       scan.onclick = function () { startScan(box, status, scan, function (text) { input.value = text; join(text); }); };

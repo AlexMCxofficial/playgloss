@@ -17,7 +17,7 @@ const MAX_HITS: usize = 40;
 const MAX_IP_HITS: usize = 150;
 const POLL_SECS: u64 = 20;
 
-const ASSETS: [&str; 67] = [
+const ASSETS: [&str; 68] = [
     "/join.html",
     "/quiz-join.html",
     "/js/online/quiz.js",
@@ -26,6 +26,7 @@ const ASSETS: [&str; 67] = [
     "/js/online/room-controls.js",
     "/js/online/quiz-join.js",
     "/js/online/quiz-flight.js",
+    "/js/online/chat.js",
     "/js/online/quiz-view.js",
     "/js/online/transport.js",
     "/js/online/rtc.js",

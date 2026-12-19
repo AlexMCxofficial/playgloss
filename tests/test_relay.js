@@ -61,6 +61,9 @@ async function checkModes(api) {
       assert.equal(snapshot.mode, settings.mode);
       assert.equal(!!snapshot.team, mode === "team");
       assert.deepEqual(snapshot.names, ["Mia"]);
+      const delivered = once(events, "chat");
+      await guest.send(channel.send({ t: "chat", text: "Hi from " + mode }));
+      assert.equal((await delivered)[0].item.text, "Hi from " + mode);
       game.stop();
     }
     guest.close();

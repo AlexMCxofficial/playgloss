@@ -7,7 +7,7 @@
   var page = body.closest("main"), time = $("quiz-game-time"), identity = $("quiz-identity"), audio = $("quiz-audio");
   var hash = location.hash.slice(1), key, hello, channel, name, timeout, clockStop, lastState, token;
   var lastPhase, lastRound, lastStage, profile, artwork = new Map();
-  var flight, joinedCount, players, passwordDialog;
+  var chat, flight, joinedCount, players, passwordDialog;
   var stageTimer, holdStop, paceShortcut, frenzyTimer, distractionTimer, feedPanel, frenzyLabel, recentCatches = [];
   var link = Link.locationInfo(location, !!window.__TAURI__);
 
@@ -58,6 +58,7 @@
   }
 
   function disconnected(message) {
+    chat?.receive({ closed: true }); chat = null;
     PGAudio.stop();
     clearTimeout(timeout);
     clearClock();
@@ -126,9 +127,12 @@
       }
       disconnected(msg.why);
     } else if (msg.t === "joined") {
+      if (Number.isInteger(msg.author)) chat = QuizChat(msg, send);
       token = msg.token;
       name = msg.name;
       try { sessionStorage.setItem(storage, JSON.stringify({ token, name })); } catch (err) {}
+    } else if (msg.t === "chat") {
+      chat?.receive(msg);
     } else if (msg.t === "profiles") {
       if (Array.isArray(msg.removed)) msg.removed.slice(0, 128).forEach(function (name) { artwork.delete(name); });
       if (!Array.isArray(msg.art)) return;
@@ -377,7 +381,7 @@
     clearLobby();
     body.replaceChildren();
     if (phase === "ready" || phase === "spinning") {
-      title.textContent = phase === "ready" ? "Get ready" : state.level;
+      title.textContent = phase === "ready" ? "Get ready" : "Spinning…";
       status.textContent = phase === "ready" ? "Waiting for the next question." : "The host spun the wheel.";
       return;
     }
@@ -395,7 +399,7 @@
     } else if (phase === "preview" || phase === "question" || phase === "reveal") {
       title.textContent = "Question " + state.round + " / " + state.total;
       if (phase === "preview" || phase === "question") {
-        var label = el("p", "quiz-meta", phase === "preview" ? "Preview" : state.level || "Time left");
+        var label = el("p", "quiz-meta", phase === "preview" ? "Preview" : "Time left");
         var countdown = el("span", "quiz-timer");
         label.append(countdown);
         panel.append(label);
@@ -460,5 +464,5 @@
 
   form.hidden = false;
   if (token && input.value) { name = input.value; joinButton.textContent = "Rejoin game"; }
-  window.addEventListener("pagehide", function () { clearTimeout(timeout); clearClock(); clearLobby(); transport.close(); });
+  window.addEventListener("pagehide", function () { chat?.receive({ closed: true }); clearTimeout(timeout); clearClock(); clearLobby(); transport.close(); });
 })();

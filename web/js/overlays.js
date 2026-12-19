@@ -35,11 +35,12 @@ var Overlays = (function () {
       var own = PGAdvanced.questions();
       if (own.length) return pickOwn(own);
     }
-    var n = Words.count(lv.id, extreme), u = used[lv.id] || (used[lv.id] = []), seen = {}, pool = [], k;
+    var bank = adv && adv.questions && adv.questions !== "custom" ? subjectWords(adv.questions) : Words;
+    var n = bank.count(lv.id, extreme), u = used[lv.id] || (used[lv.id] = []), seen = {}, pool = [], k;
     u.forEach(function (x) { seen[x] = 1; });
-    for (k = 0; k < n; k++) if (!seen[Words.word(lv.id, extreme, k)]) pool.push(k);
+    for (k = 0; k < n; k++) if (!seen[bank.word(lv.id, extreme, k)]) pool.push(k);
     if (!pool.length) { u.length = 0; for (k = 0; k < n; k++) pool.push(k); }
-    var w = Words.get(lv.id, extreme, pool[Math.floor(Math.random() * pool.length)]); u.push(w.word);
+    var w = bank.get(lv.id, extreme, pool[Math.floor(Math.random() * pool.length)]); u.push(w.word);
     return build(w.word, w.meaning, w.wrong);
   }
   function pickOwn(list) {

@@ -1,0 +1,6 @@
+PlayGloss 0.3.8
+
+• Join a game from a QR screenshot or photo. The image stays on your device.
+• Chat in Kahoot-like and Blooket-like rooms. Team games also get Team Chat. Format, edit or delete messages. Hosts can mute players and moderate all messages.
+• Import or export shared name and chat filters with clearer matching options.
+• Explore 5,600 new words across Science, Math, Social and Geography. Quiz rounds hide level names.

@@ -1,7 +1,7 @@
 {
   "name": "PlayGloss",
   "short_name": "PlayGloss",
-  "description": "An English guess-the-meaning game for two players. Free, open source, no analytics.",
+  "description": "A vocabulary game for solo players, teams and online quiz rooms. Free, open source, no analytics.",
   "start_url": "play.html",
   "scope": "./",
   "display": "standalone",

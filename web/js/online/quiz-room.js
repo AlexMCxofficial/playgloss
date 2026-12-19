@@ -11,6 +11,8 @@ var QuizRoom = (function () {
     this.key = Proto.newKey();
     this.peers = new Map();
     this.players = new Map();
+    this.chats = new Map();
+    this.chatId = 0;
     this.tokens = new Map();
     this.pending = new Map();
     this.phase = "lobby";
@@ -61,6 +63,7 @@ var QuizRoom = (function () {
     var msg = peer.channel.recv(text);
     if (!msg) return;
     if (msg.t === "join" && !peer.player && !this.pending.has(id)) this.join(peer, msg);
+    else if (peer.player && msg.t === "chat") this.chat(peer.player, msg);
     else if (peer.player && this.play(peer.player, msg)) return;
     else if (msg.t === "leave") {
       if (peer.player && this.phase === "lobby") this.remove(peer.player);
@@ -70,6 +73,52 @@ var QuizRoom = (function () {
         this.lobbyChanged();
       }
     }
+  };
+
+  Room.prototype.mute = function (player) {
+    if (this.players.get(player.id) !== player) return;
+    player.muted = !player.muted;
+    this.tell(player.peer, { t: "chat", muted: player.muted });
+    this.o.change();
+  };
+
+  Room.prototype.chat = function (player, msg) {
+    if (this.closed) return;
+    var team = msg.team ?? -1, teams = this.settings.teams;
+    var reply = event => player ? this.tell(player.peer, event) : this.o.chat?.(event);
+    var reject = error => reply({ t: "chat", error });
+    if (team !== -1 && (!teams || !Number.isInteger(team) || team < 0 || team >= teams.length ||
+        (player && player.team !== team))) return reject("Channel unavailable.");
+    var log = this.chats.get(team) || [];
+    var author = player ? player.order : -1;
+    var entry = msg.id == null ? null : log.find(m => m.id === msg.id);
+    if (msg.id != null && (!entry || (player && entry.author !== author))) return reject("Message unavailable.");
+    if (msg.remove === true) {
+      if (!entry) return;
+      log.splice(log.indexOf(entry), 1);
+    } else {
+      if (player?.muted) return reject("The host muted you.");
+      var text = typeof msg.text === "string" ? msg.text.trim() : "";
+      if (!text || text.length > 280 || /[\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(text)) return reject("Enter 1–280 characters.");
+      if (this.nameFilter.bad(text)) return reject("Blocked by the room filter.");
+      if (player && !entry) {
+        if (this.now() < player.nextPost) return reject("Wait a moment before sending again.");
+        player.nextPost = this.now() + 750;
+      }
+      if (!entry) {
+        entry = { id: ++this.chatId, author, name: player ? player.name : "Host" };
+        this.chats.set(team, log);
+        log.push(entry);
+        if (log.length > 50) log.shift();
+      } else entry.edited = player ? "edited" : "edited by host";
+      entry.text = text;
+      entry.fmt = NameStyle.clean(msg.fmt);
+    }
+    var event = { t: "chat", team, item: msg.remove === true ? { id: entry.id } : entry };
+    this.players.forEach(p => {
+      if (team === -1 || p.team === team) this.tell(p.peer, { ...event, ack: p === player });
+    });
+    this.o.chat?.({ ...event, ack: !player });
   };
 
   Room.prototype.play = function (player, message) {
@@ -132,7 +181,7 @@ var QuizRoom = (function () {
     peer.artSent = new Map();
     player.peer = peer;
     player.away = false;
-    this.tell(peer, { t: "joined", token: player.token, name: player.name });
+    this.tell(peer, { t: "joined", token: player.token, name: player.name, author: player.order, team: player.team, muted: !!player.muted });
     this.sendState(player);
   };
 
@@ -250,12 +299,11 @@ var QuizRoom = (function () {
     } else if (!q && ["spinning", "egg", "preview", "question", "reveal"].includes(phase)) {
       state.phase = "ready";
     } else if (phase === "spinning") {
-      state.level = this.hitEgg ? this.eggSlice.label : this.level.name;
+      if (this.hitEgg) state.level = this.eggSlice.label;
     } else if (phase === "egg") {
       state.eggOdds = this.surpriseOdds();
     } else if (q && (phase === "preview" || phase === "question" || phase === "reveal")) {
       state.question = PGQuiz.publicQuestion(q, phase === "preview");
-      state.level = this.level && this.level.name;
       state.leftMs = Math.max(0, this.deadline - this.now());
       state.submitted = this.answers.has(player.id);
       if (this.power && phase === "question" && !state.submitted) {
@@ -483,6 +531,8 @@ var QuizRoom = (function () {
   Room.prototype.stop = function () {
     if (this.closed) return;
     this.closed = true;
+    this.chats.clear();
+    this.o.chat?.({ closed: true });
     clearTimeout(this.timer);
     clearTimeout(this.lobbyTimer);
     var me = this;

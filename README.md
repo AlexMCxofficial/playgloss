@@ -1,6 +1,6 @@
 # PlayGloss
 
-Spin the wheel and guess what an English word means. Race to 100 points on one screen, invite friends to an online room, or host a quiz for up to 128 players.
+Spin the wheel and guess what a word means in English, Science, Math, Social or Geography. Race to 100 points on one screen, invite friends to an online room, or host a quiz for up to 128 players.
 
 - Free and open source (MIT)
 - PlayGloss has no ads, accounts or analytics.
@@ -78,7 +78,7 @@ In 1 vs 1 and 2 vs 2, a random draw from 0 to 9 decides who goes first, and the 
 - **1 vs 1:** two players, each with a card showing names, colors, scores and power-ups, and their own Offer Draw and Resign buttons.
 - **2 vs 2:** two teams of two. A Team Scoreboard shows each team's combined score, and a leaderboard that shows each player's share. A draw offer is for everyone, but resigning is only for you.
 
-| Level               | Points | Time | Words |
+| Level               | Points | Time | English words |
 | ------------------- | ------ | ---- | ----- |
 | Very Easy           | 1      | 15 s | 1,400 |
 | Easy                | 2      | 15 s | 1,400 |
@@ -101,9 +101,9 @@ In 1 vs 1 and 2 vs 2, a random draw from 0 to 9 decides who goes first, and the 
 - **Reduce motion blur.** In **Settings → General**, turn this on to skip wheel spins, quiet animated effects and use still previews for moving backgrounds. Game timers still run.
 - **Liquid Glass.** Under **General**, use **Clear** to adjust translucency or **Tinted** to pick a single color. Choose **Default** for solid buttons again.
 - **Documentation search.** In **Settings → Documentation**, choose whether results show chapters, sub-chapters and descriptions. All three start on. These choices leave the contents list and articles alone.
-- **Extreme mode:** level odds are flipped (Impossible comes up as often as Very Easy does in Default). Points, time per level and the Easter egg odds do not change. Every level has its own 1,400 words (11,200 in all, packed into `web/js/words.js`), so Extreme mode uses the same list; regenerate it with the commands below if you ever want a different set.
+- **Extreme mode:** level odds are flipped (Impossible comes up as often as Very Easy does in Default). Points, time per level and the Easter egg odds do not change. Every English level has its own 1,400 words (11,200 in all, packed into `web/js/words.js`), so Extreme mode uses the same list; regenerate it with the commands below if you ever want a different set.
 - **Infinite mode:** no 100-point goal. Each player gets three Minecraft-style hearts; a wrong answer or time up costs a heart. See Documentation for how elimination works in solo and team games.
-- **Custom rules:** turn on **Custom rules** in Solo, 1 vs 1, 2 vs 2, or the online host setup. General, Time, Colors, and Teams let you customize the game. Under **General → Custom Name Filters**, enter one word or phrase per line in any language, or import a TXT, MD, ODT, CSV, or ODS list. You can export the list in those same formats. Matching ignores case by default. Combine optional digit and symbol swaps, punctuation and space removal, repeated-letter matching, and Latin accent folding. The custom filter adds to the built-in filter and works with Advanced Mode on or off. Traditional and spectator configuration files save the list and matching options for their game.
+- **Custom rules:** turn on **Custom rules** in Solo, 1 vs 1, 2 vs 2, or the online host setup. General, Time, Colors, and Teams let you customize the game. Under **General → Custom Name Filters**, enter one word or phrase per line in any language, or import a TXT, MD, ODT, CSV, or ODS list. You can export the list in those same formats. The default includes uppercase and lowercase variants. Combine optional digit and symbol swaps, punctuation and space removal, repeated-letter matching, and Latin accent folding. The custom filter adds to the built-in filter and works with Advanced Mode on or off. Traditional and spectator configuration files save the list and matching options for their game.
 - **Progress bars:** the bar above each name fills from left to right as you get closer to the goal (100 points, or the Custom target score). With Infinite it starts full and loses one share for every lost heart (a third with 3 hearts). It shows no number.
 - **Fonts.** Settings → General → Fonts offers System (the default), Lato, Helvetica, Arial, Segoe UI, Compasse, Fira Code and JetBrains Mono. The size slider scales the whole app from 75% to 150%. Lato, Fira Code and JetBrains Mono ship in `web/fonts/` and work offline. The proprietary fonts use a fallback if your device does not have them installed.
 - **Background:** Settings → General → Background has three types: **Scheme** (the color scheme's own background, the default), **Color** (one solid color from the color picker: presets, hex, RGB or the wheel; text and cards adapt so they stay readable) and **Image** (your own still or animated wallpaper, kept on your device). Image adds **Fit** (Cover fills the screen and crops, Contain shows the whole picture) and **Blur** (0 to 10, 0 is the default).
@@ -111,7 +111,7 @@ In 1 vs 1 and 2 vs 2, a random draw from 0 to 9 decides who goes first, and the 
 - **Advanced Mode:** off by default in Settings. When it is on and Custom rules is on (Play page), an **Advanced** tab appears before Teams with:
   - **Probabilities**: the chance of each of the 8 levels and of each enabled power-up, in percent with up to two decimals. They must add up to exactly 100%, and the page always shows how much is left to give out and the most each item can still take. Extreme mode still flips the eight level chances.
   - **Enable/Disable "?"**: switches the surprise slice on or off.
-  - **Questions**: *Default* (the built-in words, now 1,400 for every level) or *Custom* (your own multiple-choice questions with 2, 3 or 4 choices, up to 1,000). Import and export them as a CSV or ODS word list (`word,meaning,wrong1,wrong2,wrong3,choices`).
+  - **Questions**: English, Science, Math, Social, Geography or *Custom* (your own multiple-choice questions with 2, 3 or 4 choices, up to 1,000). Import and export them as a CSV or ODS word list (`word,meaning,wrong1,wrong2,wrong3,choices`).
   - **Advanced Custom Mode Configurations**: export or import the whole Custom setup plus the Advanced settings as one JSON file. Without Advanced Mode the same box is called **Custom Mode Configurations**. Saving a file, sharing it or copying the text all work on Windows, macOS, Linux, Android and in the browser.
   - **Export question**: before every Start game or Host a game with Custom rules, with or without Advanced Mode, PlayGloss asks "Would you like to export this configuration?". Tick "Don't show this again" to stop it (you can turn it back on in the same box).
 - **Documentation navigation:** the Documentation page has tabs and sub-tabs (Getting Started, Game Modes, Settings, Online Play, Download and Install, Privacy and Legal) and a search bar. On large screens it is a sidebar with a toggle icon, and Settings → General → Documentation puts it on the left or the right. On tablets and phones it is a drawer opened with the Contents button (always on the left on phones, where the choice is greyed out).
@@ -139,7 +139,7 @@ In the native app, use **Settings → Play Online → Allow LAN hosting** for sa
 
 **Custom Internet services** use WebRTC. If TURN is supplied, a failed relay stops the connection. Without TURN, players with the warning enabled must select **Share IP and connect** before direct WebRTC starts. This can reveal public IP addresses even before approval or password checks. **Cancel** is focused first. Toggle **Don’t show this again** on and select **Share IP and connect** to skip future direct connection warnings for hosting and joining on this device. To restore the warning, go to **Settings → Advanced Mode → Internet hosting → Show warning again**. See [privacy](PRIVACY.md).
 
-Share the invite link or QR code. Guests can open the link in a browser or paste it into **Play → Online → Join a game**. LAN guests need the host’s network. Internet guests can join from a different network. On Android, turn on your hotspot before creating a Same network room and have friends connect to it. Mobile carriers can block direct connections between phones. Choose **Internet** if you’re on separate networks.
+Share the invite link or QR code. **Online → Join a game → Upload QR Code** reads a screenshot or photo locally and rejects unrelated codes. Guests can open the link in a browser or paste it into **Play → Online → Join a game**. LAN guests need the host’s network. Internet guests can join from a different network. On Android, turn on your hotspot before creating a Same network room and have friends connect to it. Mobile carriers can block direct connections between phones. Choose **Internet** if you’re on separate networks.
 
 The guest screen keeps the game open by leaving out the main navigation and settings gear. Guests and spectator hosts can switch between light, dark, and **E** while playing. Press **E** on a keyboard to toggle the Extreme color scheme.
 
@@ -156,6 +156,8 @@ Players need no Cloudflare account, payment method, Realtime service or separate
 
 Enable **Advanced Mode** and set up your chosen connection before hosting. On the Play page, open **Online → Host a game → Custom rules → Advanced → Layout**, choose **Kahoot-like**, then host. Share the invite link or QR code with at least two players. The host controls the room and spectates.
 
+**Chat** is available in Kahoot-like, Gold Hunt and Fish Catching rooms. Global Chat reaches everyone in the room. In Team games, Team Chat reaches teammates and the host. Use the formatting buttons or Ctrl/Cmd+B, I or U to style a whole message. Guests can edit and delete their own messages. Hosts can do both for everyone, and mute or unmute players in the lobby or under **Manage players** during play. Use **General → Name and chat filters** to import or export terms. Both new messages and edits go through the room filter. See [Privacy](PRIVACY.md) for chat visibility and retention.
+
 On phones, **Room settings** puts the setup tabs in one menu. The invite folds away when play starts. Tap **Invite players and manage access** to show the QR code or lock the room. This works for all four spectator games over LAN and the Internet.
 
 Choose **Solo** for individual scores or **Team** to play together. In **Team Settings**, pick 2–64 teams and an even room size from 2 to 128, with at least one seat per team. Select a team to change its name, formatting and color with Presets, Hex, RGB or Wheel. Players join the smallest team and keep their spot when they reconnect. The leaderboard and podium show the whole team’s score and its three highest scorers.
@@ -164,7 +166,7 @@ Kahoot-like, Gold Hunt, and Fish Catching start with **30 player seats**. In Adv
 
 - Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to fly through green pipes. The default character is a yellow circle and the default sky is solid light blue. Your profile picture replaces the character and your banner replaces the sky when you have those images set. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
 - Power-ups start off in new Kahoot-like rooms. Turn them on under **Power-Ups** to play with rewards. Everyone receives the same round reward. The first two rounds grant 2x and Shield when those rewards are present. Other rewards are drawn from the host’s configured list. Choose one before submitting an answer.
-- With difficulty tiers on, one wheel spin sets each round's tier. Players get different questions at that tier. Set the number of rounds and the tier probabilities in **Difficulty Tiers**.
+- With difficulty tiers on, one wheel spin sets each round's tier. The tier name stays hidden during play. Players draw different words until the tier needs reshuffling. Set the number of rounds and the tier probabilities in **Difficulty Tiers**.
 - Turn tiers off to write or import an ordered set of up to 1,000 questions with per-question points, multipliers and answer formats. Multiple choice, tick box and matching pairs are supported.
 - Customize admission, room size, previews, and timed scoring. In **Leaderboard**, choose whether to show the top five after each question and whether to display streaks. Use **Podium** to show up to three finishers at the end. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.
 - Partial scoring for tick boxes and matching pairs is on by default. Correct tick-box selections earn a share, with incorrect selections offsetting them. Each correct match earns a share. Turn partial scoring off in Answer Format to award points only for a fully correct answer. Only fully correct answers build streaks. Export/Import saves the spectator settings, wheel settings and custom questions together.
@@ -187,7 +189,7 @@ Enable the wrong-answer penalty during any local or online setup and choose a de
 
 - The built-in offensive-name check is basic and focused on English. Custom Name Filters add terms from other languages. Hosts moderate player artwork.
 - Wrong answers are chosen automatically from other words' meanings, so a few may be accidentally right or oddly worded. Report any you find.
-- The word list uses each word's most common meaning only.
+- Each vocabulary entry teaches one meaning. Generated subjects and difficulty rankings are approximate.
 - Memory use differs a lot between systems because the apps use each system's own web engine. I have not measured it properly yet.
 - In-app QR scanning requires a browser or web view with a built-in QR reader. You can open or paste the full invite on any supported runtime.
 - Android can host Traditional, Kahoot-like Solo and Team, Gold Hunt and Fish Catching over LAN. Shared Internet rooms require WebSocket support. Custom Internet services require WebRTC.
@@ -267,6 +269,12 @@ The app window is the system web view (WebView2 on Windows, WebKitGTK on Linux, 
     tools/check-release-version.js   checks that every version number and the Android store changelog match
     fastlane/            store text and screenshots for F-Droid
     .github/workflows/   the build and publishing workflows
+
+## Subject vocabulary
+
+Choose **Custom rules → Advanced → Questions** in Traditional games or **Difficulty Tiers → Vocabulary** in Kahoot-like and Blooket-like rooms. English remains the default. Science, Math, Social (social studies) and Geography each have 1,400 terms. From Very Easy through Impossible, the counts are 500, 300, 200, 150, 100, 75, 50 and 25.
+
+To regenerate the four compressed banks in `web/js/subjects.js`, unpack the npm package `wordnet-db@3.1.14` and run `python3 tools/build_subjects.py path/to/package/dict`. The generator selects topic-related senses from WordNet 3.1 and estimates difficulty from word frequency, term length, definition length and topic relevance.
 
 ## Generate the WordNet word lists (Windows PowerShell)
 

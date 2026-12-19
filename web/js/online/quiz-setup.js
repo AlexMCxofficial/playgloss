@@ -333,10 +333,13 @@ var PGQuizSetup = (function () {
       ["Difficulty Tiers", function () {
         toggle("Use difficulty tiers", "tiers", true);
         if (s.tiers) {
+          var subject = select(["English", ...PGAdvanced.subjects].map(name => [name, name]), s.subject || "English");
+          subject.onchange = function () { s.subject = subject.value; commit(); };
+          body.append(field("Vocabulary", subject));
           if (paced) note("Each player draws a new word question at their own pace.");
           else {
             range("Number of questions", "rounds", 1, PGQuiz.MAX_QUESTIONS);
-            note("Spin once per question. Each player receives a different word question at the selected tier.");
+            note("Spin once per question. Players draw different words until the tier needs reshuffling.");
           }
           editTiers(body, s, commit);
         } else { note(paced ? "Add at least one question. The list repeats until the game timer ends." : "Add at least one question. Each question has " + PGQuiz.CUSTOM_SECONDS + " seconds to answer."); editor(body, s, commit, capacity); }

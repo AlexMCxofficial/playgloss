@@ -1,7 +1,7 @@
 [package]
 name = "playgloss"
-version = "0.3.7"
-description = "An English guess-the-meaning game for two players"
+version = "0.3.8"
+description = "A vocabulary game for solo players, teams and online quiz rooms"
 authors = ["PlayGloss Contributors"]
 license = "MIT"
 edition = "2021"

@@ -234,3 +234,17 @@ assert.strictEqual(root.attrs["data-scheme"], "yaru");
 assert.strictEqual(properties["--bg"], undefined);
 assert.strictEqual(properties["--accent"], undefined);
 console.log("ok  wallpaper palette, theme precedence and Lato selection");
+vm.runInContext(fs.readFileSync("web/js/subjects.js", "utf8"), ctx);
+PGAdvanced.setEnabled(true);
+for (const subject of PGAdvanced.subjects) {
+  PGAdvanced.set({ questionsMode: subject });
+  const preset = PGAdvanced.exportData();
+  PGAdvanced.set({ questionsMode: "default" });
+  assert(PGAdvanced.importData(preset).ok);
+  const custom = Game.cleanCustom({adv: PGAdvanced.forGame()});
+  assert.equal(custom.adv.questions, subject);
+  const q = Overlays.pick(lv, false, {custom});
+  const bank = ctx.subjectWords(subject);
+  assert(Array.from({length:bank.count(lv.id)}, (_,i) => bank.word(lv.id,false,i)).includes(q.word));
+}
+console.log("ok  Traditional subject selection and configuration round trip");

@@ -265,7 +265,7 @@ for (const tiers of [true, false]) {
   assert.equal(test.room.surpriseOdds(), null);
   if (tiers) {
     const spin = first.read().at(-1);
-    assert.equal(spin.level, "Normal");
+    assert.equal(spin.level, undefined);
     assert.equal(spin.eggOdds, undefined);
     test.room.land();
   }
@@ -358,3 +358,69 @@ for (const guest of [guest1, guest2]) {
 }
 freeRoom.room.stop();
 console.log("ok  shared custom Free 6 in a room with all default power-ups removed");
+global.Words = words;
+const subjectWords = load("subjects.js", "subjectWords");
+for (const subject of PGAdvanced.subjects) {
+  const bank = subjectWords(subject), seen = new Set();
+  assert.equal(PGQuiz.config({ ...defaults, subject }, 128).subject, subject);
+  assert.deepEqual(levels.map(l => bank.count(l.id)), [500,300,200,150,100,75,50,25]);
+  for (const { id } of levels) {
+    for (let k = 0; k < bank.count(id); k++) {
+      const w = bank.get(id, false, k);
+      assert.equal(w.word, bank.word(id, true, k));
+      assert.ok(w.word && w.meaning && w.wrong.every(Boolean));
+      assert.equal(new Set([w.meaning, ...w.wrong]).size, 4);
+      seen.add(w.word.toLowerCase());
+    }
+  }
+  assert.equal(seen.size, 1400);
+  const big = PGQuiz.assignWords(Array.from({length:128}, (_, i) => i), bank, levels[7],
+    { format: "pairs", choices: 4 }, false, Math.random);
+  assert.equal(big.size, 128);
+  for (const q of big.values()) assert.equal(new Set(q.options).size, 4);
+}
+console.log("ok  four subject banks, tier proportions and large rooms");
+
+{
+  const {room, join} = harness({...teamSetup, nameFilters: ["spoiler"], nameFilterOptions: {ignoreSeparators: true}});
+  const a = join("Amy"), b = join("Ben"), c = join("Cal");
+  const token = a.read()[0].token;
+  b.read(); c.read();
+  const send = (p, data) => p.send({t:"chat", ...data});
+  send(a, {team:0, text:"Hello", fmt:"biu", author:-1, name:"Host"});
+  const m = a.read()[0].item;
+  assert.equal(m.name,"Amy");
+  assert.equal(m.fmt,"biu");
+  assert.deepEqual(b.read(), []);
+  assert.deepEqual(c.read()[0].item, m);
+  send(b, {team:0, text:"Wrong team"});
+  assert.ok(b.read()[0].error);
+  for (const change of [{text:"Hijack"}, {remove:true}]) {
+    send(c, {id:m.id, team:0, ...change});
+    assert.ok(c.read()[0].error);
+  }
+  send(a, {team:0, id:m.id, text:"SPOI.LER"});
+  assert.ok(a.read()[0].error);
+  send(a, {team:0, id:m.id, text:"Hi"});
+  assert.equal(c.read()[0].item.text,"Hi");
+  room.chat(null, {team:0, id:m.id, text:"Revised"});
+  assert.equal(c.read()[0].item.edited,"edited by host");
+  send(a, {team:0, id:m.id, remove:true});
+  assert.deepEqual(c.read()[0].item,{id:m.id});
+  assert.deepEqual(b.read(), []);
+  room.mute(room.players.get(a.id));
+  const resumed = join("Amy",token);
+  assert.ok(resumed.read()[0].muted);
+  send(resumed, {text:"Muted"});
+  assert.match(resumed.read()[0].error,/muted/);
+  room.mute(room.players.get(a.id));
+  b.read(); c.read();
+  send(b, {text:"Global"});
+  const global = c.read()[0].item;
+  assert.equal(global.text,"Global");
+  room.chat(null, {id:global.id, remove:true});
+  assert.deepEqual(c.read()[0].item,{id:global.id});
+  room.stop();
+  assert.equal(room.chats.size,0);
+}
+console.log("ok  encrypted chat, teams, ownership, filtering, host moderation and rejoin");

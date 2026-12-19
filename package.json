@@ -1,9 +1,9 @@
 {
   "name": "playgloss",
-  "version": "0.3.7",
+  "version": "0.3.8",
   "private": true,
   "license": "MIT",
-  "description": "An English guess-the-meaning game for two players. Spin the wheel, get a word, pick the right meaning, and be the first team to reach 100 points.",
+  "description": "A vocabulary game for solo players, teams and online quiz rooms. Spin the wheel, get a word, pick the right meaning, and be the first team to reach 100 points.",
   "author": "PlayGloss Contributors",
   "keywords": [],
   "scripts": {

@@ -17,3 +17,7 @@ Corresponding source: https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.5.
 == omggif.js: omggif 1.0.10 ==
 Dean McNamee. MIT license (see the notice in the bundled source).
 Source: https://github.com/deanm/omggif
+
+== jsqr.min.js: jsQR 1.4.0 ==
+Cosmo Wolfe and jsQR contributors. Apache License 2.0 (JSQR-LICENSE.txt).
+Minified with Terser from https://registry.npmjs.org/jsqr/-/jsqr-1.4.0.tgz

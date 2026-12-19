@@ -5,7 +5,12 @@
   var el = QuizView.el, button = QuizView.button, status = get("quiz-status"), body = get("quiz-body");
   var back = get("quiz-back"), confirm = get("quiz-confirm"), title = get("quiz-title");
   var room, refreshTimer, clockStop, relay, stopping = false;
-  var qrModule;
+  var qrModule, chat;
+  function muteButton(p) {
+    var b = button(p.muted ? "Unmute" : "Mute", () => room.mute(p));
+    b.setAttribute("aria-label", b.textContent + " " + p.name);
+    return b;
+  }
   var wheel, wheelBox;
   var lobby, lobbyList, lobbyButton, lobbyStatus, game, gameStatus, questionTarget, actions, artList;
   var lastPhase, lastRound, approvals, approvalKey, gameManage, paceFeed, frenzyStatus, frenzyTimer, lastFrenzy;
@@ -43,7 +48,7 @@
       var row = el("li");
       var controls = el("div", "row"), toggle = artworkButton(p);
       if (toggle) controls.append(toggle);
-      controls.append(button("Remove", function () {
+      controls.append(muteButton(p), button("Remove", function () {
         ask("Remove " + p.name + " from this room?", "Remove player", function () { room.remove(p); });
       }));
       var art = room.art(p.name);
@@ -100,10 +105,10 @@
     artList.replaceChildren();
     room.players.forEach(function (p) {
       var toggle = artworkButton(p);
-      if (!toggle) return;
       var row = el("li"), art = room.art(p.name);
       PGProfile.decorate(row, art);
-      row.append(PGProfile.identity(PGNameStyle.name(p.name, p.fmt), art), toggle);
+      row.append(PGProfile.identity(PGNameStyle.name(p.name, p.fmt), art), muteButton(p));
+      if (toggle) row.append(toggle);
       artList.append(row);
     });
     gameManage.hidden = !artList.children.length;
@@ -122,7 +127,7 @@
     wheelPointer.setAttribute("aria-hidden", "true");
     wheel = el("div", "quiz-wheel wheel-face");
     wheel.setAttribute("aria-hidden", "true");
-    Wheel.draw(wheel, levels, ["VE", "E", "N", "H", "VH", "EH", "IH", "I", "?"]);
+    Wheel.draw(wheel, levels, levels.map(() => "?"));
     wheelBox.append(wheelPointer, wheel);
   }
 
@@ -144,7 +149,7 @@
     game.append(gameStatus, questionTarget, actions);
     gameManage = el("details", "quiz-panel profile-moderation");
     artList = el("ul", "quiz-player-list");
-    gameManage.append(el("summary", "", "Manage player artwork"), artList);
+    gameManage.append(el("summary", "", "Manage players"), artList);
     drawArtControls();
     body.append(game, gameManage);
   }
@@ -198,8 +203,8 @@
     if (!game) buildGame();
     var phase = room.phase;
     if (gameManage.childElementCount) {
-      var artworkKey = Array.from(room.players.values()).filter(function (p) { return p.profile; })
-        .map(function (p) { return p.id + ":" + p.artHidden; }).join(",");
+      var artworkKey = Array.from(room.players.values())
+        .map(function (p) { return p.id + ":" + p.artHidden + ":" + p.muted; }).join(",");
       if (gameManage.dataset.players !== artworkKey) {
         drawArtControls();
         gameManage.dataset.players = artworkKey;
@@ -229,7 +234,6 @@
       questionTarget.append(PGEgg.render(room.surpriseOdds()));
       actions.append(button("Continue", function () { room.continueEgg(); }, true));
     } else if (phase === "preview" || phase === "question" || phase === "reveal") {
-      if (room.level) gameStatus.append(document.createTextNode(" · " + room.level.name));
       if (phase !== "reveal") {
         var time = el("span", "quiz-timer");
         gameStatus.append(time);
@@ -315,9 +319,11 @@
       var password = typeof requested.password === "string" ? requested.password.slice(0, 64) : "";
       title.textContent = QuizLoot.modes[settings.mode] + (settings.teams ? " · Team" : "");
       back.href = "play.html?setup=" + (settings.mode === "kahoot" ? "quiz" : settings.mode) + (server ? "&connection=internet" : "");
-      room = new Room({ password, settings, rules, power: settings.power || PGPower.clean(), profiles: PGProfile, levels, words: Words, eggRules: PGAdvanced.forEgg(),
+      room = new Room({ password, settings, rules, power: settings.power || PGPower.clean(), profiles: PGProfile, levels, words: subjectWords(settings.subject), eggRules: PGAdvanced.forEgg(),
         seconds: function (level) { return Game.seconds({ custom: { time: rules.time } }, level); },
+        chat: event => chat?.receive(event),
         spinMs: reduce ? 350 : Wheel.quizMs + 100, change: render, send, drop });
+      chat = QuizChat({ author: -1, teams: settings.teams }, msg => room.chat(null, msg));
       var qr = import("./lean-qr.js").then(function (module) { qrModule = module; }).catch(function () {});
       relay = await PGHostTransport.start({
         key: room.key, page: "quiz-join.html", server, maxPlayers: settings.maxPlayers,

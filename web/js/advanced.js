@@ -27,6 +27,7 @@ var PGAdvanced = (function () {
 
   function copy(o) { return JSON.parse(JSON.stringify(o)); }
   var hundredths = function (v) { return Math.round(v * 100); };
+  var subjects = ["Science", "Math", "Social", "Geography"];
   var st = { weights: copy(DEFAULT_WEIGHTS), eggEnabled: true, questionsMode: "default", customQuestions: [], dontShowExportPrompt: false };
 
   function checkWeights(w) {
@@ -92,7 +93,8 @@ var PGAdvanced = (function () {
       if (w && checkWeights(w).ok) st.weights = pickWeights(w);
     } catch (e) {   }
     st.eggEnabled = read("adv-egg-enabled") !== "0";
-    st.questionsMode = read("adv-questions-mode") === "custom" ? "custom" : "default";
+    var mode = read("adv-questions-mode");
+    st.questionsMode = mode === "custom" || subjects.includes(mode) ? mode : "default";
     try {
       var r = cleanQuestions(JSON.parse(read("adv-custom-questions") || "[]"));
       if (r.list) st.customQuestions = r.list;
@@ -165,7 +167,7 @@ var PGAdvanced = (function () {
     if (w) { st.weights = w; save("adv-weights", JSON.stringify(w)); }
     if (typeof p.eggEnabled === "boolean") { st.eggEnabled = p.eggEnabled; save("adv-egg-enabled", p.eggEnabled ? "1" : "0"); }
     if (p.eggMultiplier !== undefined && enabled() && hiddenRateEnabled()) save(EGG_MULTIPLIER, String(p.eggMultiplier));
-    if (p.questionsMode === "default" || p.questionsMode === "custom") { st.questionsMode = p.questionsMode; save("adv-questions-mode", p.questionsMode); }
+    if (p.questionsMode === "default" || p.questionsMode === "custom" || subjects.includes(p.questionsMode)) { st.questionsMode = p.questionsMode; save("adv-questions-mode", p.questionsMode); }
     if (qs) { st.customQuestions = qs; save("adv-custom-questions", JSON.stringify(qs)); }
     if (typeof p.dontShowExportPrompt === "boolean") { st.dontShowExportPrompt = p.dontShowExportPrompt; save("adv-dont-show-export", p.dontShowExportPrompt ? "1" : "0"); }
     notify();
@@ -178,6 +180,7 @@ var PGAdvanced = (function () {
     var a = forEgg(), w = gameWeights(power);
     if (ALL_IDS.some(function (id) { return w[id] !== DEFAULT_WEIGHTS[id]; }) || EXTRA_IDS.some(function (id) { return w[id] > 0; })) a.weights = w;
     if (st.questionsMode === "custom" && st.customQuestions.length) a.questions = "custom";
+    if (subjects.includes(st.questionsMode)) a.questions = st.questionsMode;
     return Object.keys(a).length ? a : null;
   }
   function questions() { return copy(st.customQuestions); }
@@ -197,7 +200,7 @@ var PGAdvanced = (function () {
     if (enabled() && hiddenRateEnabled() && d.eggMultiplier !== undefined) {
       p.eggMultiplier = d.eggMultiplier === 0 ? 1 : d.eggMultiplier;
     }
-    if (d.questionsMode === "default" || d.questionsMode === "custom") p.questionsMode = d.questionsMode;
+    if (d.questionsMode === "default" || d.questionsMode === "custom" || subjects.includes(d.questionsMode)) p.questionsMode = d.questionsMode;
     if (preset && d.eggMultiplier !== undefined && !validMultiplier(d.eggMultiplier)) return { ok:false, error:"Invalid Easter Egg multiplier." };
     var result = set(p);
     if (result.ok && preset) save(PRESET_RATE, String(d.eggMultiplier || 1));
@@ -247,7 +250,7 @@ var PGAdvanced = (function () {
 
   return {
     enabled, setEnabled, get, set, resetWeights, checkWeights,
-    forGame, forEgg, reset, gameWeights, questions, cleanQuestion,
+    subjects, forGame, forEgg, reset, gameWeights, questions, cleanQuestion,
     hiddenUnlocked, hiddenRateEnabled, unlockHiddenRate,
     disableHiddenRate, setHiddenRate,
     HIDDEN_RATE, HIDDEN_UNLOCKED, MAX_EGG_MULTIPLIER,

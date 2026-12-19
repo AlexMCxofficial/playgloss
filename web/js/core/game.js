@@ -37,7 +37,7 @@ var Game = (function () {
     if (Number.isInteger(a.eggMultiplier) && a.eggMultiplier > 0 && a.eggMultiplier <= 1000) {
       out.eggMultiplier = a.eggMultiplier; any = true;
     }
-    if (a.questions === "custom") { out.questions = "custom"; any = true; }
+    if (["custom", "Science", "Math", "Social", "Geography"].includes(a.questions)) { out.questions = a.questions; any = true; }
     return any ? out : null;
   }
   function seconds(g, lv) {
