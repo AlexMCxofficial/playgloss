@@ -309,6 +309,8 @@ PlayGloss is maintained by PlayGloss Contributors, the team that decides which f
 
 Everything is open source under the MIT License, so you can read all of it. If you contribute, please say so in your pull request if you used an AI tool.
 
+See the [Code of Conduct](CODE_OF_CONDUCT.md) for expectations in project spaces and online rooms.
+
 ## Privacy
 
 PlayGloss has no analytics, accounts or advertising. The privacy policy explains what online services and room participants can see. [Privacy policy](PRIVACY.md)
