@@ -13,7 +13,7 @@ const { transformSync } = await import("esbuild").catch(error => {
 const website = process.argv.includes("--website");
 const target = join(here, website ? "site" : "dist");
 const webOnly = new Set(["sw.js", "manifest.json", "js/pwa.js", "icons/apple-touch-icon.png"]);
-const strip = /^\s*(?:<link rel="(?:manifest|apple-touch-icon)"[^>]*>|<meta name="(?:apple-)?mobile-web-app-(?:capable|title)"[^>]*>|<meta http-equiv="Content-Security-Policy"[^>]*>|<script src="js\/pwa\.js"><\/script>)\s*$/;
+const strip = /(?:<link rel="(?:manifest|apple-touch-icon)"[^>]*>|<meta name="(?:apple-)?mobile-web-app-(?:capable|title)"[^>]*>|<meta http-equiv="Content-Security-Policy"[^>]*>|<script src="js\/pwa\.js"><\/script>)/g;
 
 if (!existsSync(join(source, "index.html"))) throw new Error("Missing PlayGloss web folder");
 rmSync(target, { recursive: true, force: true });
@@ -34,7 +34,7 @@ function build(dir) {
     let data = readFileSync(join(source, name));
     if (!website && name.endsWith(".html")) {
       // Tauri supplies its own CSP, including the native IPC endpoints.
-      data = data.toString().split("\n").filter(line => !strip.test(line)).join("\n");
+      data = data.toString().replace(strip, "");
       for (const asset of webOnly) {
         if (data.includes('"' + asset + '"')) throw new Error(name + " still loads " + asset);
       }
