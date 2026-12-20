@@ -135,11 +135,23 @@ The full rules, the exact odds and install steps for every platform are in [`web
 
 ## Play Online
 
-In the native app, use **Settings → Play Online → Allow LAN hosting** for same-network rooms. To host across networks from the app or website, turn on **Settings → Advanced Mode**. Under **Internet hosting**, enter your own HTTPS signaling URL or choose **Use defaults** to fill the shared PlayGloss URL, then click **Save**. The shared service may be unavailable when it reaches its usage limits. You can suppress the warning when you confirm. Then choose **Play → Online → Host a game** and select the connection type in the native app.
+In the native app, use **Settings → Play Online → Allow LAN hosting** for same-network rooms.
 
-**Shared Internet rooms** keep player IP addresses hidden from each other. Cloudflare can see connecting IP addresses. The relay forwards encrypted traffic and never receives the invite key. If the relay fails or reaches a quota, the connection stops. There is no direct fallback.
+### Free Internet Hosting Setup
 
-**Custom Internet services** use WebRTC. If TURN is supplied, a failed relay stops the connection. Without TURN, players with the warning enabled must select **Share IP and connect** before direct WebRTC starts. This can reveal public IP addresses even before approval or password checks. **Cancel** is focused first. Toggle **Don’t show this again** on and select **Share IP and connect** to skip future direct connection warnings for hosting and joining on this device. To restore the warning, go to **Settings → Advanced Mode → Internet hosting → Show warning again**. See [privacy](PRIVACY.md).
+1. In PlayGloss 0.3.5 or later, open **Settings**, enable **Advanced Mode** and find **Internet hosting**.
+2. Select **Use defaults**, confirm the shared PlayGloss relay and click **Save**. The shared option requires no Cloudflare account or separate server.
+3. Go to **Play → Online → Host a game**. Select **Internet** in the installed app, create a room and share its invite privately. Only the host needs to configure a service.
+
+The shared relay forwards encrypted WebSocket traffic and keeps player IP addresses hidden from one another. Cloudflare can see connecting IP addresses. If the relay fails or reaches a quota, play stops without switching to direct WebRTC. If the host's room closes, create a new room and share its new invite. [Full guide in Docs](web/docs.html#online-play/signaling)
+
+### Custom Internet hosting
+
+1. Get the HTTPS URL of a compatible PlayGloss signaling service. To deploy a separate Cloudflare Worker, copy `online/wrangler.jsonc` as `online/wrangler.custom.jsonc`, set a unique Worker name and change `RELAY_ONLY` to `false`. Run `npx --yes wrangler@4 deploy --config online/wrangler.custom.jsonc` from the repository root and use the HTTPS address it prints. You can also run `node online/server.mjs` behind an HTTPS reverse proxy. [Deployment and local testing instructions](online/README.md#custom-webrtc-services)
+2. To relay WebRTC traffic, configure a separate TURN service and give the signaling server its `PLAYGLOSS_TURN_URLS` and `PLAYGLOSS_TURN_SECRET`. Keep the shared secret on the server. A signaling endpoint by itself does not relay WebRTC traffic. TURN can have its own costs or quotas. [TURN configuration](online/README.md#protect-player-ip-addresses-with-turn)
+3. In **Settings → Advanced Mode → Internet hosting**, enter your service's HTTPS URL and click **Save**. Create an Internet room and test the invite from a second network. The invite tells guests which service to use.
+
+When the service supplies TURN, PlayGloss uses relay-only WebRTC and stops if the relay fails. Without TURN, direct WebRTC can reveal public IP addresses before approval or password checks. With the warning enabled, players must choose **Share IP and connect** to proceed. Restore a dismissed warning under **Settings → Advanced Mode → Internet hosting → Show warning again**. [Privacy details](PRIVACY.md)
 
 Share the invite link or QR code. **Online → Join a game → Upload QR Code** reads a screenshot or photo locally and rejects unrelated codes. Guests can open the link in a browser or paste it into **Play → Online → Join a game**. LAN guests need the host’s network. Internet guests can join from a different network. On Android, turn on your hotspot before creating a Same network room and have friends connect to it. Mobile carriers can block direct connections between phones. Choose **Internet** if you’re on separate networks.
 

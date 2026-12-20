@@ -102,6 +102,7 @@
 });
  current=page;expanded[page.group.id]=true;paintGroups();
  $("docs-breadcrumb").textContent=page.group.title+" \u203A "+page.title;
+ $("docs-hosting-link").hidden=page.group.id!=="online-play";
  $("docs-menu-current").textContent=page.title;
  document.title=page.title+"-Documentation-PlayGloss";
  if(unlocked<0)paintPager();
@@ -357,6 +358,7 @@
  unlocked=pages.length;
  article.hidden=sidebar.hidden=toggle.hidden=true;
  document.body.classList.add("reading-done");
+ $("docs-hosting-link").hidden=true;
  $("docs-breadcrumb").removeAttribute("data-progress");
  $("docs-breadcrumb").textContent="Set "+set+" · Complete";
  lesson.replaceChildren();
