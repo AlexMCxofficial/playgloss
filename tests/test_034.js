@@ -106,7 +106,7 @@ async function privacy(){
  await assert.rejects(guest.connect("one"),/cancelled/);
  for(const warning of warnings){
  assert.match(warning,/Direct connection can reveal your public IP address/);
- assert.match(warning,/This room has no TURN relay.If you continue,the other side may see your public IP address,even before the host approves the guest or checks the room password.Only continue if you accept that risk./);
+ assert(warning.includes("This room has no TURN relay. If you continue, the other side may see your public IP address, even before the host approves the guest or checks the room password. Only continue if you accept that risk."));
  assert.equal(warning.match(/<button/g).length,3);
  assert.match(warning,/autofocus>Cancel/);
  assert.match(warning,/Don’t show this again/);

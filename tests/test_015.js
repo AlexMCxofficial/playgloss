@@ -80,9 +80,9 @@ assert.strictEqual(json(Session.cleanRules({extreme:true,color:"extreme"})),json
 assert.strictEqual(Session.cleanRules({color:"<x>"}).color,"default");
 const r=Session.cleanRules({inf:true,custom:{hearts:4,targetScore:250,time:"hard",levelColors:{easy:"#000000"}}});
 assert.strictEqual(json(r.custom),json({hearts:4,targetScore:250,time:"hard"}));
-assert.strictEqual(View.runText(r),"Custom-Default,Infinite(4 hearts),time to answer:Hard");
+assert.strictEqual(View.runText(r),"Custom - Default, Infinite (4 hearts), time to answer: Hard");
 assert.strictEqual(View.runText({extreme:true,inf:false,color:"default"}),"Extreme");
-assert.strictEqual(View.runText({extreme:false,inf:false,color:"extreme",custom:{hearts:3,targetScore:400,time:"normal"}}),"Custom-Default,target 400 points,Extreme look for guests");
+assert.strictEqual(View.runText({extreme:false,inf:false,color:"extreme",custom:{hearts:3,targetScore:400,time:"normal"}}),"Custom - Default, target 400 points, Extreme look for guests");
 console.log("ok lobby rules carry the mode,hearts,target,time and the guests' color");
 const sl=Wheel.getSlices({easy:"#ffff00","very-easy":"nope",egg:"#ff0000"});
 const easy=sl.find((x)=>x.id==="easy");
