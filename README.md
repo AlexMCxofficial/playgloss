@@ -8,8 +8,6 @@ Spin the wheel and guess what a word means in English, Science, Math, Social or 
 - Host or join encrypted Internet rooms across networks from the website or a supported app. The native app also supports offline LAN rooms.
 - Play in the browser: https://playgloss.pages.dev/ (if it does not work, please try https://alexmcxofficial.github.io/playgloss)
 
-**Hosting across networks?** Use the shared PlayGloss WebSocket relay or follow the [free internet hosting setup](#free-internet-hosting-setup).
-
 > [!WARNING]
 > **PlayGloss versions below 0.3.5 can no longer host or join shared Internet rooms.** Both the host and guests need PlayGloss 0.3.5 or later to use the shared service.
 
@@ -104,6 +102,7 @@ In 1 vs 1 and 2 vs 2, a random draw from 0 to 9 decides who goes first, and the 
 - **Reduce motion blur.** In **Settings → General**, turn this on to skip wheel spins, quiet animated effects and use still previews for moving backgrounds. Game timers still run.
 - **Liquid Glass.** Under **General**, use **Clear** to adjust translucency or **Tinted** to pick a single color. Choose **Default** for solid buttons again.
 - **Documentation search.** In **Settings → Documentation**, choose whether results show chapters, sub-chapters and descriptions. All three start on. These choices leave the contents list and articles alone.
+- **Custom rules → Time → Custom** lets you set 1–1024 seconds for each difficulty. Profiles and configuration files keep those values.
 - **Extreme mode:** level odds are flipped (Impossible comes up as often as Very Easy does in Default). Points, time per level and the Easter egg odds do not change. Every English level has its own 1,400 words (11,200 in all, packed into `web/js/words.js`), so Extreme mode uses the same list; regenerate it with the commands below if you ever want a different set.
 - **Infinite mode:** no 100-point goal. Each player gets three Minecraft-style hearts; a wrong answer or time up costs a heart. See Documentation for how elimination works in solo and team games.
 - **Custom rules:** turn on **Custom rules** in Solo, 1 vs 1, 2 vs 2, or the online host setup. General, Time, Colors, and Teams let you customize the game. Under **General → Custom Name Filters**, enter one word or phrase per line in any language, or import a TXT, MD, ODT, CSV, or ODS list. You can export the list in those same formats. The default includes uppercase and lowercase variants. Combine optional digit and symbol swaps, punctuation and space removal, repeated-letter matching, and Latin accent folding. The custom filter adds to the built-in filter and works with Advanced Mode on or off. Traditional and spectator configuration files save the list and matching options for their game.
@@ -146,15 +145,6 @@ Share the invite link or QR code. **Online → Join a game → Upload QR Code** 
 
 The guest screen keeps the game open by leaving out the main navigation and settings gear. Guests and spectator hosts can switch between light, dark, and **E** while playing. Press **E** on a keyboard to toggle the Extreme color scheme.
 
-### Free internet hosting setup
-
-1. Update all devices to 0.3.5 or later. In **Settings**, enable **Advanced Mode**. Under **Internet hosting**, click **Use defaults**, confirm and click **Save**.
-2. Choose **Play → Online → Host a game**. Select **Internet** in the native app, choose the mode and create the room.
-3. Share the full link or QR code privately. Have guests open it, enter a name and join. Approve requests and keep the host app or tab open while playing.
-4. If the relay is unavailable, check your network and try again later. A closed host room needs a fresh invite. Free limits apply.
-
-Players need no Cloudflare account, payment method, Realtime service or separate server. See [Worker deployment, verification and custom WebRTC setup](online/README.md).
-
 ### Kahoot-like hosting
 
 Enable **Advanced Mode** and set up your chosen connection before hosting. On the Play page, open **Online → Host a game → Custom rules → Advanced → Layout**, choose **Kahoot-like**, then host. Share the invite link or QR code with at least two players. The host controls the room and spectates.
@@ -167,7 +157,7 @@ Choose **Solo** for individual scores or **Team** to play together. In **Team Se
 
 Kahoot-like, Gold Hunt, and Fish Catching start with **30 player seats**. In Advanced setup, use **Max Players** to set up to **128** for an internet room. Native LAN rooms use the host device’s memory-based limit and start with fewer seats when that limit is below 30.
 
-- Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to fly through green pipes. The default character is a yellow circle and the default sky is solid light blue. Your profile picture replaces the character and your banner replaces the sky when you have those images set. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
+- Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to fly through green pipes. The default character is a yellow circle and the default sky is solid light blue. Your profile picture replaces the character. In **Customize flight**, use your banner, wallpaper or a local picture, set the fit and blur, and choose a pipe color or adapt it to the background. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
 - Power-ups start off in new Kahoot-like rooms. Turn them on under **Power-Ups** to play with rewards. Everyone receives the same round reward. The first two rounds grant 2x and Shield when those rewards are present. Other rewards are drawn from the host’s configured list. Choose one before submitting an answer.
 - With difficulty tiers on, one wheel spin sets each round's tier. The tier name stays hidden during play. Players draw different words until the tier needs reshuffling. Set the number of rounds and the tier probabilities in **Difficulty Tiers**.
 - Turn tiers off to write or import an ordered set of up to 1,000 questions with per-question points, multipliers and answer formats. Multiple choice, tick box and matching pairs are supported.

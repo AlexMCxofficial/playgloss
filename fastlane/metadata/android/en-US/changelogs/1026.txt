@@ -1,0 +1,6 @@
+PlayGloss 0.3.9
+
+• Customize Gloss Flight with your artwork, blur, image fit and pipe colors.
+• Set 1–1024 seconds per difficulty in Custom Mode and keep your times in profiles and exports.
+• Find the hosting guide in Docs under Online Play.
+• Improved guest reconnect privacy and fixed document exports.
