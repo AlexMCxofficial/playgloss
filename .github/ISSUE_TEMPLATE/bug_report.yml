@@ -1,0 +1,59 @@
+name: Bug report
+description: Report a problem with PlayGloss, including incorrect or ambiguous quiz answers.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [existing issues](https://github.com/AlexMCxofficial/playgloss/issues) first. If one describes the same bug, add any new details there.
+
+        Suspected security vulnerabilities should go through the [Security Policy](https://github.com/AlexMCxofficial/playgloss/security/policy).
+
+  - type: textarea
+    id: actual-behavior
+    attributes:
+      label: What happened?
+      description: Describe the bug and include the exact error message if you saw one.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction-steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps you took. If it only happens sometimes, say when you have seen it.
+      placeholder: |
+        1. Open PlayGloss and select …
+        2. Choose …
+        3. See the issue when …
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: PlayGloss version and platform
+      description: Include the version if you know it, your operating system, and whether you used the website or an installed app. For the website, include your browser and its version.
+      placeholder: Website, Firefox 146, Ubuntu 26.04
+    validations:
+      required: true
+
+  - type: textarea
+    id: game-context
+    attributes:
+      label: Game or room details
+      description: |
+        Include the game mode and relevant settings. For multiplayer, say whether you were the host or a guest and whether you used LAN, the shared Internet relay, or custom Internet hosting.
+        For a quiz question or vocabulary issue, include the subject, difficulty, prompt, and answer choices if you have them.
+
+  - type: textarea
+    id: attachments
+    attributes:
+      label: Screenshots, logs, or other details
+      description: Remove room invite links, QR codes, passwords, and personal information before sharing anything in this public issue.

@@ -1,0 +1,36 @@
+name: Feature request
+description: Suggest a new feature or an improvement to PlayGloss.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [existing issues](https://github.com/AlexMCxofficial/playgloss/issues) for a similar idea before opening a new one.
+
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation and what makes it difficult today. If relevant, say who would benefit.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like PlayGloss to do?
+      description: Describe how the feature should work from a player’s or host’s perspective.
+    validations:
+      required: true
+
+  - type: input
+    id: scope
+    attributes:
+      label: Where would this apply?
+      description: If relevant, name the game mode, platform, or part of PlayGloss that would change.
+      placeholder: Gold Hunt rooms, Android, or Settings
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds or other ideas
+      description: Share anything you already tried or another approach you considered. Add a sketch or example if it helps explain the idea.
