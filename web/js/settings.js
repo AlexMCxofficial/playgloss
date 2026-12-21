@@ -179,11 +179,18 @@
  $("direct-warning-restore").disabled=enabled;
  $("direct-warning-status").textContent=enabled?"Warning is on.":"Warning is off.";
 }
- const info=$("reading-info"),dialog=$("reading-dialog"),sets=$("reading-set");
- const key=PGDocs.reading().key,flags=$("reading-config").querySelectorAll("input");
- for(let i=1;i<=10;i++)sets.add(new Option("Set "+i,i));
- sets.onchange=()=>{localStorage.setItem(key+".set",sets.value);paintAdvanced();};
- flags.forEach(box=>box.onchange=()=>localStorage.setItem(key+"."+sets.value+"."+box.value,+box.checked));
+ const info=$("reading-info"),dialog=$("reading-dialog"),mode=$("reading-mode");
+ const key=PGDocs.reading().key,flags=$("reading-config").querySelectorAll('input[type="checkbox"]');
+ function chooseSet(value){
+ localStorage.setItem(key+".set",value);
+ paintAdvanced();
+}
+ const sets=PGConfig.slider("reading-set","ReadingGloss question set",1,10,1,PGDocs.reading().set||1,chooseSet);
+ $("reading-picker").append(sets.row);
+ buttons(mode,[["random","Random"],["fixed","Choose set"]],"data-set-mode");
+ mode.children[0].onclick=()=>chooseSet(0);
+ mode.children[1].onclick=()=>chooseSet(sets.range.value);
+ flags.forEach(box=>box.onchange=()=>localStorage.setItem(key+"."+PGDocs.reading().set+"."+box.value,+box.checked));
  document.querySelectorAll("[data-reading]").forEach(b=>b.onclick=()=>{
  localStorage.setItem(key,b.dataset.reading);
  paintAdvanced();
@@ -228,7 +235,9 @@
  $("reading-key").textContent=key;
  pressed("data-reading",r.enabled?"1":"0");
  $("reading-config").hidden=!r.enabled;
- sets.value=r.set;
+ pressed("data-set-mode",r.set?"fixed":"random");
+ $("reading-picker").hidden=!r.set;
+ if(r.set&&sets.range.valueAsNumber!==r.set)sets.range.value=sets.number.value=r.set;
  flags.forEach(box=>box.checked=r.shuffle(r.set,box.value));
  var hiddenRate=$("advanced-hidden-rate");
  hiddenRate.hidden=!PGAdvanced.hiddenUnlocked();

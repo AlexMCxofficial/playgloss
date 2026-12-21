@@ -1,0 +1,1 @@
+Choose multipliers and free points with sliders or typed values. The Shield percentage field is wider and follows your theme. ReadingGloss now has a slider and number field for sets 1–10, with Random still available. Dropdowns across the app now share theme colors and sizing.

@@ -329,11 +329,11 @@
  details.append(summary,picker.el);parent.appendChild(details);
 }
  function drawPowerEditor(parent,quiz){
- var section=h("section","box cfgbox"),power=quiz?quizSettings.power:cfg.custom.power,rows=h("div","preset-list");
+ var section=h("section","box cfgbox"),power=quiz?quizSettings.power:cfg.custom.power,rows=h("div","row");
  section.append(h("h3","","Power-ups"),h("p","note",quiz
-?"Choose which rewards the host can grant.Rewards are shared by everyone in each round."
-:"Add or remove wheel rewards.Newly added rewards start at 0%.Removing a reward moves its last saved probability to Very Easy."));
- function commit(next){
+?"Choose which rewards the host can grant. Rewards are shared by everyone in each round."
+:"Add or remove wheel rewards. Newly added rewards start at 0%. Removing a reward moves its last saved probability to Very Easy."));
+ function commit(next,focus){
  if(quiz){
  quizSettings.power=PGPower.clean(next);
  saveQuiz();
@@ -344,63 +344,52 @@
  save();
 }
  drawSetup();
- var add=document.getElementById("add-power-up");
- if(add&&!add.disabled)add.focus();
+ var target=document.getElementById(focus||"power-editor");
+ if(target)target.focus();
 }
+ section.id="power-editor";section.tabIndex=-1;
  power.enabled.forEach(function(id){
- var row=h("div","row");
- row.append(h("span","",PGPower.label(id)),PGConfig.button("Remove "+PGPower.label(id),function(){
+ rows.append(PGConfig.button("Remove "+PGPower.label(id),function(){
  commit(Object.assign({},power,{enabled:power.enabled.filter(function(item){return item!==id;})}));
 }));
- rows.append(row);
 });
  if(!power.enabled.length)rows.append(h("p","note","No power-ups selected."));
  section.append(rows);
- if(power.enabled.includes("shield")){
- var field=h("div","power-slider"),label=h("label","","Shield reward(%)");
- var range=h("input"),number=h("input");
- range.type="range";number.type="number";number.required=true;
- range.setAttribute("aria-label","Shield reward slider");
-[range,number].forEach(function(input){
- input.min=0.01;input.max=100;input.step=0.01;input.value=power.shield;
-});
+ function add(id,focus){
+ commit(Object.assign({},power,{enabled:power.enabled.concat(id)}),focus);
+}
+ function reward(title,key,ids,min,unit){
+ var first=ids.findIndex(id=>!power.enabled.includes(id));
+ var label=h("label","setlabel",title);
+ label.htmlFor=key;
+ var button=PGConfig.button("",()=>add(ids[control.number.value-min],key));
  function update(value){
- range.value=number.value=power.shield=value;
+ var id=ids[value-min];
+ button.disabled=power.enabled.includes(id);
+ button.textContent=(button.disabled?"Added ":"Add ")+PGPower.label(id);
+}
+ var control=PGConfig.slider(key,title,min,min+ids.length-1,1,min+Math.max(0,first),update,unit);
+ control.number.onblur=null;
+ control.number.addEventListener("input",function(){
+ if(!this.validity.valid){
+ button.disabled=true;
+ button.textContent="Enter "+min+"–"+this.max;
+}
+});
+ update(control.number.value);
+ control.row.append(button);
+ section.append(label,control.row);
+}
+ reward("Custom Multipliers","power-multiplier",PGPower.multipliers,2,"×");
+ reward("Custom Free Points","power-points",PGPower.free,1,"points");
+ if(power.enabled.includes("shield")){
+ var label=h("label","setlabel","Shield reward");
+ label.htmlFor="shield-reward";
+ section.append(label,PGConfig.slider("shield-reward","Shield reward in percent",0.01,100,0.01,power.shield,function(value){
+ power.shield=value;
  if(quiz)saveQuiz();else save();
-}
- range.oninput=function(){update(range.valueAsNumber);};
- number.oninput=function(){
- if(number.validity.valid){
- power.shield=range.value=number.valueAsNumber;
- if(quiz)saveQuiz();else save();
-}
-};
- number.onchange=function(){number.value=power.shield;};
- label.append(number);field.append(label,range);section.append(field);
-}
- var add=PGConfig.button("+Add Power Up",function(){
- var dialog=h("dialog","xfer"),title=h("h2","","Add Power Up");
- var label=h("label","xfer-format","Power-up"),select=h("select"),actions=h("div","row");
- dialog.setAttribute("aria-label",title.textContent);
- var available=PGPower.ids.filter(function(id){return!power.enabled.includes(id);});
-[["Multipliers and Shield",PGPower.armed],["Free points",PGPower.free]].forEach(function(group){
- var options=h("optgroup");options.label=group[0];
- group[1].filter(function(id){return available.includes(id);}).forEach(function(id){
- var option=h("option","",PGPower.label(id));option.value=id;options.appendChild(option);
-});
- if(options.children.length)select.appendChild(options);
-});
- label.append(select);
- actions.append(PGConfig.button("Add",function(){
- var id=select.value;dialog.close();
- commit(Object.assign({},power,{enabled:power.enabled.concat(id)}));
-}),PGConfig.button("Cancel",function(){dialog.close();}));
- dialog.onclose=function(){dialog.remove();};
- dialog.append(title,label,actions);document.body.appendChild(dialog);dialog.showModal();
-});
- add.id="add-power-up";
- add.disabled=power.enabled.length===PGPower.ids.length;
- section.appendChild(h("div","row")).appendChild(add);
+},"%").row);
+}else section.appendChild(h("div","row")).append(PGConfig.button("Add Shield",()=>add("shield","shield-reward")));
  parent.appendChild(section);
 }
  function drawNameFilters(parent,quiz){
@@ -558,26 +547,13 @@
  return;
 }
  var field=h("div"),label=h("label","setlabel","Easter Egg multiplier");
- var row=h("div","row slidebox"),slider=h("input"),number=h("input"),numbox=h("label","numbox");
- label.htmlFor=slider.id="egg-multiplier-slider";
- row.setAttribute("role","group");row.setAttribute("aria-label",label.textContent);
- slider.type="range";number.type="number";number.inputMode="numeric";
-[slider,number].forEach(function(input){
- input.min=1;input.max=PGAdvanced.MAX_EGG_MULTIPLIER;input.step=1;input.value=adv.eggMultiplier;
-});
- number.setAttribute("aria-label",label.textContent);
- function apply(value){
- slider.value=value;
- PGAdvanced.set({eggMultiplier:value});
-}
- slider.oninput=function(){number.value=slider.value;apply(slider.valueAsNumber);};
- number.oninput=function(){if(number.validity.valid&&number.value!=="")apply(number.valueAsNumber);};
- number.onblur=function(){
- var value=number.valueAsNumber;
- number.value=Number.isFinite(value)?Math.max(1,Math.min(PGAdvanced.MAX_EGG_MULTIPLIER,Math.round(value))):slider.value;
- apply(number.valueAsNumber);
+ var control=PGConfig.slider("egg-multiplier",label.textContent,1,PGAdvanced.MAX_EGG_MULTIPLIER,1,adv.eggMultiplier,value=>PGAdvanced.set({eggMultiplier:value}));
+ label.htmlFor=control.range.id;
+ control.number.onblur=function(){
+ if(Number.isFinite(this.valueAsNumber))control.range.value=this.value;
+ control.range.oninput();
 };
- numbox.appendChild(number);row.append(slider,numbox);field.append(label,row);parent.appendChild(field);
+ field.append(label,control.row);parent.appendChild(field);
 }
  function drawAdvancedTab(parent,online,quiz){
  var header=h("div","advanced-tools");

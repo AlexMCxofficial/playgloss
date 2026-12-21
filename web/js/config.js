@@ -111,6 +111,36 @@ var PGConfig = (function () {
     if (value !== undefined) n.textContent = value;
     return n;
   }
+  function slider(id, title, min, max, step, value, change, unit = "") {
+    const row = el("div", "row slidebox"), range = el("input"), number = el("input"), box = el("label", "numbox");
+    range.type = "range";
+    range.id = id + "-slider";
+    number.type = "number";
+    number.id = id;
+    number.required = true;
+    number.inputMode = step < 1 ? "decimal" : "numeric";
+    for (const input of [range, number]) {
+      input.min = min;
+      input.max = max;
+      input.step = step;
+      input.value = value;
+      input.setAttribute("aria-label", title + (input === range ? " slider" : ""));
+    }
+    range.oninput = () => {
+      number.value = range.value;
+      change(range.valueAsNumber);
+    };
+    number.oninput = () => {
+      if (number.validity.valid) {
+        range.value = number.value;
+        change(number.valueAsNumber);
+      }
+    };
+    number.onblur = () => { number.value = range.value; };
+    box.append(number, unit);
+    row.append(range, box);
+    return { row, number, range };
+  }
   function button(text, click) {
     var b = el("button", "small", text); b.type = "button"; b.onclick = click;
     return b;
@@ -241,5 +271,5 @@ var PGConfig = (function () {
     settingsProfiles(root);
   }
   return { savedCustom, keepCustom, resetCustom,
-    profiles, quizScope, savePreset, applySettingsPreset, settingsProfiles, setupSettings, el, button };
+    profiles, quizScope, savePreset, applySettingsPreset, settingsProfiles, setupSettings, el, button, slider };
 })();
