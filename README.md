@@ -306,7 +306,7 @@ For Mac/Linux use `python3 -m venv .venv`, `source .venv/bin/activate`, and repl
 PlayGloss is maintained by PlayGloss Contributors, the team that decides which features to build. The project uses AI assistance, including Claude by Anthropic and Codex by OpenAI.
 
 - **PlayGloss Contributors** maintain the rules, odds, game modes, and design, and handle testing, builds, and releases.
-- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement versions 0.2.6, 0.2.7, 0.3.0, 0.3.4 and 0.3.6.
+- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement multiple versions.
 - The word meanings come from Princeton WordNet. The project supplied the app icon and Easter egg screen design.
 
 Everything is open source under the MIT License, so you can read all of it. If you contribute, please say so in your pull request if you used an AI tool.
