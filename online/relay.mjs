@@ -1,11 +1,11 @@
 // The host socket itself owns the room. Only a fresh random room can get a host.
 // Socket tags survive hibernation. No player metadata or messages go to storage.
-const route = /^\/v2\/relay(?:\/([a-f0-9]{32}))?$/;
+export const relayRoute = /^\/v2\/relay(?:\/([a-f0-9]{32}))?$/;
 const opaque = /^[A-Za-z0-9_-]{54,24576}$/;
 
 export async function upgrade(request, env, randomId) {
   const url = new URL(request.url);
-  const match = route.exec(url.pathname);
+  const match = relayRoute.exec(url.pathname);
   if (!match || url.search || request.method !== "GET" ||
       request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 400 });
   const room = match[1] || randomId();

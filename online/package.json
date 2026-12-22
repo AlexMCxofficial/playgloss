@@ -1,0 +1,5 @@
+{
+  "name": "playgloss-private-relay",
+  "private": true,
+  "dependencies": { "ws": "8.21.3" }
+}
