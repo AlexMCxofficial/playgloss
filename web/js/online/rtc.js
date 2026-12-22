@@ -18,13 +18,22 @@ var PGInternet = (function () {
 
   var unavailable = "The shared PlayGloss relay is unavailable, the room closed, or a free quota was reached. Try again later. No direct connection was attempted.";
 
+  function relayUnavailable(server) {
+    return shared(server) ? unavailable : "The private PlayGloss relay is unavailable or the room closed. Check Tailscale and the browser’s local network permission.";
+  }
+
   function shared(server) {
     return server && new URL(server).hostname.replace(/\.$/, "") === new URL(defaultEndpoint).hostname;
   }
 
+  function usesWebSocket(server) {
+    return server && (server.startsWith("wss:") || shared(server));
+  }
+
   // Only the random room ID travels in the URL. Proto has already sealed each payload.
-  function relaySocket(room, receive, lost) {
+  function relaySocket(server, room, receive, lost) {
     var ws, timer, ready = false, ended = false, waiting = false, rejectOpen;
+    var unavailable = relayUnavailable(server);
     function close(failed) {
       if (ended) return;
       ended = true;
@@ -50,7 +59,7 @@ var PGInternet = (function () {
       rejectOpen = reject;
       try {
         if (room !== null && !/^[a-f0-9]{32}$/.test(room)) return fail();
-        ws = new WebSocket(defaultEndpoint.replace(/^https:/, "wss:") + "/v2/relay" + (room ? "/" + room : ""));
+        ws = new WebSocket(server.replace(/^https:/, "wss:") + "/v2/relay" + (room ? "/" + room : ""));
       } catch (err) { return fail(); }
       timer = setTimeout(fail, 12000);
       ws.onerror = ws.onclose = fail;
@@ -76,7 +85,8 @@ var PGInternet = (function () {
     function drop(id) {
       if (peers.has(id)) socket.send(id + ":");
     }
-    var socket = relaySocket(null, function (frame) {
+    var server = shared(options.server) ? defaultEndpoint : options.server;
+    var socket = relaySocket(server, null, function (frame) {
       var id = frame.slice(0, 32), text = frame.slice(33);
       if (!/^[a-f0-9]{32}:/.test(frame)) return;
       if (!text) {
@@ -89,7 +99,7 @@ var PGInternet = (function () {
     }, function (message) { if (options.onClosed) options.onClosed(message); });
     var room = await socket.opened;
     return {
-      invite: invite(options.page, options.key, room, defaultEndpoint),
+      invite: invite(options.page, options.key, room, server),
       send: function (id, data) {
         if (!peers.has(id)) return;
         if (data.length > 24576) drop(id);
@@ -108,11 +118,11 @@ var PGInternet = (function () {
       active = null;
     }
     async function send(data) {
-      if (!active || data.length > 8192 || !active.send(data)) throw new Error(unavailable);
+      if (!active || data.length > 8192 || !active.send(data)) throw new Error(relayUnavailable(join.server));
     }
     async function connect(id, hello) {
       close();
-      var peer = active = relaySocket(join.room, receive, onLost);
+      var peer = active = relaySocket(shared(join.server) ? defaultEndpoint : join.server, join.room, receive, onLost);
       await peer.opened;
       if (peer !== active) throw new Error("Connection closed.");
       await send(hello);
@@ -121,7 +131,7 @@ var PGInternet = (function () {
   }
 
   function supported(server) {
-    if (shared(server || endpoint())) return typeof WebSocket === "function";
+    if (usesWebSocket(server || endpoint())) return typeof WebSocket === "function";
     return typeof RTCPeerConnection === "function" && typeof RTCPeerConnection.prototype.createDataChannel === "function";
   }
 
@@ -262,7 +272,7 @@ var PGInternet = (function () {
   }
 
   async function host(options) {
-    if (shared(options.server)) return relayHost(options);
+    if (usesWebSocket(options.server)) return relayHost(options);
     if (!supported(options.server)) throw new Error("This runtime cannot host WebRTC rooms. Open the PlayGloss website in a browser.");
     var server = options.server, controller = new AbortController(), abort = controller.signal;
     var api = server + "/v1/rooms", peers = new Map(), pending = new Set(), timer;
@@ -378,7 +388,7 @@ var PGInternet = (function () {
   }
 
   function guest(join, key, receive, onLost) {
-    if (shared(join.server)) return relayGuest(join, receive, onLost);
+    if (usesWebSocket(join.server)) return relayGuest(join, receive, onLost);
     var active, url = join.server + "/v1/rooms/" + join.room;
 
     function close() {

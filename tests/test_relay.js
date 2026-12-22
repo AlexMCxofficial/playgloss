@@ -174,6 +174,20 @@ async function test() {
   assert.match((await closed)[0], /relay is unavailable/);
   second.stop();
   await checkModes(api);
+  const privateServer = "wss://player.tailnet.ts.net";
+  const privateHost = await api.host({ server: privateServer, key, page: "join.html", limit: 12,
+    receive: (...args) => events.emit("privateHost", ...args) });
+  const privateInvite = new URL(privateHost.invite);
+  assert.equal(privateInvite.origin, "https://play.example");
+  assert.equal(privateInvite.searchParams.get("server"), privateServer);
+  const privateGuest = api.guest({ room: privateInvite.searchParams.get("room"), server: privateServer }, key, () => {}, () => {});
+  const privateHello = Proto.guestHello(key, []);
+  const privateIncoming = once(events, "privateHost");
+  await privateGuest.connect(privateHello.id, privateHello.text);
+  assert.equal((await privateIncoming)[1], privateHello.text);
+  assert(urls.includes(privateServer + "/v2/relay"));
+  privateGuest.close();
+  privateHost.stop();
   failed = true;
   ctx.WebSocket = Socket;
   await assert.rejects(api.host({ server }), /quota/);

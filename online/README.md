@@ -45,6 +45,12 @@ The host opens `/v2/relay`. The Worker generates a random room ID and routes eac
 
 For a separate custom signaling Worker, copy the configuration, give it a different Worker name and set `RELAY_ONLY` to false in the copy. Deploy with the copied config path and save that Worker’s HTTPS address in Settings. Never change the shared deployment to enable direct play. Custom operators should disable access logging and avoid recording request headers or encrypted messages.
 
+## Private relay over Tailscale
+
+On the relay laptop, run `npm ci --prefix online --omit=dev --ignore-scripts` and `node online/relay-server.mjs`. The relay listens only on `127.0.0.1:8788` and keeps rooms in memory. In a second terminal run `sudo tailscale serve --bg --set-path /relay 8788`. Grant players access to TCP 443 on the shared laptop.
+
+In the updated `playgloss.pages.dev` client, save `wss://YOUR-LAPTOP.YOUR-TAILNET.ts.net/relay` under **Settings → Advanced Mode → Internet hosting**. Create an Internet room there and share the generated invite. Guests open the public PlayGloss invite while connected to Tailscale. If the browser asks for local network access, allow it for PlayGloss. The laptop relays game traffic without a TURN server or signaling Worker for these rooms.
+
 ## Test locally or run your own Node server
 
 Run these commands from the repository root in separate terminals with Node.js 24 and Python 3:
