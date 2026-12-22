@@ -3,7 +3,7 @@ name: Deploy website
 on:
   push:
     branches: [main]
-    paths: ["web/**", "native/build-web.mjs", "native/package*.json", "tests/**", "tools/run-tests.js", "online/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", "native/build-web.mjs", "native/package*.json", "tests/**", "tools/run-tests.js", "tools/test-browser.mjs", "online/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -25,7 +25,10 @@ jobs:
           node-version: 24
 
       - name: Run the tests
-        run: node tools/run-tests.js
+        run: |
+          node tools/check-release-version.js
+          node tools/run-tests.js
+          node tools/test-browser.mjs firefox
       - uses: actions/configure-pages@v6
       - name: Prepare the website
         run: |
