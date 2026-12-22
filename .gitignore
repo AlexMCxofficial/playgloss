@@ -21,3 +21,13 @@ yarn-error.log*
 *.jks
 *.keystore
 native/site/
+.env.*
+.dev.vars*
+online/wrangler.*.jsonc
+*.pem
+*.key
+*.p12
+*.pfx
+*.pcap*
+webrtc_internals_dump*
+rtcstats_dump*
