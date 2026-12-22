@@ -6,6 +6,18 @@ var PGQuiz=(function(){
  var MAX_QUESTIONS=1000,CUSTOM_SECONDS=20;
  var MAX_PLAYERS=128,DEFAULT_PLAYERS=30;
  var toggles=["approve","tiers","partial","powerUps","timed","leaderboard","streaks","preview","podium"];
+ function launch(mode,password,server){
+ var key=Proto.newKey();
+ sessionStorage.setItem(LAUNCH,Proto.seal(key,{mode,password,server}));
+ return "quiz-host.html#"+Proto.b64e(key);
+}
+ function takeLaunch(){
+ var hash=location.hash.slice(1);
+ if(hash)history.replaceState(null,"",location.href.split("#")[0]);
+ var text=sessionStorage.getItem(LAUNCH);
+ sessionStorage.removeItem(LAUNCH);
+ return text&&/^[a-zA-Z0-9_-]{43}$/.test(hash)?Proto.open(Proto.b64d(hash),text):null;
+}
  function defaults(capacity,mode){
  var result={mode:mode||"kahoot",lateJoin:true,penalty:false,penaltyPoints:2,approve:true,maxPlayers:Math.min(DEFAULT_PLAYERS,capacity),tiers:true,rounds:10,
  format:"choice",choices:4,partial:true,timed:false,leaderboard:true,streaks:true,
@@ -326,7 +338,7 @@ var PGQuiz=(function(){
  if(leader&&leader.fmt)highest.fmt=leader.fmt;
  return{rows:rows.slice(0,limit===undefined?5:limit),ranks,highest};
 }
- return{FORMATS,LAUNCH,MAX_QUESTIONS,CUSTOM_SECONDS,MAX_PLAYERS,
+ return{FORMATS,launch,takeLaunch,MAX_QUESTIONS,CUSTOM_SECONDS,MAX_PLAYERS,
  teams,fitPlayers,defaults,config,load,save,question,file,readFile,readConfig,
  deviceCapacity,enabled,tierWeights,customQuestion,assignWords,
  drawWord,publicQuestion,validAnswer,grade,standings};

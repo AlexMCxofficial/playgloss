@@ -76,7 +76,6 @@ async function test() {
   const { forward, disconnect, upgrade } = await import("../online/relay.mjs");
   const rooms = new Map(), urls = [], frames = [];
   let failed = false, rtc = 0;
-  // Exercise the actual Durable Object handlers with isolated tag registries.
   class Socket {
     constructor(url) {
       urls.push(url);
@@ -126,7 +125,7 @@ async function test() {
     WebSocket: base ? class extends WebSocket {
       constructor(url) {
         urls.push(url);
-        super(base + new URL(url).pathname);
+        super(base + new URL(url).pathname, { headers: { Origin: "https://playgloss.pages.dev" } });
       }
       send(data) { frames.push(data); super.send(data); }
     } : Socket };
@@ -174,11 +173,12 @@ async function test() {
   assert.match((await closed)[0], /relay is unavailable/);
   second.stop();
   await checkModes(api);
+  ctx.window.__TAURI__ = {};
   const privateServer = "wss://player.tailnet.ts.net";
   const privateHost = await api.host({ server: privateServer, key, page: "join.html", limit: 12,
     receive: (...args) => events.emit("privateHost", ...args) });
   const privateInvite = new URL(privateHost.invite);
-  assert.equal(privateInvite.origin, "https://play.example");
+  assert.equal(privateInvite.origin, "https://playgloss.pages.dev");
   assert.equal(privateInvite.searchParams.get("server"), privateServer);
   const privateGuest = api.guest({ room: privateInvite.searchParams.get("room"), server: privateServer }, key, () => {}, () => {});
   const privateHello = Proto.guestHello(key, []);

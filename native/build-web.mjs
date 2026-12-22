@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const source = join(here, "..", "web");
-// A source checkout can still prepare the native UI before npm ci.
 const { transformSync } = await import("esbuild").catch(error => {
   if (error.code !== "ERR_MODULE_NOT_FOUND" || existsSync(join(here, "node_modules"))) throw error;
   console.warn("Run npm ci in native/ to enable minification.");
@@ -33,13 +32,11 @@ function build(dir) {
     if (!entry.isFile()) throw new Error("Unexpected web asset: " + name);
     let data = readFileSync(join(source, name));
     if (!website && name.endsWith(".html")) {
-      // Tauri supplies its own CSP, including the native IPC endpoints.
       data = data.toString().replace(strip, "");
       for (const asset of webOnly) {
         if (data.includes('"' + asset + '"')) throw new Error(name + " still loads " + asset);
       }
     } else if (transformSync && /\.(js|css)$/.test(name) && !name.startsWith("js/vendor/") && name !== "js/words.js" && name !== "js/online/lean-qr.js") {
-      // Keep top-level names shared by classic scripts and preserve vendor licenses.
       const loader = name.endsWith(".css") ? "css" : "js";
       data = transformSync(data, { loader, minify: true, legalComments: "inline", charset: "utf8" }).code;
     }

@@ -53,6 +53,18 @@ var Proto=(function(){
 }catch(e){}
  return id;
 }
+ function resumeData(id,key){
+ try{
+ var text=sessionStorage.getItem(id);
+ if(!text)return null;
+ var saved=open(key,text);
+ if(saved)return saved;
+ var legacy=text.startsWith("{")?JSON.parse(text):{token:text};
+ if(!/^[a-zA-Z0-9_-]{16,64}$/.test(legacy.token))throw Error();
+ sessionStorage.setItem(id,seal(key,legacy));
+ return legacy;
+ }catch(e){try{sessionStorage.removeItem(id);}catch(err){}return null;}
+}
  function hexId(){
  var u=nacl.randomBytes(16),s="";
  for(var i=0;i<u.length;i++)s+=(u[i]<16?"0":"")+u[i].toString(16);
@@ -86,7 +98,7 @@ var Proto=(function(){
  return pk?{ok:true,auth:o.auth===true,chan:channel(nacl.box.before(pk,pair.secretKey),"g")}:null;
 }
  return{
- resumeId,
+ resumeId,resumeData,
  b64e,b64d,seal,open,channel,hexId,
  newKey:function(){return nacl.randomBytes(32);},
  guestHello,hostReadHello,hostAccept,hostRefuse,guestAnswer

@@ -284,9 +284,7 @@
 });
  async function start(){
  try{
- var launch=sessionStorage.getItem(PGQuiz.LAUNCH);
- sessionStorage.removeItem(PGQuiz.LAUNCH);
- var requested=JSON.parse(launch);
+ var requested=PGQuiz.takeLaunch();
  var server=requested&&Link.signaling(requested.server);
  if(requested&&requested.server&&!server)throw new Error("Check the Internet service address in Settings.");
  var capacity=await PGQuiz.deviceCapacity(!!server);
@@ -295,7 +293,7 @@
  return;
 }
  var settings=PGQuiz.load(capacity,requested.mode),rules=settings.rules;
- if(!rules)throw new Error("Your wheel settings could not be loaded.Set up the room again.");
+ if(!rules)throw new Error("Your wheel settings could not be loaded. Set up the room again.");
  if(!settings.tiers&&!settings.questions.length)throw new Error("The question set is empty.");
  var levels=Wheel.getSlices(rules.levelColors).slice(0,8);
  var Room=settings.mode==="kahoot"?QuizRoom:QuizPaced;
@@ -312,6 +310,7 @@
  key:room.key,page:"quiz-join.html",server,maxPlayers:settings.maxPlayers,
  limit:settings.maxPlayers*2+8,
  receive:function(id,text){if(room&&relay&&!stopping)room.receive(id,text);},
+ lost:function(id){if(room&&relay&&!stopping)room.lost(id);},
  onClosed:function(message){
  if(stopping)return;
  clearInterval(refreshTimer);
@@ -349,7 +348,7 @@
  clearInterval(refreshTimer);refreshTimer=null;
  if(room){room.stop();room=null;}
  if(relay){await relay.stop();relay=null;}
- status.textContent="Could not start the room."+(err?.message||err||"Check your network connection.");
+ status.textContent="Could not start the room. "+(err?.message||err||"Check your network connection.");
 }
 }
  start();

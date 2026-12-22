@@ -93,6 +93,48 @@ function sandbox(htmlFile,extra){
 (async function main(){
  let count=0;const test=async(name,fn)=>{await fn();count++;console.log("ok "+name);};
  const relay=newRelay();
+ await test("LAN validates first messages, closes a failed sender once and keeps other guests connected",async()=>{
+ const calls=[],lost=[],received=[];
+ let listener;
+ const B=sandbox("play.html",{__TAURI__:{
+ core:{invoke:async(cmd,a)=>{
+ if(cmd==="lan_start")return{ips:["192.168.0.2"],port:4000};
+ calls.push([cmd,a.id]);
+ if(cmd==="lan_send"&&a.id==="one")throw Error("queue full");
+ }},
+ event:{listen:async(_,cb)=>{listener=cb;return()=>{};}}
+ }});
+ B.load(["js/vendor/nacl-fast.min.js","js/online/proto.js"]);
+ const key=B.ctx.Proto.newKey();
+ const host=await B.ctx.PGHostTransport.start({key,page:"join.html",receive:id=>received.push(id),lost:id=>lost.push(id)});
+ listener({payload:{first:true,id:"bad",data:"invalid"}});
+ listener({payload:{first:true,id:"one",data:B.ctx.Proto.guestHello(key,[]).text}});
+ await settle();
+ assert.deepEqual(received,["one"]);
+ assert(calls.some(([cmd,id])=>cmd==="lan_close"&&id==="bad"));
+ assert(calls.some(([cmd,id])=>cmd==="lan_admit"&&id==="one"));
+ host.send("one","a");host.send("one","b");host.send("two","c");
+ await settle();
+ assert.deepEqual(lost,["one"]);
+ assert.deepEqual(calls.filter(([cmd])=>cmd==="lan_send").map(x=>x[1]),["one","two"]);
+ assert(calls.some(([cmd,id])=>cmd==="lan_close"&&id==="one"));
+ });
+ await test("LAN guest rejects missing updates and reports failed writes",async()=>{
+ for(const gap of[true,false]){
+ const lost=[];
+ const B=sandbox("join.html",{fetch:async(url,opts)=>{
+ if(opts.body==="bad")throw Error("offline");
+ if(!opts.method&&!gap)return new Promise(()=>{});
+ return{ok:true,json:async()=>({n:2,m:["update"]})};
+ }});
+ B.load(["js/online/transport.js"]);
+ const transport=B.ctx.QuizTransport.create(null,()=>assert.fail("partial update"),msg=>lost.push(msg));
+ await transport.connect("one","hello");
+ if(!gap)await assert.rejects(transport.send("bad"));
+ await settle();
+ assert.equal(lost.length,1);
+ }
+ });
  const SHARED=["js/core/power.js","js/audio.js","js/vendor/nacl-fast.min.js","js/core/wheel.js","js/core/game.js","js/core/filter.js","js/profile.js","js/config.js"];
  await test("Gloss Flight accepts Space from the open panel and releases the shortcut on disposal",()=>{
  const listeners={},game=sandbox("play.html",{requestAnimationFrame:()=>1,cancelAnimationFrame(){}});

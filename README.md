@@ -1,5 +1,9 @@
 # PlayGloss
 
+**[Apply for the free PlayGloss relay over Tailscale](TAILSCALE.md)** · [Terms of Use for Signaling](TERMSOFUSEFORSIGNALING.md)
+
+Both hosts and guests need Tailscale access for this option. For a game without Tailscale, choose **Use defaults** in Internet hosting.
+
 Spin the wheel and guess what a word means in English, Science, Math, Social or Geography. Race to 100 points on one screen, invite friends to an online room, or host a quiz for up to 128 players.
 
 - Free and open source (MIT)
@@ -15,8 +19,8 @@ Spin the wheel and guess what a word means in English, Science, Math, Social or 
 
 GitHub Releases is the primary download source for PlayGloss. PlayGloss is now also available on SourceForge.
 
-- **[Download from GitHub Releases](https://github.com/AlexMCxofficial/playgloss/releases)** — recommended; choose the release asset for your platform.
-- [Download from SourceForge (alternative)](https://sourceforge.net/projects/playgloss/) — open the Files tab to choose your platform, package format or an older version.
+- **[Download from GitHub Releases](https://github.com/AlexMCxofficial/playgloss/releases)**. Choose the release asset for your platform.
+- [Download from SourceForge (alternative)](https://sourceforge.net/projects/playgloss/). Open the Files tab to choose your platform, package format or an older version.
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
@@ -135,7 +139,7 @@ The full rules, the exact odds and install steps for every platform are in [`web
 
 ## Play Online
 
-In the native app, use **Settings → Play Online → Allow LAN hosting** for same-network rooms.
+In the native app, use **Settings → Play Online → Allow LAN hosting** only on a trusted network. Guests opening a LAN link load the join page over HTTP. Someone who can change network traffic could change the page before the game starts.
 
 ### Free Internet Hosting Setup
 
@@ -144,6 +148,10 @@ In the native app, use **Settings → Play Online → Allow LAN hosting** for sa
 3. Go to **Play → Online → Host a game**. Select **Internet** in the installed app, create a room and share its invite privately. Only the host needs to configure a service.
 
 The shared relay forwards encrypted WebSocket traffic and keeps player IP addresses hidden from one another. Cloudflare can see connecting IP addresses. If the relay fails or reaches a quota, play stops without switching to direct WebRTC. If the host's room closes, create a new room and share its new invite. [Full guide in Docs](web/docs.html#online-play/signaling)
+
+### Private Internet hosting over Tailscale
+
+[Request free access and follow the hosting guide](TAILSCALE.md). PlayGloss Contributors operate the WebSocket relay. Everyone needs permission to reach it and must keep Tailscale connected. Only the host changes settings. Guests open the usual PlayGloss invite. If our relay computer is offline, create a new room with **Use defaults**.
 
 ### Custom Internet hosting
 
@@ -306,7 +314,7 @@ For Mac/Linux use `python3 -m venv .venv`, `source .venv/bin/activate`, and repl
 PlayGloss is maintained by PlayGloss Contributors, the team that decides which features to build. The project uses AI assistance, including Claude by Anthropic and Codex by OpenAI.
 
 - **PlayGloss Contributors** maintain the rules, odds, game modes, and design, and handle testing, builds, and releases.
-- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement multiple versions.
+- **Claude** helped write the game logic, interface, offline web app files, Tauri setup, word-list script, GitHub Actions workflows, documentation, and store text. **Codex** helped implement versions 0.2.6, 0.2.7, 0.3.0, 0.3.4 and 0.3.6.
 - The word meanings come from Princeton WordNet. The project supplied the app icon and Easter egg screen design.
 
 Everything is open source under the MIT License, so you can read all of it. If you contribute, please say so in your pull request if you used an AI tool.

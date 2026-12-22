@@ -378,7 +378,7 @@
  p.questions.forEach(q=>{
  const item=add(review,"div","","reading-item");
  add(item,"strong",q.prompt);
- q.attempts.forEach((a,i)=>add(item,"div",(i?"Second":"First")+" · "+(a===q.answer?"Correct":"Incorrect")+" — "+a));
+ q.attempts.forEach((a,i)=>add(item,"div",(i?"Second":"First")+" · "+(a===q.answer?"Correct":"Incorrect")+" · "+a));
  add(item,"div",q.score?"+"+q.score:"0 points · Answer:"+q.answer,"note");
 });
 });

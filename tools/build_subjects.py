@@ -3,7 +3,6 @@ import json, re, sys
 from pathlib import Path
 from pack_words import ROOT, encode
 
-# WordNet noun lexicographer file numbers and topic pointers.
 sources = {
     "Science": ({5, 8, 19, 22, 27}, "biology chemistry physics astronomy botany zoology ecology anatomy"),
     "Math": ({23, 24, 25}, "mathematics geometry statistics algebra arithmetic calculus trigonometry probability topology logic"),
@@ -103,7 +102,6 @@ def generate(folder):
                 continue
             if word.lower() in meaning.lower() or exclude.search(word + " " + meaning):
                 continue
-            # Prefer frequently attested, concise words and definitions.
             rank = len(word) * 3 + len(meaning) / 5 - min(40, frequency.get(index, 0) * 4)
             core = re.search(r"\b(" + focus + r")s?\b", word + " " + meaning + " " + parent, re.I)
             if name in {"Math", "Social"} and not (topic or core):

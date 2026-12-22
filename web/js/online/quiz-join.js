@@ -19,10 +19,8 @@
  return;
 }
  var storage=Proto.resumeId("playgloss-quiz-guest-",key);
- try{
- var saved=JSON.parse(sessionStorage.getItem(storage));
+ var saved=Proto.resumeData(storage,key);
  if(saved){token=saved.token;input.value=saved.name||"";}
-}catch(err){}
  var transport=link.room?PGInternet.guest(link,key,receive,disconnected):QuizTransport.create(link.host,receive,disconnected);
  var nameStyle=PGNameStyle.controls($("quiz-name-row"),input),fmt;
  document.addEventListener("click",function(event){
@@ -119,7 +117,7 @@
  if(Number.isInteger(msg.author))chat=QuizChat(msg,send);
  token=msg.token;
  name=msg.name;
- try{sessionStorage.setItem(storage,JSON.stringify({token,name}));}catch(err){}
+ try{sessionStorage.setItem(storage,Proto.seal(key,{token,name}));}catch(err){}
 }else if(msg.t==="chat"){
  chat?.receive(msg);
 }else if(msg.t==="profiles"){
@@ -149,9 +147,9 @@
 }
  function joinRequest(password){
  clearTimeout(timeout);
- timeout=setTimeout(function(){disconnected("The host did not answer.Try again.");},15000);
+ timeout=setTimeout(function(){disconnected("The host did not answer. Try again.");},15000);
  send({t:"join",name,fmt,token:token||null,profile:profile.shared,password}).catch(function(){
- disconnected("Could not send your join request.Try again.");
+ disconnected("Could not send your join request. Try again.");
 });
 }
  function paintFishFeed(ms){
@@ -425,7 +423,10 @@
  status.textContent="Choose a different name(1–16 characters).";
  return;
 }
- if(token&&name&&name!==nextName)token=null;
+ if(token&&name&&name!==nextName){
+ token=null;
+ try{sessionStorage.removeItem(storage);}catch(err){}
+}
  name=nextName;
  fmt=nameStyle();
  joinButton.disabled=true;
@@ -436,11 +437,11 @@
  status.textContent="Connecting…";
  body.replaceChildren(QuizView.button("Cancel",leave));
  timeout=setTimeout(function(){
- disconnected("The host did not answer.Check the invite and try again.");
+ disconnected("The host did not answer. Check the invite and try again.");
 },link.room?45000:15000);
  var attempt=hello;
  transport.connect(attempt.id,attempt.text).catch(function(err){
- if(hello===attempt)disconnected(link.room?err.message:/HTTP 503$/.test(err.message)?"The room is busy.Try again shortly.":"Could not reach the host.Check the invite and your network.");
+ if(hello===attempt)disconnected(link.room?err.message:/HTTP 503$/.test(err.message)?"The room is busy. Try again shortly.":"Could not reach the host. Check the invite and your network.");
 });
 };
  form.hidden=false;

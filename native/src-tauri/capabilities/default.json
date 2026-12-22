@@ -9,6 +9,7 @@
       "identifier": "opener:allow-open-url",
       "allow": [
         { "url": "https://alexmcxofficial.github.io/playgloss/*" },
+        { "url": "https://playgloss.pages.dev/*" },
         { "url": "https://github.com/AlexMCxofficial/playgloss" },
         { "url": "https://github.com/AlexMCxofficial/playgloss/*" },
         { "url": "https://sourceforge.net/projects/playgloss/" },

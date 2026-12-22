@@ -15,7 +15,7 @@ var Link = (function () {
     try {
       var url = new URL(text.trim());
       var local = url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-      var tailnet = url.protocol === "wss:" && url.hostname.endsWith(".ts.net");
+      var tailnet = url.protocol === "wss:" && !url.port && url.hostname.endsWith(".ts.net");
       var endpoint = url.href.replace(/\/+$/, "");
       if (!(url.protocol === "https:" || local || tailnet) || url.username || url.password || /[?#]/.test(endpoint) || endpoint.length > 240) return "";
       return endpoint;

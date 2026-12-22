@@ -89,6 +89,7 @@ const ASSETS: [&str; 68] = [
 ];
 
 struct Peer {
+    admitted: bool,
     address: IpAddr,
     out: VecDeque<(u64, String)>,
     next: u64,
@@ -98,7 +99,7 @@ struct Peer {
 
 impl Peer {
     fn new(address: IpAddr) -> Peer {
-        Peer { address, out: VecDeque::new(), next: 0, last: Instant::now(), hits: VecDeque::new() }
+        Peer { admitted: false, address, out: VecDeque::new(), next: 0, last: Instant::now(), hits: VecDeque::new() }
     }
 }
 
@@ -185,6 +186,26 @@ pub fn lan_stop(hub: State<'_, Hub>) {
     }
 }
 
+fn admit(peers: &mut HashMap<String, Peer>, id: &str, limit: usize) -> Result<(), String> {
+    if peers.values().filter(|p| p.admitted).count() >= limit {
+        return Err("room full".into());
+    }
+    let peer = peers.get_mut(id).ok_or("unknown guest")?;
+    if peer.admitted || peer.last.elapsed().as_secs() >= 5 {
+        return Err("invalid join".into());
+    }
+    peer.admitted = true;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn lan_admit(hub: State<'_, Hub>, id: String) -> Result<(), String> {
+    let sh = current(&hub).ok_or("not hosting")?;
+    let mut peers = sh.peers.lock().map_err(|_| "busy")?;
+    let limit = if sh.quiz_players > 0 { sh.quiz_players * 2 + 16 } else { MAX_PEERS };
+    admit(&mut peers, &id, limit)
+}
+
 #[tauri::command]
 pub fn lan_send(hub: State<'_, Hub>, id: String, data: String) -> Result<(), String> {
     if !valid_id(&id) || data.is_empty() || data.len() > MAX_SEND || !is_safe_text(&data) {
@@ -193,12 +214,12 @@ pub fn lan_send(hub: State<'_, Hub>, id: String, data: String) -> Result<(), Str
     let sh = current(&hub).ok_or_else(|| "not hosting".to_string())?;
     let mut peers = sh.peers.lock().map_err(|_| "busy".to_string())?;
     let p = peers.get_mut(&id).ok_or_else(|| "unknown guest".to_string())?;
+    if !p.admitted || p.out.len() >= MAX_OUTBOX {
+        return Err("guest not ready".into());
+    }
     p.next += 1;
     let n = p.next;
     p.out.push_back((n, data));
-    while p.out.len() > MAX_OUTBOX {
-        p.out.pop_front();
-    }
     Ok(())
 }
 
@@ -210,7 +231,6 @@ pub fn lan_close(hub: State<'_, Hub>, id: String) {
     if let Some(sh) = current(&hub) {
         if let Ok(mut peers) = sh.peers.lock() {
             if peers.remove(&id).is_some() {
-                // Ignore delayed retries without keeping a slot or its outbox.
                 if let Ok(mut closed) = sh.closed.lock() {
                     closed.push_back(id);
                     if closed.len() > 64 { closed.pop_front(); }
@@ -233,6 +253,7 @@ pub fn lan_status(hub: State<'_, Hub>) -> String {
     };
     let list: Vec<String> = peers
         .iter()
+        .filter(|(_, p)| p.admitted)
         .map(|(id, p)| format!("{{\"id\":\"{}\",\"idle\":{}}}", id, p.last.elapsed().as_secs()))
         .collect();
     format!(
@@ -304,7 +325,6 @@ fn android_lan_ip() -> Option<Ipv4Addr> {
         if !local_address(ip) {
             continue;
         }
-        // Soft AP interfaces can remain usable when the default route goes through cellular or a VPN.
         let priority = if [b"ap".as_slice(), b"softap", b"swlan", b"sap", b"wifi_ap", b"wlan_ap"].iter().any(|p| name.starts_with(p)) {
             3
         } else if name.starts_with(b"wlan") {
@@ -392,7 +412,6 @@ fn release_connection(sh: &Shared, ip: IpAddr) {
 }
 
 fn handle(mut s: TcpStream, ip: IpAddr, sh: &Arc<Shared>, app: &AppHandle) {
-    // sockets from a non-blocking listener can be non-blocking on some systems
     let _ = s.set_nonblocking(false);
     let _ = s.set_read_timeout(Some(Duration::from_secs(5)));
     let _ = s.set_write_timeout(Some(Duration::from_secs(10)));
@@ -421,8 +440,6 @@ fn handle(mut s: TcpStream, ip: IpAddr, sh: &Arc<Shared>, app: &AppHandle) {
             return;
         }
     }
-    // Opening the join link from a chat or mail app is a cross-site navigation; that is fine for the public files.
-    // Messages and polling must always come from the join page itself.
     let api = req.path.starts_with("/m/") || req.path.starts_with("/p/");
     let navigate = req.method == "GET" && req.headers.get("sec-fetch-mode").map_or(false, |m| m == "navigate");
     if let Some(f) = req.headers.get("sec-fetch-site") {
@@ -474,17 +491,22 @@ fn post_msg(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>, app: &AppHandle, ip:
         reply(s, 400, "text/plain", b"", &[]);
         return;
     }
+    let mut first = false;
     let code: u16 = match sh.peers.lock() {
         Ok(mut peers) => {
-            let limit = if sh.quiz_players > 0 { sh.quiz_players * 2 + 16 } else { MAX_PEERS };
-            peers.retain(|_, p| p.last.elapsed() < Duration::from_secs(90));
-            if !sh.running.load(Ordering::SeqCst) || (!peers.contains_key(cid) && peers.len() >= limit) {
+            peers.retain(|_, p| p.last.elapsed().as_secs() < if p.admitted { 90 } else { 5 });
+            first = !peers.contains_key(cid);
+            if !sh.running.load(Ordering::SeqCst) {
                 503
-            } else if !peers.contains_key(cid) && sh.closed.lock().map_or(true, |ids| ids.iter().any(|id| id == cid)) {
+            } else if first && peers.values().filter(|p| !p.admitted).count() >= sh.quiz_players + MAX_CONN {
+                429
+            } else if first && sh.closed.lock().map_or(true, |ids| ids.iter().any(|id| id == cid)) {
                 403
             } else {
                 let p = peers.entry(cid.to_string()).or_insert_with(|| Peer::new(ip));
-                if p.address != ip {
+                if !first && !p.admitted {
+                    429
+                } else if p.address != ip {
                     403
                 } else if hit(&mut p.hits, MAX_HITS, Duration::from_secs(10)) {
                     p.last = Instant::now();
@@ -497,7 +519,10 @@ fn post_msg(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>, app: &AppHandle, ip:
         Err(_) => 503,
     };
     if code == 204 {
-        let _ = app.emit("lan-msg", format!("{{\"id\":\"{}\",\"data\":\"{}\"}}", cid, data));
+        if app.emit("lan-msg", format!("{{\"id\":\"{}\",\"data\":\"{}\",\"first\":{}}}", cid, data, first)).is_err() {
+            reply(s, 503, "text/plain", b"", &[]);
+            return;
+        }
     }
     reply(s, code, "text/plain", b"", &[]);
 }
@@ -523,14 +548,15 @@ fn poll(s: &mut TcpStream, req: &Req, sh: &Arc<Shared>, ip: IpAddr) {
                 None => status = 404,
                 Some(p) if p.address != ip => status = 403,
                 Some(p) => {
-                    if after > p.next {
+                    if !p.admitted {
+                        if p.last.elapsed().as_secs() >= 5 { status = 403; }
+                    } else if after > p.next {
                         status = 400;
                     } else {
                         p.last = Instant::now();
                         while p.out.front().is_some_and(|(n, _)| *n <= after) {
                             p.out.pop_front();
                         }
-                        // Limit each batch to the native guest client's 64 KiB response cap.
                         let mut bytes = 64;
                         let items: Vec<_> = p.out.iter().take_while(|it| {
                             bytes += it.1.len() + 3;
@@ -715,6 +741,23 @@ fn reply(s: &mut TcpStream, code: u16, ctype: &str, body: &[u8], extra: &[(&str,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_admitted_peers_count_toward_capacity() {
+        let mut peers = HashMap::new();
+        for n in 0..=MAX_PEERS {
+            peers.insert(n.to_string(), Peer::new(Ipv4Addr::LOCALHOST.into()));
+        }
+        assert!(admit(&mut peers, "missing", MAX_PEERS).is_err());
+        let mut expired = Peer::new(Ipv4Addr::LOCALHOST.into());
+        expired.last -= Duration::from_secs(6);
+        peers.insert("expired".into(), expired);
+        assert!(admit(&mut peers, "expired", MAX_PEERS).is_err());
+        for n in 0..MAX_PEERS {
+            assert!(admit(&mut peers, &n.to_string(), MAX_PEERS).is_ok());
+        }
+        assert!(admit(&mut peers, &MAX_PEERS.to_string(), MAX_PEERS).is_err());
+    }
 
     #[test]
     fn request_framing() {

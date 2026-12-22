@@ -16,7 +16,22 @@ var PGHostTransport = (function () {
     }
 
     function queue(id, command, args) {
-      var next = (queues.get(id) || Promise.resolve()).then(function () { return invoke(command, args); }).catch(function () {});
+      var next = (queues.get(id) || Promise.resolve(true)).then(async function (ok) {
+        if (!ok) return false;
+        try {
+          await invoke(command, args);
+          return true;
+        } catch (err) {
+          if (command === "lan_send") {
+            try { await invoke("lan_close", { id }); } catch (closeError) {
+              if (!stopped) options.onClosed("Could not close a failed LAN connection.");
+              return false;
+            }
+            if (!stopped) options.lost(id);
+          }
+          return false;
+        }
+      });
       queues.set(id, next);
       next.then(function () { if (queues.get(id) === next) queues.delete(id); });
     }
@@ -30,7 +45,14 @@ var PGHostTransport = (function () {
 
     var info, relayStarted = false;
     try {
-      listen("lan-msg", function (value) { if (typeof value.data === "string") options.receive(value.id, value.data); });
+      listen("lan-msg", async function ({ id, data, first }) {
+        if (typeof data !== "string") return;
+        if (first) {
+          if (!Proto.hostReadHello(options.key, data)) return queue(id, "lan_close", { id });
+          try { await invoke("lan_admit", { id }); } catch (err) { return queue(id, "lan_close", { id }); }
+        }
+        if (!stopped) options.receive(id, data);
+      });
       await Promise.all(listeners);
       var result = await (options.maxPlayers ? invoke("lan_start_quiz", { maxPlayers: options.maxPlayers }) : invoke("lan_start"));
       relayStarted = true;

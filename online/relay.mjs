@@ -1,5 +1,3 @@
-// The host socket itself owns the room. Only a fresh random room can get a host.
-// Socket tags survive hibernation. No player metadata or messages go to storage.
 export const relayRoute = /^\/v2\/relay(?:\/([a-f0-9]{32}))?$/;
 const opaque = /^[A-Za-z0-9_-]{54,24576}$/;
 
@@ -10,7 +8,6 @@ export async function upgrade(request, env, randomId) {
       request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 400 });
   const room = match[1] || randomId();
   const role = match[1] ? "guest" : "host";
-  // Rebuild the request so no client headers, cookies or cf metadata are passed on.
   try {
     return await env.ROOMS.getByName("relay:" + room).fetch("https://room.internal/" + role + "/" + room,
       { headers: { Upgrade: "websocket" } });

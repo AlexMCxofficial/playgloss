@@ -1,6 +1,6 @@
 {
   "name": "playgloss",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "license": "MIT",
   "description": "A vocabulary game for solo players, teams and online quiz rooms. Spin the wheel, get a word, pick the right meaning, and be the first team to reach 100 points.",
@@ -8,6 +8,7 @@
   "keywords": [],
   "scripts": {
     "test": "node tools/run-tests.js",
+    "test:browser": "node tools/test-browser.mjs",
     "check-version": "node tools/check-release-version.js"
   }
 }

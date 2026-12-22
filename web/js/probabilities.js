@@ -37,7 +37,7 @@ var PGProbabilities = (function () {
       status.className = "advremain " + (remaining === 0 ? "ok" : remaining > 0 ? "low" : "high");
       fields.forEach(function (field) {
         var value = units(draft[field.id]);
-        field.max.textContent = Number.isFinite(remaining) ? pct(Math.min(10000, Math.max(0, remaining + value))) + "%" : "—";
+        field.max.textContent = Number.isFinite(remaining) ? pct(Math.min(10000, Math.max(0, remaining + value))) + "%" : "N/A";
       });
       return remaining === 0;
     }

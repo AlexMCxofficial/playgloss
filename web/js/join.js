@@ -17,9 +17,8 @@
  function receive(text){guest.receive(text);}
  function lost(message){handleEvent({t:"lost",why:message});}
  var transport=link.room?PGInternet.guest(link,K,receive,lost):QuizTransport.create(link.host,receive,lost);
- var resumeToken=null;
  var storage=Proto.resumeId("pg-resume-",K);
- try{resumeToken=sessionStorage.getItem(storage);}catch(e){}
+ var resumeToken=Proto.resumeData(storage,K)?.token;
  var guest=new Guest({
  Proto,
  Filter,
@@ -38,9 +37,9 @@
 }
 });
  var artwork=[],passwordDialog;
- var mySeat=-1,myToken=null,myName="",phase="lobby",g=null,sd=false,tab="game";
+ var mySeat=-1,myName="",phase="lobby",g=null,sd=false,tab="game";
  var busy=false,qNow=-1,qDone=false,qResultPlayed=false,qTimer=null,spinN=0,dlgKind=null;
- var away=false,rules=Session.cleanRules(null);
+ var rules=Session.cleanRules(null);
  function show(id){
 ["join","lobby","game"].forEach(function(x){$(x).hidden=x!==id;});
  $("mtabs").hidden=id!=="game";
@@ -60,9 +59,9 @@
  if(e.t==="sent"){
  $("join-status").textContent="Waiting for the host to let you in...";
 }else if(e.t==="connfail"){
- backToJoin("Could not reach the host."+(link.room?e.why:"Check that you are on the same network as the host."));
+ backToJoin("Could not reach the host. "+(link.room?e.why:"Check that you are on the same network as the host."));
 }else if(e.t==="lost"){
- mySeat=-1;myToken=null;spinN=0;clearGame();applyGuestColor(false);
+ mySeat=-1;spinN=0;clearGame();applyGuestColor(false);
  backToJoin(e.why+" You can try to join again.");
 }else if(e.t==="password"){
  passwordDialog=RoomControls.askPassword(function(value){
@@ -75,20 +74,18 @@
 }else if(e.t==="waiting"){
  $("join-status").textContent="Waiting for the host to let you in…";
 }else if(e.t==="approved"){
- $("join-status").textContent="You are in!Waiting for a seat...";
+ $("join-status").textContent="You are in! Waiting for a seat...";
  show("lobby");
  $("lobby-status").textContent="Waiting for the host to open a seat...";
 }else if(e.t==="refused"){
  transport.close();
- backToJoin("Refused:"+(e.why||"No reason given"));
+ backToJoin("Refused: "+(e.why||"No reason given"));
 }else if(e.t==="seated"){
  mySeat=e.seat;
- myToken=e.token;
- if(myToken){
- resumeToken=myToken;
- try{sessionStorage.setItem(storage,myToken);}catch(x){}
+ if(e.token){
+ resumeToken=e.token;
+ try{sessionStorage.setItem(storage,Proto.seal(K,{token:e.token}));}catch(x){}
 }
- away=false;
  $("lobby-status").textContent="Seated at seat "+(mySeat+1);
  show("lobby");
 }else if(e.t==="profiles"){
@@ -111,8 +108,8 @@
  renderGame(Session.cleanExtras(e));}
 }else if(e.t==="kick"){
  transport.close();clearGame();applyGuestColor(false);
- backToJoin("Removed:"+(e.why||"No reason given"));
- mySeat=-1;myToken=null;spinN=0;resumeToken=null;away=false;
+ backToJoin("Removed: "+(e.why||"No reason given"));
+ mySeat=-1;spinN=0;resumeToken=null;
  try{sessionStorage.removeItem(storage);}catch(x){}
 }else if(e.t==="err"){
  $("lobby-status").textContent=e.why;
@@ -170,7 +167,7 @@
  var free=seats.some(function(s){return s.open&&!s.taken;});
  $("lobby-status").textContent=free?"Pick a seat to play.":"Waiting for the host to open a seat...";
 }else{
- $("lobby-status").textContent=away?"Reconnected.Waiting for host to start...":"Waiting for host to start...";
+ $("lobby-status").textContent="Waiting for host to start...";
 }
 }
  function acts(pi){return!!g&&pi===mySeat&&g.turn===pi&&!busy&&!sd&&!g.over&&!g.players[pi].out;}
@@ -294,19 +291,7 @@
  var b=e.target.closest("button[data-tab]");
  if(b){tab=b.dataset.tab;if(g)paint();}
 });
- window.addEventListener("focus",function(){
- if(mySeat>=0&&myToken&&phase==="lobby"){
- guest.session.say({t:"take",seat:mySeat,name:myName,resume:myToken});
-}
-});
- document.addEventListener("visibilitychange",function(){
- if(document.hidden){
- away=true;
- if(mySeat>=0){
- $("lobby-status").textContent="You went away-seat reserved.Reconnect when you return.";
-}
-}
-});
+
  try{
  show("join");
  $("name-box").hidden=false;
@@ -315,7 +300,7 @@
  $("join-name").focus();
 }catch(e){
  console.error("Join page init error:",e);
- $("join-status").textContent="Error loading join page.Please refresh.";
+ $("join-status").textContent="Error loading join page. Please refresh.";
 }
  window.addEventListener("pagehide",function(){transport.close();});
 })();

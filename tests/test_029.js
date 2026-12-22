@@ -88,6 +88,32 @@ function roomHarness(mode, overrides = {}, password = "") {
 }
 
 for (const mode of Object.keys(Loot.modes)) {
+  const { room, guest, advance } = roomHarness(mode);
+  const a = guest("Mia"), b = guest("Lee"), c = guest("Kim");
+  a.join(); b.join(); c.join();
+  const token = c.read()[0].token;
+  for (let i = 0; i < 4; i++) a.send({ t: "unknown", round: 0 });
+  assert(room.peers.has(a.id));
+  room.receive(a.id, "bad");
+  assert.match(a.read().at(-1).why, /invalid/);
+  assert(!room.players.has(a.id));
+  for (let i = 0; i < 29; i++) b.send({ t: "answer", round: 0, answer: [0] });
+  advance(1000);
+  for (let i = 0; i < 3; i++) b.send({ t: "answer", round: 0, answer: [0] });
+  assert(room.peers.has(b.id));
+  b.send({ t: "answer", round: 0, answer: [0] });
+  assert.match(b.read().at(-1).why, /Too many messages/);
+  assert.equal(room.players.size, 1);
+  room.lost(c.id);
+  assert(room.players.get(c.id).away);
+  const back = guest("Kim", token);
+  back.join();
+  room.lost(c.id);
+  assert.equal(room.players.get(c.id).peer.id, back.id);
+  room.stop();
+}
+
+for (const mode of Object.keys(Loot.modes)) {
   assert.equal(PGQuiz.defaults(128, mode).maxPlayers, 30);
   assert.equal(PGQuiz.defaults(24, mode).maxPlayers, 24);
   const settings = PGQuiz.config({ ...PGQuiz.defaults(128, mode), maxPlayers: 128 }, 128);

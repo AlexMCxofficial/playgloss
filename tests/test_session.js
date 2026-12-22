@@ -41,6 +41,8 @@ test("join, host approves, guest takes a seat, everyone sees the lobby", () => {
   assert.strictEqual(r.last(g, "seated").seat, 1);
   assert.strictEqual(r.host.name(1), "Mia");
   assert.strictEqual(r.host.guestOf(1), "a");
+  g.take(1, "Mia");
+  assert.strictEqual(r.last(g, "err"), null);
   const lob = r.last(g, "lobby");
   assert.strictEqual(lob.you, 1); assert.ok(lob.seats[1].mine && lob.seats[1].taken);
 });

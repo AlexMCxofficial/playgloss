@@ -39,14 +39,38 @@ var QuizRoom = (function () {
 
   Room.prototype.drop = function (peer, why) {
     this.tell(peer, { t: "closed", why });
+    this.detach(peer);
+    this.o.drop(peer.id);
+  };
+
+  Room.prototype.detach = function (peer) {
     this.peers.delete(peer.id);
     this.pending.delete(peer.id);
-    this.o.drop(peer.id);
+    if (peer.player) {
+      peer.player.peer = null;
+      peer.player.away = true;
+    }
+  };
+
+  Room.prototype.lost = function (id) {
+    var peer = this.peers.get(id);
+    if (!peer) return;
+    this.detach(peer);
+    this.lobbyChanged();
+  };
+
+  Room.prototype.rejectPeer = function (peer, why) {
+    if (peer.player && this.phase === "lobby") {
+      this.players.delete(peer.player.id);
+      this.tokens.delete(peer.player.token);
+    }
+    this.drop(peer, why);
+    this.lobbyChanged();
   };
 
   Room.prototype.receive = function (id, text) {
     if (this.closed) return;
-    var peer = this.peers.get(id);
+    var peer = this.peers.get(id), now = this.now();
     if (!peer) {
       var hello = Proto.hostReadHello(this.key, text);
       if (!hello) return this.o.drop(id);
@@ -56,23 +80,22 @@ var QuizRoom = (function () {
         return;
       }
       var accepted = Proto.hostAccept(this.key, hello);
-      this.peers.set(id, { id, channel: accepted.chan, created: this.now() });
+      this.peers.set(id, { id, channel: accepted.chan, created: now, updated: now, budget: 30, strikes: 0 });
       this.o.send(id, accepted.text);
       return;
     }
+    peer.budget = Math.min(30, peer.budget + Math.max(0, now - peer.updated) * 0.003);
+    peer.updated = now;
+    if (peer.budget < 1) return this.rejectPeer(peer, "Too many messages.");
+    peer.budget--;
     var msg = peer.channel.recv(text);
-    if (!msg) return;
-    if (msg.t === "join" && !peer.player && !this.pending.has(id)) this.join(peer, msg);
-    else if (peer.player && msg.t === "chat") this.chat(peer.player, msg);
-    else if (peer.player && this.play(peer.player, msg)) return;
-    else if (msg.t === "leave") {
-      if (peer.player && this.phase === "lobby") this.remove(peer.player);
-      else {
-        if (peer.player) { peer.player.peer = null; peer.player.away = true; }
-        this.drop(peer, "You left the room.");
-        this.lobbyChanged();
-      }
+    if (msg) {
+      if (msg.t === "join" && !peer.player && !this.pending.has(id)) return this.join(peer, msg);
+      if (msg.t === "leave") return this.rejectPeer(peer, "You left the room.");
+      if (peer.player && msg.t === "chat") return this.chat(peer.player, msg);
+      if (peer.player && this.play(peer.player, msg)) return;
     }
+    if (++peer.strikes >= 5) this.rejectPeer(peer, "Too many invalid messages.");
   };
 
   Room.prototype.mute = function (player) {
@@ -122,9 +145,8 @@ var QuizRoom = (function () {
   };
 
   Room.prototype.play = function (player, message) {
-    if (message.t !== "answer") return false;
-    this.answer(player, message.round, message.answer, message.power);
-    return true;
+    if (message.t !== "answer" || !Number.isInteger(message.round)) return false;
+    return this.answer(player, message.round, message.answer, message.power) !== false;
   };
 
   Room.prototype.admissionError = function () {
@@ -445,7 +467,8 @@ var QuizRoom = (function () {
     var now = this.now();
     if (now >= this.deadline) return this.reveal();
     var q = this.questions.get(player.id);
-    if (!PGQuiz.validAnswer(q, answer)) return;
+    if (!q) return;
+    if (!PGQuiz.validAnswer(q, answer)) return false;
     var grade = PGQuiz.grade(q, answer, this.settings.timed, now - this.opened, this.duration, this.settings.partial);
     grade.partial = !grade.correct && grade.points > 0;
     grade.power = this.usePower(player, q, grade, powerId, now - this.opened, this.duration);

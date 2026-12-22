@@ -356,7 +356,7 @@
  $("online-signaling-save").onclick=function(){
  if(!PGAdvanced.enabled())return;
  var value=signalingInput.value.trim(),endpoint=Link.signaling(value);
- if(value&&!endpoint){signalingStatus.textContent="Enter an HTTPS service URL or a wss:// relay URL on .ts.net.";return;}
+ if(value&&!endpoint){signalingStatus.textContent="Enter an HTTPS service URL or a wss:// relay URL on .ts.net using port 443.";return;}
  try{
  if(endpoint)localStorage.setItem(PGInternet.storage,endpoint);
  else localStorage.removeItem(PGInternet.storage);

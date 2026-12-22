@@ -31,7 +31,7 @@ var QuizTransport = (function () {
       request(peer, false).then(function (result) {
         if (active !== peer) return;
         if (!result || !Number.isSafeInteger(result.n) || !Array.isArray(result.m) ||
-            result.n < peer.ack + result.m.length || result.m.length > 64 ||
+            result.n !== peer.ack + result.m.length || result.m.length > 64 ||
             result.m.some(text => typeof text !== "string" || text.length > 24576)) throw new Error("Invalid room update.");
         result.m.forEach(function (text) { if (active === peer) receive(text); });
         peer.ack = result.n;
@@ -39,7 +39,7 @@ var QuizTransport = (function () {
         setTimeout(function () { poll(peer); }, 30);
       }).catch(function (err) {
         if (active !== peer) return;
-        if (/HTTP (400|403|404)$/.test(err.message) || ++peer.failures >= 5) {
+        if (/HTTP (400|403|404)$|Invalid room update/.test(err.message) || ++peer.failures >= 5) {
           close();
           onLost("Connection closed. Check your network and try joining again.");
         } else setTimeout(function () { poll(peer); }, 1000);
@@ -65,7 +65,11 @@ var QuizTransport = (function () {
         if (active !== peer) throw new Error("Connection closed.");
         return request(peer, true, data);
       });
-      peer.send = next.catch(function () {});
+      peer.send = next.catch(function () {
+        if (active !== peer) return;
+        close();
+        onLost("Could not send a LAN update. Try joining again.");
+      });
       return next;
     }
 

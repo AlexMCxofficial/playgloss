@@ -1,0 +1,5 @@
+PlayGloss 0.4.1
+• Host private Internet rooms over Tailscale using the optional WebSocket relay. Guests can open the regular PlayGloss link.
+• Returning to the lobby no longer requests the same seat twice.
+• Quiz rooms limit excessive messages. LAN rooms check new connections before counting them as players and report failed deliveries.
+• Improved room password handling and privacy guidance.

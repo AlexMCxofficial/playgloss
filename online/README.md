@@ -47,9 +47,17 @@ For a separate custom signaling Worker, copy the configuration, give it a differ
 
 ## Private relay over Tailscale
 
+Players can [apply for the contributors’ relay](../TAILSCALE.md) and read the [service terms](../TERMSOFUSEFORSIGNALING.md). The instructions below are for operators running their own relay.
+
 On the relay laptop, run `npm ci --prefix online --omit=dev --ignore-scripts` and `node online/relay-server.mjs`. The relay listens only on `127.0.0.1:8788` and keeps rooms in memory. In a second terminal run `sudo tailscale serve --bg --set-path /relay 8788`. Grant players access to TCP 443 on the shared laptop.
 
 In the updated `playgloss.pages.dev` client, save `wss://YOUR-LAPTOP.YOUR-TAILNET.ts.net/relay` under **Settings → Advanced Mode → Internet hosting**. Create an Internet room there and share the generated invite. Guests open the public PlayGloss invite while connected to Tailscale. If the browser asks for local network access, allow it for PlayGloss. The laptop relays game traffic without a TURN server or signaling Worker for these rooms.
+
+When upgrading an existing relay to 0.4.1, replace the relay files and both npm manifests, run the same clean install and restart the relay after active games finish. Updating the browser alone does not update the server’s WebSocket dependency. Keep the existing HTTPS path and access rules.
+
+## Browser and relay checks
+
+Run `npm run test:browser -- firefox` with Node 24 and Firefox, or substitute `librewolf` or `google-chrome`. The test runs a local signaling server without public STUN and checks a real WebRTC guest join, host approval and focus change in a temporary browser profile. The shared Worker uses WebSockets. Use the separate live check above for that service. To exercise a local private relay, run `PLAYGLOSS_TEST_RELAY=ws://127.0.0.1:8788/relay node tests/test_relay.js` while it is running.
 
 ## Test locally or run your own Node server
 

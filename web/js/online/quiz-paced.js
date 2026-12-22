@@ -103,11 +103,14 @@ var QuizPaced = (function () {
   };
 
   Pace.prototype.play = function (player, message) {
-    if (message.t === "leave") return false;
+    var actions = this.mode === "fish" ? ["cast", "reel"] : ["chest", "target"];
+    if (!Number.isInteger(message.round) ||
+        (message.t !== "answer" && message.t !== "continue" && !actions.includes(message.t))) return false;
     if (this.phase !== "paced" || !player.pace || player.pace.attempt !== message.round) return true;
     if (this.now() >= this.deadline) { this.finish(); return true; }
     var pace = player.pace;
     if (message.t === "answer" && pace.stage === "question") {
+      if (!PGQuiz.validAnswer(pace.question, message.answer)) return false;
       this.answerPaced(player, message);
     } else if (message.t === "continue" && pace.stage === "incorrect" && this.now() >= pace.continueAt) {
       pace.answer = null;
@@ -126,12 +129,12 @@ var QuizPaced = (function () {
       this.deal(player);
     } else if (message.t === "chest" && pace.stage === "chest") {
       var index = message.index;
-      if (!Number.isInteger(index) || index < 0 || index >= pace.chests.length) return true;
+      if (!Number.isInteger(index) || index < 0 || index >= pace.chests.length) return false;
       pace.chosen = index;
       if (/^(swap|take)/.test(pace.chests[index][0])) pace.stage = "target";
       else this.gold(player);
     } else if (message.t === "target" && pace.stage === "target") {
-      // The public roster number stays separate from the private transport ID.
+      if (message.id !== null && !Number.isInteger(message.id)) return false;
       var target = Array.from(this.players.values()).find(p => p.order === message.id);
       if (message.id === null || (target && target !== player && target.peer && !target.away)) this.gold(player, target);
     } else return true;
@@ -141,7 +144,6 @@ var QuizPaced = (function () {
 
   Pace.prototype.answerPaced = function (player, message) {
     var pace = player.pace, q = pace.question;
-    if (!PGQuiz.validAnswer(q, message.answer)) return;
     var elapsed = this.now() - pace.opened, duration = pace.seconds * 1000;
     var result = PGQuiz.grade(q, message.answer, this.settings.timed, elapsed, duration, false);
     player.quizPoints = (player.quizPoints || 0) + result.points;

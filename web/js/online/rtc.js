@@ -3,7 +3,7 @@ var PGInternet = (function () {
 
   var STORAGE = "playgloss-signaling", delay = 1200, closes = [403, 404];
   var defaultEndpoint = "https://playgloss-signaling.playgloss.workers.dev";
-  var website = "https://alexmcxofficial.github.io/playgloss/";
+  var website = "https://playgloss.pages.dev/";
   var iceDeadline = 8000;
   var directWarningKey = "playgloss-hide-direct-warning";
 
@@ -30,7 +30,6 @@ var PGInternet = (function () {
     return server && (server.startsWith("wss:") || shared(server));
   }
 
-  // Only the random room ID travels in the URL. Proto has already sealed each payload.
   function relaySocket(server, room, receive, lost) {
     var ws, timer, ready = false, ended = false, waiting = false, rejectOpen;
     var unavailable = relayUnavailable(server);
@@ -294,8 +293,6 @@ var PGInternet = (function () {
       if (notify && options.lost) options.lost(id);
     }
 
-    // The host's initial choice covers one peer. Serialize later prompts so
-    // simultaneous offers cannot reuse that choice or stack modal dialogs.
     var consent = Promise.resolve();
     async function answer(record) {
       var id = record.id, signal = Proto.open(options.key, record.offer);

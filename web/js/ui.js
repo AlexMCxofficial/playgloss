@@ -920,7 +920,7 @@
  box.appendChild(h("div","row")).appendChild(hostBtn);
  box.appendChild(h("p","note",internetRoom
 ?"Share the invite link or QR code with players on any network."
-:"Share the invite link or QR code with players on the same network."));
+:"Use a trusted network. Guests load the LAN join page over HTTP. Share the invite only with your players."));
 }
  function launchQuiz(){
  if(stopping||host)return notice("Close the current room before hosting again.");
@@ -931,9 +931,8 @@
  try{
  quizSettings=PGQuizSetup.validate(quizSettings,quizCapacity);
  PGQuiz.save(quizSettings);
- sessionStorage.setItem(PGQuiz.LAUNCH,JSON.stringify({mode:quizSettings.mode,password:roomPassword,server:internetRoom?PGInternet.endpoint():""}));
  save();
- location.href="quiz-host.html";
+ location.href=PGQuiz.launch(quizSettings.mode,roomPassword,internetRoom?PGInternet.endpoint():"");
 }catch(err){notice(err.message||"Could not start the room.");}
 }
  function modesBox(){
@@ -1265,7 +1264,7 @@
  if(!box||!conn)return;
  box.textContent="";
  var t=h("h3","","Connection");t.id="conn-title";box.appendChild(t);
- box.appendChild(h("p","note","Pick the kind of Wi-Fi you are on.Guests must be on the same network as you."));
+ box.appendChild(h("p","note","Pick the kind of Wi-Fi you are on. Guests must be on the same trusted network as you."));
  var row=h("div","row"),info=CONN.filter(function(c){return c[0]===conn.type;})[0];
  row.setAttribute("role","group");row.setAttribute("aria-label","Wi-Fi type");
  CONN.forEach(function(c){

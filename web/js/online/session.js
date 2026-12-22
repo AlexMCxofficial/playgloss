@@ -212,7 +212,7 @@ var Session=(function(){
  var profile=o.profiles?o.profiles.sanitize(info.profile):null;
  c=this.conns[id]={id,hello,name,profile,artHidden:false,fmt:cleanFmt(info.fmt),color:cleanColor(info.color),
  state:"pending",chan:null,seat:-1,strikes:0,hits:[]};
- if(!name||o.Filter.bad(name)){this.refuse(id,"That name is not allowed.Please choose a different one.");return;}
+ if(!name||o.Filter.bad(name)){this.refuse(id,"That name is not allowed. Please choose a different one.");return;}
  var back=typeof info.resume==="string"?this.seatByToken(info.resume):-1;
  if(back>=0){
  var previous=this.conns[this.guestOf(back)];
@@ -328,8 +328,9 @@ var Session=(function(){
 }
  if(!s||!s.open)return this.strike(c);
  if(s.guest&&s.guest!==c.id&&this.conns[s.guest])return this.tell(c.id,{t:"err",why:"That seat is taken."});
- if(nm&&o.Filter.bad(nm))return this.tell(c.id,{t:"err",why:"That name is not allowed.Please choose a different one."});
- if(!this.canTake(seat))return this.tell(c.id,{t:"err",why:"This seat is in a turn.Try again when the turn ends."});
+ if(nm&&o.Filter.bad(nm))return this.tell(c.id,{t:"err",why:"That name is not allowed. Please choose a different one."});
+ if(s.guest===c.id&&c.seat===seat)return;
+ if(!this.canTake(seat))return this.tell(c.id,{t:"err",why:"This seat is in a turn. Try again when the turn ends."});
  if(nm)c.name=nm;
  this.assign(c,seat);
  return this.lobby();

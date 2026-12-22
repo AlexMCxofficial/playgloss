@@ -56,6 +56,7 @@ pub fn run() {
             quiz::quiz_capacity,
             set_dock_icon,
             lan::lan_stop,
+            lan::lan_admit,
             lan::lan_send,
             lan::lan_close,
             lan::lan_status,
