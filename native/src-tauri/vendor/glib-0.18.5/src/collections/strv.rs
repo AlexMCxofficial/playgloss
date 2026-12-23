@@ -698,6 +698,9 @@ impl StrV {
                     .checked_mul(new_capacity)
                     .unwrap(),
             ) as *mut *mut c_char;
+            if self.capacity == 0 {
+                *new_ptr = ptr::null_mut();
+            }
             self.ptr = ptr::NonNull::new_unchecked(new_ptr);
             self.capacity = new_capacity;
         }
@@ -725,6 +728,9 @@ impl StrV {
                 ffi::g_free(*self.ptr.as_ptr().add(i) as ffi::gpointer);
             }
 
+            if self.capacity != 0 {
+                *self.ptr.as_ptr() = ptr::null_mut();
+            }
             self.len = 0;
         }
     }
@@ -742,9 +748,8 @@ impl StrV {
             for item in other {
                 *self.ptr.as_ptr().add(self.len) = GString::from(item.as_ref()).into_glib_ptr();
                 self.len += 1;
+                *self.ptr.as_ptr().add(self.len) = ptr::null_mut();
             }
-
-            *self.ptr.as_ptr().add(self.len) = ptr::null_mut();
         }
     }
 
@@ -1475,25 +1480,48 @@ mod test {
     }
 
     #[test]
+    fn test_strv_terminator_after_reserve_clear_and_interrupted_extend() {
+        struct Item(Option<&'static str>);
+
+        impl AsRef<str> for Item {
+            fn as_ref(&self) -> &str {
+                self.0.unwrap()
+            }
+        }
+
+        let mut strv = StrV::with_capacity(2);
+        assert!(unsafe { strv.ptr.as_ptr().read() }.is_null());
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            strv.extend_from_slice(&[Item(Some("first")), Item(None)]);
+        }));
+        assert!(result.is_err());
+        assert_eq!(strv.len(), 1);
+        assert!(unsafe { strv.as_ptr().add(1).read() }.is_null());
+        strv.clear();
+        assert!(strv.is_empty());
+        assert!(unsafe { strv.ptr.as_ptr().read() }.is_null());
+    }
+
+    #[test]
     fn test_into_strv() {
         let items = ["str1", "str2", "str3", "str4"];
 
         items[..].run_with_strv(|s| unsafe {
-            assert!(s.get_unchecked(4).is_null());
+            assert!((*s.as_ptr().add(4)).is_null());
             assert_eq!(s.len(), items.len());
             let s = StrV::from_glib_borrow(s.as_ptr() as *const *const c_char);
             assert_eq!(s, items);
         });
 
         Vec::from(&items[..]).run_with_strv(|s| unsafe {
-            assert!(s.get_unchecked(4).is_null());
+            assert!((*s.as_ptr().add(4)).is_null());
             assert_eq!(s.len(), items.len());
             let s = StrV::from_glib_borrow(s.as_ptr() as *const *const c_char);
             assert_eq!(s, items);
         });
 
         StrV::from(&items[..]).run_with_strv(|s| unsafe {
-            assert!(s.get_unchecked(4).is_null());
+            assert!((*s.as_ptr().add(4)).is_null());
             assert_eq!(s.len(), items.len());
             let s = StrV::from_glib_borrow(s.as_ptr() as *const *const c_char);
             assert_eq!(s, items);
@@ -1501,7 +1529,7 @@ mod test {
 
         let v = items.iter().copied().map(String::from).collect::<Vec<_>>();
         items.run_with_strv(|s| unsafe {
-            assert!(s.get_unchecked(4).is_null());
+            assert!((*s.as_ptr().add(4)).is_null());
             assert_eq!(s.len(), v.len());
             let s = StrV::from_glib_borrow(s.as_ptr() as *const *const c_char);
             assert_eq!(s, items);
@@ -1509,7 +1537,7 @@ mod test {
 
         let v = items.iter().copied().map(GString::from).collect::<Vec<_>>();
         items.run_with_strv(|s| unsafe {
-            assert!(s.get_unchecked(4).is_null());
+            assert!((*s.as_ptr().add(4)).is_null());
             assert_eq!(s.len(), v.len());
             let s = StrV::from_glib_borrow(s.as_ptr() as *const *const c_char);
             assert_eq!(s, items);

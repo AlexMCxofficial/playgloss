@@ -882,25 +882,13 @@ impl<T: TransparentPtrType> PtrSlice<T> {
     }
 
     // rustdoc-stripper-ignore-next
-    /// Shortens the slice by keeping the last `len` items.
+    /// Shortens the slice by keeping the first `len` items.
     ///
     /// If there are fewer than `len` items then this has no effect.
     #[inline]
     pub fn truncate(&mut self, len: usize) {
-        if self.len <= len {
-            return;
-        }
-
-        unsafe {
-            while self.len > len {
-                self.len -= 1;
-                let p = self.ptr.as_ptr().add(self.len);
-                ptr::drop_in_place::<T>(p as *mut T);
-                ptr::write(
-                    p,
-                    Ptr::from(ptr::null_mut::<<T as GlibPtrDefault>::GlibType>()),
-                );
-            }
+        while self.len > len {
+            drop(self.pop());
         }
     }
 }
@@ -1310,6 +1298,31 @@ mod test {
                 b.kind::<crate::FileError>().unwrap()
             );
         }
+    }
+
+    #[test]
+    fn test_truncate_keeps_terminator_when_drop_panics() {
+        #[derive(Clone)]
+        #[repr(transparent)]
+        struct Item(&'static bool);
+
+        impl GlibPtrDefault for Item {
+            type GlibType = *const bool;
+        }
+
+        unsafe impl TransparentPtrType for Item {}
+
+        impl Drop for Item {
+            fn drop(&mut self) {
+                assert!(!*self.0);
+            }
+        }
+
+        let mut slice = PtrSlice::from([Item(&false), Item(&true)]);
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| slice.truncate(1)));
+        assert!(result.is_err());
+        assert_eq!(slice.len(), 1);
+        assert!(unsafe { slice.as_ptr().add(1).read() }.is_null());
     }
 
     #[test]
