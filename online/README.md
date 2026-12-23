@@ -80,6 +80,8 @@ A signaling URL alone does not provide a relay. With TURN configured, 0.3.5 clie
 - `PLAYGLOSS_TURN_SECRET` with the service’s shared secret. For your custom Worker, run `npx --yes wrangler@4 secret put PLAYGLOSS_TURN_SECRET --config path/to/custom.jsonc` and set the URLs as a Worker variable. Keep the secret out of PlayGloss settings, the repository and room links.
 - `PLAYGLOSS_STUN_URLS` controls direct connections only. Set a comma-separated list to replace Google STUN, or an empty string to omit STUN.
 
+The custom shared-secret credential format uses HMAC-SHA1 as required by [coturn’s TURN REST API](https://github.com/coturn/coturn/blob/master/README.turnserver). Both PlayGloss WebSocket relays use a separate protocol and do not issue TURN credentials.
+
 The signaling service issues TURN credentials that last one hour. Configure the relay’s connection and bandwidth limits. The custom Worker provides signaling. TURN availability and cost depend on the relay you use. [WebRTC signaling and ICE](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Signaling_and_video_calling)
 
 Kahoot-like, Gold Hunt, and Fish Catching internet rooms support up to 128 players. New rooms start with 30 player seats. If you operate a signaling service, redeploy the updated Worker or restart the updated Node server to handle a full room joining at once. Custom signaling reservations expire after about 90 seconds without a host poll. Shared rooms instead last for the host socket’s lifetime. Keep the host’s tab or app open while you play.
