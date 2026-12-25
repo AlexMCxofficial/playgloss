@@ -1,0 +1,38 @@
+name: playgloss
+base: core22
+version: '0.4.2'
+summary: Free, open-source educational quiz and vocabulary game
+description: |
+  PlayGloss is a free and open-source game with English, Science, Math,
+  Social and Geography questions. Play offline, challenge friends, host
+  LAN and Internet quiz rooms, and customize questions, rules and profiles.
+  No advertisements or PlayGloss account required.
+license: MIT
+grade: stable
+confinement: strict
+icon: native/src-tauri/icons/icon.png
+architectures:
+  - build-on: amd64
+    build-for: amd64
+apps:
+  playgloss:
+    command: usr/bin/playgloss
+    desktop: usr/share/applications/PlayGloss.desktop
+    extensions: [gnome]
+    plugs: [home, network, network-bind, audio-playback]
+parts:
+  playgloss:
+    plugin: nil
+    build-packages: [curl, ca-certificates]
+    stage-packages:
+      - libwebkit2gtk-4.1-0
+      - libgtk-3-0
+      - gstreamer1.0-plugins-base
+      - gstreamer1.0-plugins-good
+    override-build: |
+      set -eu
+      curl -fL --retry 3 https://github.com/AlexMCxofficial/playgloss/releases/download/v0.4.2/PlayGloss_0.4.2_amd64.deb -o playgloss.deb
+      echo 'fbce8c1f2b5398c594132d2cf354e7deaeb3c2eea75dc38939bcea534e3b48b7  playgloss.deb' | sha256sum -c -
+      dpkg-deb -x playgloss.deb "$CRAFT_PART_INSTALL"
+      sed -i 's|^Icon=.*|Icon=${SNAP}/usr/share/icons/hicolor/128x128/apps/playgloss.png|' "$CRAFT_PART_INSTALL/usr/share/applications/PlayGloss.desktop"
+      install -Dm644 "$CRAFT_PART_INSTALL/usr/lib/PlayGloss/_up_/_up_/LICENSE" "$CRAFT_PART_INSTALL/usr/share/licenses/playgloss/LICENSE"
