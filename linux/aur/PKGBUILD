@@ -1,0 +1,19 @@
+pkgname=playgloss-bin
+pkgver=0.4.2
+pkgrel=1
+pkgdesc='Free and open-source educational vocabulary and multiplayer quiz game'
+arch=('x86_64')
+url='https://github.com/AlexMCxofficial/playgloss'
+license=('MIT')
+depends=('gtk3' 'webkit2gtk-4.1' 'cairo' 'dbus' 'gdk-pixbuf2' 'glib2' 'glibc' 'gcc-libs' 'libsoup3' 'hicolor-icon-theme')
+provides=("playgloss=$pkgver")
+conflicts=('playgloss')
+options=('!strip' '!debug')
+source=("$url/releases/download/v$pkgver/PlayGloss_${pkgver}_amd64.deb")
+noextract=("PlayGloss_${pkgver}_amd64.deb")
+sha256sums=('fbce8c1f2b5398c594132d2cf354e7deaeb3c2eea75dc38939bcea534e3b48b7')
+
+package() {
+    ar p "$srcdir/PlayGloss_${pkgver}_amd64.deb" data.tar.gz | tar -xz -C "$pkgdir"
+    install -Dm644 "$pkgdir/usr/lib/PlayGloss/_up_/_up_/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
