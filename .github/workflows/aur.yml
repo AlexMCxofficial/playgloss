@@ -1,0 +1,41 @@
+name: Test AUR package
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'linux/aur/**'
+      - '.github/workflows/aur.yml'
+  pull_request:
+    paths:
+      - 'linux/aur/**'
+      - '.github/workflows/aur.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  aur:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Install tools
+        run: pacman -Syu --noconfirm --needed git
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Validate and build AUR package
+        shell: bash
+        run: |
+          set -euo pipefail
+          useradd -m builder
+          cp -r linux/aur /home/builder/aur
+          chown -R builder:builder /home/builder/aur
+          cd /home/builder/aur
+          runuser -u builder -- makepkg --printsrcinfo > /tmp/aur-srcinfo
+          diff -u <(sed '/^[[:space:]]*$/d; s/^[[:space:]]*//' .SRCINFO | sort) <(sed '/^[[:space:]]*$/d; s/^[[:space:]]*//' /tmp/aur-srcinfo | sort)
+          runuser -u builder -- makepkg --nodeps --noconfirm
+          pkg=$(find . -maxdepth 1 -name '*.pkg.tar.*' -type f -print -quit)
+          test -n "$pkg"
+          bsdtar -tf "$pkg" | grep -Fx 'usr/bin/playgloss'
+          bsdtar -tf "$pkg" | grep -Fx 'usr/share/licenses/playgloss-bin/LICENSE'
