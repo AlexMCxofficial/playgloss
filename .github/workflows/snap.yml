@@ -1,26 +1,51 @@
 name: Build Snap package
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Upload the latest stable release to Snap Store
+        type: boolean
+        default: false
   push:
     paths:
       - 'snap/**'
+      - 'tools/prepare-linux-release.py'
+      - 'tools/test-linux-release.py'
       - '.github/workflows/snap.yml'
   pull_request:
     paths:
       - 'snap/**'
+      - 'tools/prepare-linux-release.py'
+      - 'tools/test-linux-release.py'
       - '.github/workflows/snap.yml'
 
 permissions:
   contents: read
 
+concurrency:
+  group: snap-${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)) && 'publish' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   snap:
+    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Test release packaging
+        run: python3 tools/test-linux-release.py
+      - name: Prepare published release
+        id: release
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/prepare-linux-release.py
       - name: Build Snap
         uses: snapcore/action-build@v1
         id: build
@@ -42,3 +67,16 @@ jobs:
           path: ${{ steps.build.outputs.snap }}
           if-no-files-found: error
           retention-days: 30
+      - name: Confirm release is still latest
+        if: vars.SNAP_PUBLISH == 'true' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/prepare-linux-release.py --check-only
+      - name: Publish Snap
+        if: vars.SNAP_PUBLISH == 'true' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+        uses: snapcore/action-publish@v1
+        with:
+          store_login: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          snap: ${{ steps.build.outputs.snap }}
+          release: ${{ vars.SNAP_RELEASE_CHANNEL || 'edge' }}

@@ -1,29 +1,54 @@
 name: Test AUR package
 
 on:
+  release:
+    types: [published]
   workflow_dispatch:
+    inputs:
+      publish:
+        description: Push the latest stable release to the AUR
+        type: boolean
+        default: false
   push:
     paths:
       - 'linux/aur/**'
+      - 'tools/prepare-linux-release.py'
+      - 'tools/test-linux-release.py'
       - '.github/workflows/aur.yml'
   pull_request:
     paths:
       - 'linux/aur/**'
+      - 'tools/prepare-linux-release.py'
+      - 'tools/test-linux-release.py'
       - '.github/workflows/aur.yml'
 
 permissions:
   contents: read
 
+concurrency:
+  group: aur-${{ (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)) && 'publish' || github.run_id }}
+  cancel-in-progress: false
+
 jobs:
   aur:
+    if: github.event_name != 'release' || !github.event.release.prerelease
     runs-on: ubuntu-latest
     container: archlinux:base-devel
     steps:
       - name: Install tools
-        run: pacman -Syu --noconfirm --needed git
+        run: pacman -Syu --noconfirm --needed git python openssh
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+      - name: Test release packaging
+        run: python tools/test-linux-release.py
+      - name: Prepare published release
+        id: release
+        if: github.event_name == 'release' || github.event_name == 'workflow_dispatch'
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/prepare-linux-release.py
       - name: Validate and build AUR package
         shell: bash
         run: |
@@ -39,3 +64,39 @@ jobs:
           test -n "$pkg"
           bsdtar -tf "$pkg" | grep -Fx 'usr/bin/playgloss'
           bsdtar -tf "$pkg" | grep -Fx 'usr/share/licenses/playgloss-bin/LICENSE'
+      - name: Confirm release is still latest
+        if: vars.AUR_PUBLISH == 'true' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/prepare-linux-release.py --check-only
+      - name: Publish AUR package
+        if: vars.AUR_PUBLISH == 'true' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish))
+        shell: bash
+        env:
+          AUR_SSH_PRIVATE_KEY: ${{ secrets.AUR_SSH_PRIVATE_KEY }}
+          AUR_KNOWN_HOSTS: ${{ vars.AUR_KNOWN_HOSTS }}
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          set -euo pipefail
+          test -n "$AUR_SSH_PRIVATE_KEY"
+          test -n "$AUR_KNOWN_HOSTS"
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          printf '%s\n' "$AUR_SSH_PRIVATE_KEY" > "$dir/key"
+          chmod 600 "$dir/key"
+          printf '%s\n' "$AUR_KNOWN_HOSTS" > "$dir/known_hosts"
+          export GIT_SSH_COMMAND="ssh -i $dir/key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$dir/known_hosts"
+          git clone ssh://aur@aur.archlinux.org/playgloss-bin.git "$dir/aur"
+          cd "$dir/aur"
+          test -f .SRCINFO
+          old=$(sed -n 's/^[[:space:]]*pkgver = //p' .SRCINFO)
+          test -n "$old"
+          comparison=$(vercmp "$VERSION" "$old")
+          if [ "$comparison" -lt 0 ]; then echo 'Refusing to downgrade AUR'; exit 1; fi
+          cp /home/builder/aur/PKGBUILD /home/builder/aur/.SRCINFO .
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then exit 0; fi
+          if [ "$comparison" -eq 0 ]; then echo 'Same version changed; manually increment pkgrel'; exit 1; fi
+          git -c user.name='PlayGloss Contributors' -c user.email='playgloss@protonmail.com' commit -m "Update PlayGloss to $VERSION"
+          git push origin HEAD:master
