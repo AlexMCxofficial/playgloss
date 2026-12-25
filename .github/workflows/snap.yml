@@ -1,0 +1,40 @@
+name: Build Snap package
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'snap/**'
+      - '.github/workflows/snap.yml'
+  pull_request:
+    paths:
+      - 'snap/**'
+      - '.github/workflows/snap.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  snap:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build Snap
+        uses: snapcore/action-build@v1
+        id: build
+      - name: Check Snap package
+        env:
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+        run: |
+          set -euo pipefail
+          test -s "$SNAP_FILE"
+          unsquashfs -cat "$SNAP_FILE" meta/snap.yaml
+          unsquashfs -ll "$SNAP_FILE" | grep -F 'squashfs-root/usr/bin/playgloss'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PlayGloss-snap
+          path: ${{ steps.build.outputs.snap }}
+          if-no-files-found: error
+          retention-days: 30
