@@ -24,11 +24,6 @@ parts:
   playgloss:
     plugin: nil
     build-packages: [curl, ca-certificates]
-    stage-packages:
-      - libwebkit2gtk-4.1-0
-      - libgtk-3-0
-      - gstreamer1.0-plugins-base
-      - gstreamer1.0-plugins-good
     override-build: |
       set -eu
       curl -fL --retry 3 https://github.com/AlexMCxofficial/playgloss/releases/download/v0.4.2/PlayGloss_0.4.2_amd64.deb -o playgloss.deb
