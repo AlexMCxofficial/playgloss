@@ -1,5 +1,5 @@
 
-var CACHE="playgloss-v64";
+var CACHE="playgloss-v65";
 var FILES=[
  "./","startup.html","marketplace.html","index.html","play.html","join.html","quiz-host.html","quiz-join.html","docs.html","settings.html","manifest.json","logo.svg",
  "css/style.css",

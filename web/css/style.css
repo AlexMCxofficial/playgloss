@@ -322,7 +322,7 @@ dialog.warn .small{background:#fff;color:#8b1a1a;border-color:#fff}
 .modeline{margin:0;font-size:.85rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 
 .hearts{display:flex;justify-content:center;align-items:center;gap:2px;margin:.2rem 0 0;min-height:27px}
-.heart{width:27px;height:27px;flex:none;image-rendering:pixelated}
+.heart{width:27px;height:27px;flex:none}
 .heart.lost{filter:grayscale(1) brightness(.35);opacity:.6}
 .mchip .hearts{margin:0;min-height:18px}
 .mchip .heart{width:18px;height:18px}
