@@ -113,7 +113,7 @@ jobs:
           trap 'rm -f "$KS"' EXIT
           echo "$KEYSTORE_B64" | base64 -d > "$KS"
           mkdir dist
-          APK=$(find native/src-tauri/gen/android -path "*/outputs/apk/*" -name "*.apk" | head -1)
+          APK=$(find native/src-tauri/gen/android -path "*/outputs/apk/*" -type f -name "*.apk" -print -quit)
           if [ -z "$APK" ]; then
             echo "::error::The build made no APK"
             exit 1
