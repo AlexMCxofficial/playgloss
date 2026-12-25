@@ -2,8 +2,16 @@ var QuizLoot = (function () {
   "use strict";
 
   var probabilities = typeof module !== "undefined" && module.exports ? require("../probabilities") : PGProbabilities;
-  var modes = { kahoot: "Kahoot-like", gold: "Gold Hunt", fish: "Fish Catching" };
+  var modes = { kahoot: "Kahoot-like", gold: "Gold Hunt", fish: "Fish Catching", castle: "Capture the Castle", terminal: "Terminal Hack" };
   var tables = {
+    terminal: [
+      ["bit", "5 crypto", 40, 5], ["chip", "15 crypto", 25, 15], ["block", "40 crypto", 10, 40],
+      ["cache", "100 crypto", 5, 100], ["hack", "Hack a player", 20]
+    ],
+    effects: [
+      ["bugs", "Bug swarm", 20], ["noise", "Signal noise", 20], ["locks", "Lockdown", 20],
+      ["rain", "Binary rain", 20], ["ghost", "Ghost process", 20]
+    ],
     gold: [
       ["nothing", "Nothing", 11], ["gold5", "5 Gold", 15, 5], ["gold10", "10 Gold", 14.5, 10],
       ["gold15", "15 Gold", 13, 15], ["gold20", "20 Gold", 11, 20], ["gold25", "25 Gold", 8.5, 25],

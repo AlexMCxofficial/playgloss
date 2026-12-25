@@ -136,7 +136,7 @@
  recentCatches=msg.feed;
  paintFishFeed(msg.frenzyMs);
 }else if(msg.t==="pace-distraction"&&lastState&&lastState.phase==="paced"){
- showDistraction(msg.name);
+ showDistraction(msg.name,msg.effect);
 }else if(msg.t==="state"){
  lastState=msg;
  render(msg);
@@ -159,11 +159,13 @@
  if(ms>0)frenzyTimer=setTimeout(function(){frenzyLabel.hidden=true;},ms);
  feedPanel.replaceChildren(QuizView.catchFeed(recentCatches));
 }
- function showDistraction(playerName){
+ function showDistraction(playerName,effect){
  var jelly=$("quiz-distraction");
  clearTimeout(distractionTimer);
  jelly.hidden=true;
- jelly.textContent="🪼 "+playerName+" sent a drifting jellyfish";
+ jelly.dataset.effect=effect||"";
+ var symbols={bugs:"🐞 🐞 🐞",noise:"░▒▓▒░",locks:"🔐 🔒 🔐",rain:"01001101",ghost:"👻 👻 👻"};
+ jelly.textContent=effect?symbols[effect]+"  "+playerName+" hacked you!  "+symbols[effect]:"🪼 "+playerName+" sent a drifting jellyfish";
  void jelly.offsetWidth;
  jelly.hidden=false;
  distractionTimer=setTimeout(function(){jelly.hidden=true;},2200);
@@ -196,6 +198,9 @@
  title.textContent=QuizLoot.modes[state.mode];
  clockStop=QuizView.clock(time,state.leftMs);
  panel.dataset.stage=state.stage;
+ var terminal=state.mode==="terminal";
+ if(terminal&&state.stage!=="question"&&state.stage!=="incorrect")panel.classList.add("terminal");
+ if(state.mode==="castle"&&state.stage!=="map")panel.append(el("strong","",state.streak+"/3 correct in a row · Earn a move"));
  function action(label,message,primary){
  var button=QuizView.button(label,function(){
  var group=Array.from(panel.querySelectorAll("button:not(:disabled)"));
@@ -224,14 +229,24 @@
  if(state.correctChoice!==undefined){
  panel.append(el("p","quiz-paced-result quiz-correct","✓ Correct"+(state.correctChoice?" · "+state.correctChoice:"")));
 }
- if(state.stage==="question"){
+ if(state.stage==="password"||state.stage==="guess"){
+ panel.append(el("h2","",state.stage==="password"?"Welcome, "+name:state.feedback),
+ el("p","",state.stage==="password"?"Choose a game password to protect your crypto.":"One attempt · Pick the right password to take crypto."));
+ state.choices.forEach((word,index)=>row.append(action(word,{t:state.stage,index})));
+}else if(state.stage==="map"){
+ panel.append(el("h2","","Claim a neighboring hex or capture the rival castle"),
+ QuizView.castle(state.map,i=>send({t:"claim",index:i,round:state.round}).catch(()=>status.textContent="Try again.")));
+}else if(state.stage==="question"){
  panel.append(QuizView.question(state.question,null,function(answer){
  return send({t:"answer",round:state.round,answer});
 },"quiz points",true));
-}else if(state.stage==="incorrect"){
+}else if(state.stage==="incorrect"||state.stage==="ready-map"){
+ if(state.stage==="ready-map")panel.append(el("h2","","Move earned!"));
+ else{
  var feedback=el("p","quiz-paced-result quiz-wrong","✗ "+state.feedback);
  feedback.setAttribute("role","status");
  panel.append(feedback,QuizView.question(state.question,state.result,null,"quiz points",true));
+ }
  var next=paceShortcut=action("Continue",{t:"continue"},true);
  if(state.waitMs>0){
  var seconds=el("span","quiz-wait-count");
@@ -244,6 +259,12 @@
 },state.waitMs);
 }
  row.append(next);
+}else if(terminal&&state.stage==="chest"){
+ panel.append(el("h2","","Decrypt a packet"));
+ for(let k=0;k<3;k++)row.append(action("▣ Packet "+(k+1),{t:"chest",index:k}));
+}else if(state.stage==="crypto-result"){
+ panel.append(el("h2","",state.feedback));
+ row.append(paceShortcut=action("Continue",{t:"continue"},true));
 }else if(state.stage==="chest"){
  panel.append(el("h2","","Choose a chest"));
  var chests=el("div","quiz-chests");
@@ -254,11 +275,14 @@
 }else if(state.stage==="target"||state.stage==="gold-result"){
  var targeting=state.stage==="target";
  panel.append(el("h2","",targeting?"Choose a player":state.feedback));
+ if(terminal&&!state.targets.length)panel.append(el("p","","No available player has crypto. Skip to keep playing."));
+ if(!terminal){
  var revealed=el("ul","quiz-chests");
  state.chests.forEach(function(loot,index){
  revealed.append(chestCard(el("li"),index,loot));
 });
  panel.append(revealed);
+ }
  if(targeting){
  state.targets.forEach(function(target){row.append(action(target.name,{t:"target",id:target.id}));});
  row.append(action("Skip",{t:"target",id:null}));
@@ -317,11 +341,11 @@
  feedPanel=frenzyLabel=null;
  status.textContent="";
  score.hidden=state.phase==="lobby"||state.phase==="egg";
- score.textContent=QuizView.scoreText(state.score,state.mode);
+ score.textContent=QuizView.scoreText(state.score,state.mode==="castle"?null:state.mode);
  score.classList.toggle("quiz-gold-score",state.mode==="gold");
  var phase=state.phase;
  pacedLayout(phase==="paced");
- if(state.team)identity.replaceChildren(QuizView.teamName(state.team)," · "+QuizView.scoreText(state.teamScore));
+ if(state.team)identity.replaceChildren(QuizView.teamName(state.team)," · "+QuizView.scoreText(state.teamScore,state.mode));
  var changed=phase!==lastPhase||state.round!==lastRound||state.stage!==lastStage;
  if(changed){
  if(phase==="paced"&&state.stage==="incorrect")PGAudio.play("answer_incorrect");
@@ -409,9 +433,10 @@
 }else if(phase==="podium"||phase==="finished"){
  $("quiz-distraction").hidden=true;
  title.textContent="Game finished";
- status.textContent=name+",you finished with "+QuizView.scoreText(state.score,state.mode)+".";
- if(phase==="podium")panel.append(QuizView.podium(state.rows,artwork.get.bind(artwork),state.mode));
- else panel.append(el("h2","",state.mode==="kahoot"?"All questions complete":"Time’s up"));
+ status.textContent=name+",you finished with "+QuizView.scoreText(state.score,state.mode==="castle"?null:state.mode)+".";
+ if(state.map)panel.append(QuizView.castle(state.map,null,true));
+ if(phase==="podium"&&(!state.map||state.map.winner!=null||state.rows[0].score!==state.rows[1].score))panel.append(QuizView.podium(state.rows,artwork.get.bind(artwork),state.mode));
+ else if(!state.map)panel.append(el("h2","",state.mode==="kahoot"?"All questions complete":"Time’s up"));
  panel.append(QuizView.button("Leave room",leave));
 }
 }

@@ -231,22 +231,26 @@ var PGQuizSetup = (function () {
     });
   }
 
-  function editLoot(parent, settings, commit) {
-    var mode = settings.mode, draft = lootDrafts.get(settings) || Object.assign({}, settings.loot);
-    lootDrafts.set(settings, draft);
+  function editLoot(parent, settings, commit, effects) {
+    var key = effects ? "effects" : "loot", store = settings[key];
+    var mode = effects ? key : settings.mode, draft = lootDrafts.get(store) || Object.assign({}, store);
+    lootDrafts.set(store, draft);
     PGProbabilities.draw(parent, {
-      prefix: mode + "-loot-", heading: mode === "gold" ? "Chest reward" : "Catch", draft,
+      prefix: mode + "-loot-", heading: mode === "gold" ? "Chest reward" : effects ? "Distraction" : mode === "terminal" ? "Crypto reward" : "Catch", draft,
       items: QuizLoot.tables[mode].map(function (item) {
         var label = item[1] + (mode === "fish" && item[3] ? " (" + item[3] + " lb)" : "");
         return [item[0], label];
       }),
       defaults: function () { return QuizLoot.defaults(mode); },
-      save: function (value) { settings.loot = value; commit(); }
+      save: function (value) { Object.assign(store, value); commit(); }
     });
   }
 
   function validate(settings, capacity) {
-    var draft = lootDrafts.get(settings);
+    if (settings.mode === "castle" && settings.castles.length !== 2) throw new Error("Place both castles in Map Settings before hosting.");
+    var effects = lootDrafts.get(settings.effects);
+    if (settings.distractions && effects) QuizLoot.clean(effects, "effects");
+    var draft = lootDrafts.get(settings.loot);
     if (draft) QuizLoot.clean(draft, settings.mode);
     var tiers = tierDrafts.get(settings);
     if (settings.tiers && tiers && Object.values(tiers).reduce(function (sum, value) {
@@ -301,7 +305,8 @@ var PGQuizSetup = (function () {
         s.maxPlayers = Number(seats.value);
         commit();
       };
-      body.append(field("Number of Teams", count), field("Max Players", seats));
+      if (mode !== "castle") body.append(field("Number of Teams", count));
+      body.append(field("Max Players", seats));
       note("Choose an even number of seats up to " + limit + ", at least one per team. New players join the smallest team.");
       var picker = select(s.teams.map((team, i) => [i, team.name]), 0);
       var editor = el("div", "quiz-team-editor");
@@ -323,6 +328,7 @@ var PGQuizSetup = (function () {
       ["Room Access", function () { toggle("Allow late joining", "lateJoin"); }],
       ["Wrong Answers", function () {
         if (paced) note("Players wait 3 seconds after every incorrect answer before they can continue.");
+        if (mode === "castle") note("A miss resets your streak. The optional deduction affects personal points only.");
         RoomControls.penalty(body, s, commit);
       }],
       [s.teams ? "Team Settings" : "Max Players", s.teams ? teamSettings : function () {
@@ -384,9 +390,30 @@ var PGQuizSetup = (function () {
     if (paced) {
       panels = panels.filter(function (panel) { return !["Power-Ups", "Leaderboard", "Preview Question"].includes(panel[0]); });
       panels.splice(0, 0, ["Duration", function () { range("Duration (seconds)", "duration", 15, 1800); }]);
-      panels.splice(panels.length - 1, 0, [mode === "gold" ? "Chest Loot" : "Fishing Loot", function () {
+      if (mode === "castle") {
+        panels = panels.filter(([label]) => label !== "Timed Scores");
+        panels.splice(1, 0, ["Map Settings", function () {
+          note("Three correct answers in a row earn one adjacent hex after a 3-second wait. A miss resets the streak. Reach the rival castle or hold the most hexes when time runs out.");
+          var n = s.castles.length;
+          body.append(el("strong", "", n < 2 ? "Place " + s.teams[n].name + "’s castle" : "Both castles placed"));
+          body.append(PGQuiz.board(s, null, function (i) {
+            if (n === 2) s.castles = [];
+            if (!s.castles.includes(i)) s.castles.push(i);
+            commit();
+            show(currentTab);
+          }));
+          if (n === 2) note("Pick another hex to start over.");
+        }]);
+      } else panels.splice(panels.length - 1, 0, [mode === "gold" ? "Chest Loot" : mode === "terminal" ? "Crypto Loot" : "Fishing Loot", function () {
         editLoot(body, s, commit);
         if (mode === "fish") note("When distractions are off, the remaining catch probabilities are scaled to fill the table.");
+      }]);
+      if (mode === "terminal") panels.splice(panels.length - 1, 0, ["Distractions", function () {
+        toggle("Show a distraction after a successful hack", "distractions", true);
+        if (s.distractions) {
+          note("Set an effect to 0% to disable it. The odds must total 100%.");
+          editLoot(body, s, commit, true);
+        }
       }]);
       if (mode === "fish") panels.splice(panels.length - 1, 0, ["Distractions", function () {
         toggle("Jellyfish can drift across other players’ screens", "distractions");

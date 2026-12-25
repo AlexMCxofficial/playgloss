@@ -1,6 +1,6 @@
 [package]
 name = "playgloss"
-version = "0.4.1"
+version = "0.4.2"
 description = "A vocabulary game for solo players, teams and online quiz rooms"
 authors = ["PlayGloss Contributors"]
 license = "MIT"

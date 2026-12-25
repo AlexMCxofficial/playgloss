@@ -22,9 +22,15 @@ var PGQuiz=(function(){
  var result={mode:mode||"kahoot",lateJoin:true,penalty:false,penaltyPoints:2,approve:true,maxPlayers:Math.min(DEFAULT_PLAYERS,capacity),tiers:true,rounds:10,
  format:"choice",choices:4,partial:true,timed:false,leaderboard:true,streaks:true,
  preview:false,previewSeconds:10,podium:true,questions:[]};
- if(Loot.tables[mode]){
+ if(mode==="castle"){
+ result.teams=teams(2);
+ result.maxPlayers-=result.maxPlayers%2;
+ result.castles=[];
+}
+ if(mode==="terminal"){result.distractions=true;result.effects=Loot.defaults("effects");}
+ if(mode==="castle"||Loot.tables[mode]){
  result.duration=180;
- result.loot=Loot.defaults(mode);
+ if(Loot.tables[mode])result.loot=Loot.defaults(mode);
  result.rules={extreme:false,time:"normal",levelColors:{},weights:tierWeights()};
 }else result.powerUps=false;
  if(mode==="fish")result.distractions=false;
@@ -97,14 +103,21 @@ var PGQuiz=(function(){
  var mode=data.mode===undefined?"kahoot":data.mode;
  if(typeof mode!=="string"||!Object.hasOwn(Loot.modes,mode))throw new Error("Invalid spectator game mode.");
  var result=defaults(capacity,mode);
-["lateJoin","penalty"].concat(mode==="fish"?["distractions"]:[]).forEach(function(key){
+["lateJoin","penalty"].concat(mode==="fish"||mode==="terminal"?["distractions"]:[]).forEach(function(key){
  if(data[key]===undefined)return;
  if(typeof data[key]!=="boolean")throw new Error("Invalid on/off setting for "+key+".");
  result[key]=data[key];
 });
+ if(mode==="terminal")result.effects=Loot.clean(data.effects,"effects");
+ if(mode==="castle"){
+ if(!Array.isArray(data.teams)||data.teams.length!==2)throw new Error("Choose two teams.");
+ var cells=data.castles;
+ if(!Array.isArray(cells)||cells.length>2||cells.some(i=>!Number.isInteger(i)||i<0||i>=49)||new Set(cells).size!==cells.length)throw new Error("Invalid castle positions.");
+ result.castles=cells.slice();
+}
  if(data.penaltyPoints!==undefined)result.penaltyPoints=integer(data.penaltyPoints,1,50,"Wrong-answer penalty");
+ if(mode==="castle"||Loot.tables[mode])result.duration=integer(data.duration,15,1800,"Duration in seconds");
  if(Loot.tables[mode]){
- result.duration=integer(data.duration,15,1800,"Duration in seconds");
  result.loot=Loot.clean(data.loot,mode);
  if(mode==="fish"&&!result.distractions&&result.loot.jelly===100){
  throw new Error("Give another catch a nonzero probability when distractions are off.");
@@ -117,7 +130,7 @@ var PGQuiz=(function(){
  result[key]=data[key];
 });
  result.maxPlayers=integer(data.maxPlayers,mode==="kahoot"?2:1,capacity,"Max players for this room");
- if(mode==="kahoot"&&data.teams!==undefined){
+ if((mode==="castle"||mode==="kahoot")&&data.teams!==undefined){
  if(result.maxPlayers%2)throw new Error("Max players must be even in Team mode.");
  if(!Array.isArray(data.teams))throw new Error("Invalid teams.");
  integer(data.teams.length,2,Math.min(64,result.maxPlayers),"Number of teams");
@@ -338,7 +351,30 @@ var PGQuiz=(function(){
  if(leader&&leader.fmt)highest.fmt=leader.fmt;
  return{rows:rows.slice(0,limit===undefined?5:limit),ranks,highest};
 }
- return{FORMATS,launch,takeLaunch,MAX_QUESTIONS,CUSTOM_SECONDS,MAX_PLAYERS,
+ function adjacent(a,b){
+ var row=Math.floor(a/7),dy=Math.abs(row-Math.floor(b/7)),dx=b%7-a%7;
+ return dy===0?Math.abs(dx)===1:dy===1&&(dx===0||dx===(row%2?1:-1));
+}
+ function board(s,owners,pick){
+ var map=document.createElement("div");
+ map.className="castle-map";
+ for(let i=0;i<49;i++){
+ var cell=document.createElement(pick?"button":"span"),castle=s.castles.indexOf(i),owner=owners?owners[i]:castle;
+ var team=s.teams[owner],allowed=pick&&(!owners||owner!==s.side&&owners.some((v,j)=>v===s.side&&adjacent(i,j)));
+ if(Math.floor(i/7)%2)cell.className="offset";
+ cell.textContent=castle>=0?"♜":team?String(owner+1):allowed?"+":"";
+ cell.setAttribute("aria-label",String.fromCharCode(65+i%7)+(1+Math.floor(i/7))+" "+(team?team.name:"open")+(castle>=0?" castle":""));
+ if(team)cell.style.backgroundColor=team.color;
+ if(pick){
+ cell.type="button";
+ cell.disabled=!allowed||!owners&&s.castles.length===1&&castle>=0;
+ cell.onclick=()=>pick(i);
+ }
+ map.append(cell);
+ }
+ return map;
+}
+ return{adjacent,board,FORMATS,launch,takeLaunch,MAX_QUESTIONS,CUSTOM_SECONDS,MAX_PLAYERS,
  teams,fitPlayers,defaults,config,load,save,question,file,readFile,readConfig,
  deviceCapacity,enabled,tierWeights,customQuestion,assignWords,
  drawWord,publicQuestion,validAnswer,grade,standings};

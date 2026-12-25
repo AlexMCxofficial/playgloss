@@ -1,5 +1,7 @@
 # PlayGloss
 
+[![Download PlayGloss](https://a.fsdn.com/con/app/sf-download-button)](https://sourceforge.net/projects/playgloss/files/latest/download)
+
 **[Apply for the free PlayGloss relay over Tailscale](TAILSCALE.md)** · [Terms of Use for Signaling](TERMSOFUSEFORSIGNALING.md)
 
 Both hosts and guests need Tailscale access for this option. For a game without Tailscale, choose **Use defaults** in Internet hosting.
@@ -169,13 +171,13 @@ The guest screen keeps the game open by leaving out the main navigation and sett
 
 Enable **Advanced Mode** and set up your chosen connection before hosting. On the Play page, open **Online → Host a game → Custom rules → Advanced → Layout**, choose **Kahoot-like**, then host. Share the invite link or QR code with at least two players. The host controls the room and spectates.
 
-**Chat** is available in Kahoot-like, Gold Hunt and Fish Catching rooms. Global Chat reaches everyone in the room. In Team games, Team Chat reaches teammates and the host. Use the formatting buttons or Ctrl/Cmd+B, I or U to style a whole message. Guests can edit and delete their own messages. Hosts can do both for everyone, and mute or unmute players in the lobby or under **Manage players** during play. Use **General → Name and chat filters** to import or export terms. Both new messages and edits go through the room filter. See [Privacy](PRIVACY.md) for chat visibility and retention.
+**Chat** is available in all spectator rooms. Global Chat reaches everyone in the room. In Team games, Team Chat reaches teammates and the host. Use the formatting buttons or Ctrl/Cmd+B, I or U to style a whole message. Guests can edit and delete their own messages. Hosts can do both for everyone, and mute or unmute players in the lobby or under **Manage players** during play. Use **General → Name and chat filters** to import or export terms. Both new messages and edits go through the room filter. See [Privacy](PRIVACY.md) for chat visibility and retention.
 
-On phones, **Room settings** puts the setup tabs in one menu. The invite folds away when play starts. Tap **Invite players and manage access** to show the QR code or lock the room. This works for all four spectator games over LAN and the Internet.
+On phones, **Room settings** puts the setup tabs in one menu. The invite folds away when play starts except in Capture the Castle. Tap **Invite players and manage access** to show the QR code or lock the room. This works for all six spectator games over LAN and the Internet.
 
 Choose **Solo** for individual scores or **Team** to play together. In **Team Settings**, pick 2–64 teams and an even room size from 2 to 128, with at least one seat per team. Select a team to change its name, formatting and color with Presets, Hex, RGB or Wheel. Players join the smallest team and keep their spot when they reconnect. The leaderboard and podium show the whole team’s score and its three highest scorers.
 
-Kahoot-like, Gold Hunt, and Fish Catching start with **30 player seats**. In Advanced setup, use **Max Players** to set up to **128** for an internet room. Native LAN rooms use the host device’s memory-based limit and start with fewer seats when that limit is below 30.
+Spectator games start with **30 player seats**. In Advanced setup, use **Max Players** to set up to **128** for an internet room. Native LAN rooms use the host device’s memory-based limit and start with fewer seats when that limit is below 30.
 
 - Guests in the waiting lobby can open **Play Gloss Flight** and tap or press Space to fly through green pipes. The default character is a yellow circle and the default sky is solid light blue. Your profile picture replaces the character. In **Customize flight**, use your banner, wallpaper or a local picture, set the fit and blur, and choose a pipe color or adapt it to the background. The run ends with **You Win** at 100. A failed run shows **Game Over** and awards bronze at 10–19, silver at 20–29, or gold at 30–99. The mini-game closes when the host starts the quiz. Scores and medals stay in the guest's page.
 - Power-ups start off in new Kahoot-like rooms. Turn them on under **Power-Ups** to play with rewards. Everyone receives the same round reward. The first two rounds grant 2x and Shield when those rewards are present. Other rewards are drawn from the host’s configured list. Choose one before submitting an answer.
@@ -184,13 +186,20 @@ Kahoot-like, Gold Hunt, and Fish Catching start with **30 player seats**. In Adv
 - Customize admission, room size, previews, and timed scoring. In **Leaderboard**, choose whether to show the top five after each question and whether to display streaks. Use **Podium** to show up to three finishers at the end. The host sees the wheel and countdown while players answer, followed by aggregate results when the timer ends or everyone answers.
 - Partial scoring for tick boxes and matching pairs is on by default. Correct tick-box selections earn a share, with incorrect selections offsetting them. Each correct match earns a share. Turn partial scoring off in Answer Format to award points only for a fully correct answer. Only fully correct answers build streaks. Export/Import saves the spectator settings, wheel settings and custom questions together.
 
-### Gold Hunt and Fish Catching
+### Capture the Castle
 
-Choose **Blooket-like** in the host’s **Advanced → Layout** settings, then choose **Gold Hunt** or **Fish Catching**. Each game has a separate configuration. Set the duration, customize reward odds under **Chest Loot** or **Fishing Loot**, and watch the live leaderboard. Set the odds of each question tier under **Difficulty Tiers**. Both modes use answer points to break ties and support custom questions, Gloss Flight in the lobby, and an optional podium.
+Choose **Kahoot-like → Capture the Castle**. Customize two teams in **Team Settings**. In **Map Settings**, place one castle per team on separate hexes before hosting. The host sees the live map alongside the room invite.
+
+Answer three questions correctly in a row, wait three seconds, then select **Continue** to claim a neighboring hex. A wrong answer resets your streak and starts a three-second cooldown. You can take enemy hexes. Capturing the opposing castle wins immediately. Otherwise, the team holding more hexes when time runs out wins. Equal territory is a draw. Optional penalties affect personal points only.
+
+### Gold Hunt, Fish Catching and Terminal Hack
+
+Choose **Blooket-like** in the host’s **Advanced → Layout** settings, then choose **Gold Hunt**, **Fish Catching** or **Terminal Hack**. Each game has a separate configuration. Set the duration, customize reward odds under **Chest Loot**, **Fishing Loot** or **Crypto Loot**, and watch the live leaderboard. Set the odds of each question tier under **Difficulty Tiers**. All three modes use answer points to break ties and support custom questions, Gloss Flight in the lobby, and an optional podium.
 
 - **Gold Hunt.** Answer correctly to choose one of three chests. The result reveals all three rewards and highlights your pick. Resolve any take or swap, then tap anywhere or use **Continue**. Chests can award or multiply gold, take or swap gold with another player, or feed the Dragon’s Treasure. The treasure pays out the accumulated gold lost to the dragon.
 - **Fish Catching.** Watch the fish swim under white ripples, then tap anywhere or use **Cast line**. When you see **Hooked!**, tap anywhere or use **Reel in**. Answer correctly to reveal the catch’s own artwork. Unlock better lures by making catches. A Fishing Frenzy doubles catch weight for 12 seconds. The host can enable drifting jellyfish distractions.
-- **Answering.** Tap a multiple-choice tile to submit it. Answer feedback uses green for correct answers and red for incorrect selections. After a wrong answer, wait three seconds, then tap anywhere or use **Continue**. Gold Hunt and Fish Catching play without power-ups.
+- **Terminal Hack.** Choose one of three generated game passwords. Answer correctly to open a packet. If you draw a hack, choose a player with crypto and guess their password once. A match transfers 10–50% of their balance, rounded up. A miss transfers nothing. Hosts can turn distractions off or adjust each effect’s odds in **Distractions**.
+- **Answering.** Tap a multiple-choice tile to submit it. Answer feedback uses green for correct answers and red for incorrect selections. After a wrong answer, wait three seconds, then tap anywhere or use **Continue**. All three games play without power-ups.
 
 ### Room access and wrong answers
 
@@ -205,7 +214,7 @@ Enable the wrong-answer penalty during any local or online setup and choose a de
 - Each vocabulary entry teaches one meaning. Generated subjects and difficulty rankings are approximate.
 - Memory use differs a lot between systems because the apps use each system's own web engine. I have not measured it properly yet.
 - In-app QR scanning requires a browser or web view with a built-in QR reader. You can open or paste the full invite on any supported runtime.
-- Android can host Traditional, Kahoot-like Solo and Team, Gold Hunt and Fish Catching over LAN. Shared Internet rooms require WebSocket support. Custom Internet services require WebRTC.
+- Android can host Traditional and all six spectator games over LAN. Shared Internet rooms require WebSocket support. Custom Internet services require WebRTC.
 
 ## Run it locally
 

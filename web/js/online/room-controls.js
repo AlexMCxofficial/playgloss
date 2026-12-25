@@ -39,11 +39,13 @@ var RoomControls = (function () {
     var row = element("label", "quiz-field", "Points deducted per wrong answer");
     row.append(amount);
     row.hidden = !rules.penalty;
-    parent.append(checkbox("Penalize wrong answers", rules.penalty, function (enabled) {
+    var check = checkbox("Penalize wrong answers", rules.penalty, function (enabled) {
       rules.penalty = enabled;
       row.hidden = !enabled;
       save();
-    }), row);
+    });
+    check.classList.add("penalty-check");
+    parent.append(check, row);
   }
 
   function password(parent, value, save) {

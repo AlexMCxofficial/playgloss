@@ -417,12 +417,15 @@ function sandbox(htmlFile,extra){
  "js/advanced.js","js/online/room-controls.js","js/online/quiz-loot.js","js/online/quiz.js","js/ui.js"]));
  const setup=D.page.byId["setup-body"];
  click(D.page,btn(setup,"Solo"));
+ for(const label of ["B","I","U"])click(D.page,btn(setup,label));
+ assert(find(setup,node=>node.className==="fb fi fu"));
  const row=find(setup,node=>node.tagName==="label"&&node.textContent.trim()==="Penalize wrong answers");
  row.children[0].checked=true;
  row.children[0].onchange();
  click(D.page,D.page.byId.start);
  const saved=JSON.parse(D.ctx.sessionStorage.getItem("playgloss-session-v3"));
  assert.equal(saved.g.mode,"solo");
+ assert(find(D.page.byId.sb,node=>node.className==="nm b i u"));
  assert.equal(saved.g.penalty,true);
  assert.equal(saved.g.penaltyPoints,2);
  assert.equal(D.page.byId.game.hidden,false);

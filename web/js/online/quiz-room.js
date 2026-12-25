@@ -310,7 +310,8 @@ var QuizRoom = (function () {
       state.team = this.settings.teams[player.team];
       var total = 0;
       this.players.forEach(p => { if (p.team === player.team) total += p.score; });
-      state.teamScore = Number(PGPower.format(total));
+      state.teamScore = this.owners ? this.territory(player.team) : Number(PGPower.format(total));
+      if (this.owners && (phase === "podium" || phase === "finished")) state.map = this.map(player.team);
     }
     if (phase === "lobby") {
       var roster = Array.from(this.players.values());

@@ -174,7 +174,24 @@ var QuizView = (function () {
   }
 
   function scoreText(score, mode) {
-    return (Number.isInteger(score) ? String(score) : PGPower.format(score)) + (mode === "gold" ? " gold" : mode === "fish" ? " lb" : " pts");
+    return (Number.isInteger(score) ? String(score) : PGPower.format(score)) + (mode === "gold" ? " gold" : mode === "fish" ? " lb" : mode === "terminal" ? " crypto" : mode === "castle" ? (score === 1 ? " hex" : " hexes") : " pts");
+  }
+
+  function castle(map, pick, final) {
+    var box = el("section", "castle"), sides = el("div", "castle-sides");
+    var totals = map.teams.map((team,i) => map.owners.filter(v => v === i).length);
+    if (final) {
+      var winner = map.winner ?? (totals[0] === totals[1] ? null : Number(totals[1] > totals[0]));
+      box.append(el("h2", "", winner == null ? "Draw!" : map.teams[winner].name +
+        (map.winner != null ? " captured the castle!" : " wins on territory!")));
+    }
+    map.teams.forEach(function (team,i) {
+      var card = el("div");
+      card.append((i+1)+" · ",teamName(team), el("strong", "", scoreText(totals[i],"castle")));
+      sides.append(card);
+    });
+    box.append(sides, PGQuiz.board(map, map.owners, pick));
+    return box;
   }
 
   function teamName(team) {
@@ -263,5 +280,5 @@ var QuizView = (function () {
   }
 
   return { el, button, clock, question, distribution, roundSummary,
-    teamName, leaderboard, scoreText, fishArt, catchFeed, podium };
+    castle, teamName, leaderboard, scoreText, fishArt, catchFeed, podium };
 })();

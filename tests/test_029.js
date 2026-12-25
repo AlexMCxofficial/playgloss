@@ -313,3 +313,66 @@ for (const mode of Object.keys(Loot.modes)) {
   assert.match(traditional(false).join("Lee").messages.at(-1).why, /started/);
 }
 console.log("ok  0.2.9 penalties, encrypted passwords, locks, late joins, loot, lures, deadlines and 128 seats in every spectator mode");
+{
+  const { room, guest, advance } = roomHarness("castle", { castles: [0, 2] });
+  assert.throws(() => PGQuiz.config({ ...room.settings, castles: [1, 1] }, 24), /castle/);
+  const a = guest("Mia"), b = guest("Lee");
+  a.join(); b.join(); room.start();
+  assert.equal(a.state().streak, 0);
+  function answer(round, value = 0) {
+    a.send({ t: "answer", round, answer: [value] });
+    return a.state();
+  }
+  assert.equal(answer(1).streak, 1);
+  assert.equal(answer(2, 1).streak, 0);
+  advance(3000);
+  a.send({ t: "continue", round: 2 });
+  for (const round of [5, 8]) {
+    answer(round - 2); answer(round - 1);
+    assert.equal(answer(round).waitMs, 3000);
+    advance(2999);
+    a.send({ t: "continue", round });
+    assert.equal(a.state(), undefined);
+    advance(1);
+    a.send({ t: "continue", round });
+    assert.equal(a.state().stage, "map");
+    a.send({ t: "claim", index: 48, round });
+    assert.equal(a.state().stage, "map");
+    a.send({ t: "claim", index: round === 5 ? 1 : 2, round });
+  }
+  assert.equal(room.phase, "podium");
+  assert.equal(b.state().map.winner, 0);
+  room.stop();
+}
+
+{
+  const { room, guest } = roomHarness("terminal");
+  const a = guest("Mia"), b = guest("Lee");
+  a.join(); b.join(); room.start();
+  const choices = b.state().choices;
+  assert.equal(new Set(choices).size, 3);
+  for (const p of [a,b]) p.send({ t: "password", index: 1, round: 0 });
+  b.send({ t: "answer", answer: [0], round: 1 });
+  b.send({ t: "chest", index: 0, round: 1 });
+  assert.equal(b.state().score, 5);
+  room.settings.loot = { bit: 0, chip: 0, block: 0, cache: 0, hack: 100 };
+  for (const round of [1,2,3]) {
+    room.settings.distractions = round < 3;
+    a.send({ t: "answer", round, answer: [0] });
+    a.send({ t: "chest", round, index: 1 });
+    const id = a.state().targets[0].id;
+    a.send({ t: "target", round, id });
+    const guess = a.state();
+    assert.equal(guess.choices.filter(word => word === choices[1]).length, 1);
+    const index = guess.choices.findIndex(word => (word === choices[1]) === (round !== 1));
+    a.send({ t: "guess", round, index });
+    assert.equal(a.state().score, round - 1);
+    assert.equal(b.read().some(m => m.t === "pace-distraction"), round === 2);
+    a.send({ t: "guess", round, index });
+    assert.equal(a.state(), undefined);
+    a.send({ t: "continue", round });
+  }
+  assert.equal(room.players.get(b.id).score, 3);
+  room.stop();
+}
+console.log("ok  Castle streaks and territory, Terminal passwords, transfers and distractions");

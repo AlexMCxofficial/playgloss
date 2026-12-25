@@ -9,6 +9,7 @@ var QuizPaced = (function () {
   function Pace(options) {
     Room.call(this, options);
     this.mode = this.settings.mode;
+    if (this.mode === "castle") this.owners = Array.from({length:49}, (_, i) => this.settings.castles.indexOf(i));
     this.dragonsGold = 0;
     this.frenzyUntil = 0;
     this.feed = [];
@@ -20,7 +21,7 @@ var QuizPaced = (function () {
   Pace.prototype.minimumPlayers = 1;
 
   Pace.prototype.start = function () {
-    if (!this.canStart()) return;
+    if (!this.canStart() || (this.owners && this.settings.castles.length !== 2)) return;
     this.deadline = this.now() + this.settings.duration * 1000;
     if (this.settings.lateJoin === false) {
       var room = this;
@@ -38,7 +39,17 @@ var QuizPaced = (function () {
   };
 
   Pace.prototype.rankings = function () {
-    var ranks = PGQuiz.standings(this.players.values(), this.previous, false, this.random, this.settings.maxPlayers);
+    var entries = this.players.values();
+    if (this.owners) entries = this.settings.teams.map((team, id) => ({
+      ...team, id, order:id, score:this.territory(id),
+      contributors:Array.from(this.players.values()).filter(p => p.team === id)
+        .sort((a,b) => b.score-a.score).slice(0,3).map(({name,fmt,score}) => ({name,fmt,score}))
+    }));
+    var ranks = PGQuiz.standings(entries, this.previous, false, this.random, this.settings.maxPlayers);
+    if (this.owners && this.winner != null && ranks.rows[0].name !== this.settings.teams[this.winner].name) {
+      ranks.rows.reverse();
+      ranks.rows.forEach((row,i) => row.rank = i+1);
+    }
     this.previous = ranks.ranks;
     return ranks;
   };
@@ -48,17 +59,52 @@ var QuizPaced = (function () {
     Room.prototype.stop.call(this);
   };
 
+  Pace.prototype.territory = function (side) {
+    return this.owners.filter(v => v === side).length;
+  };
+
+  Pace.prototype.map = function (side) {
+    return { teams:this.settings.teams, castles:this.settings.castles, owners:this.owners, side, winner:this.winner };
+  };
+
+  function passwords(random, secret) {
+    var picks = [];
+    if (secret) picks.push(secret);
+    while (picks.length < 3) {
+      var word = ["Moss","Comet","Echo","Pixel","Dusk","Nova"][Math.floor(random()*6)];
+      var n = Math.floor(random()*900);
+      while (picks.includes(word+(100+n))) n = (n+1)%900;
+      picks.push(word+(100+n));
+    }
+    for (var i=2;i>0;i--) {
+      var j = Math.floor(random()*(i+1));
+      [picks[i],picks[j]] = [picks[j],picks[i]];
+    }
+    return picks;
+  }
+
   Pace.prototype.sendState = function (player) {
     if (this.phase !== "paced") return Room.prototype.sendState.call(this, player);
     if (!player.peer) return;
     if (!player.pace) {
       player.pace = { attempt: 0, stage: "cast", catches: 0, lure: 0 };
-      if (this.mode === "gold") this.deal(player);
+      if (this.mode === "terminal") {
+        player.pace.stage = "password";
+        player.pace.choices = passwords(this.random);
+      } else if (this.mode !== "fish") this.deal(player);
     }
     var pace = player.pace;
     var state = { t: "state", phase: "paced", mode: this.mode, round: pace.attempt, stage: pace.stage,
       score: player.score, leftMs: Math.max(0, this.deadline - this.now()), feedback: pace.feedback,
       frenzyMs: Math.max(0, this.frenzyUntil - this.now()) };
+    if (this.owners) {
+      state.team = this.settings.teams[player.team];
+      state.teamScore = this.territory(player.team);
+      state.streak = player.streak;
+      if (pace.stage === "map") state.map = this.map(player.team);
+      if (pace.stage === "ready-map") state.waitMs = Math.max(0, pace.continueAt-this.now());
+    }
+    if (pace.stage === "password" || pace.stage === "guess") state.choices = pace.choices;
     if (this.mode === "fish") {
       state.lure = lures[pace.lure];
       if (pace.stage === "bite") state.biteMs = Math.max(0, pace.biteAt - this.now());
@@ -74,13 +120,14 @@ var QuizPaced = (function () {
     if (pace.stage === "chest" || (pace.stage === "cast" && pace.feedback)) {
       state.correctChoice = pace.question.format === "choice" ? pace.question.options[pace.question.correct[0]] : "";
     }
-    if (pace.stage === "target" || pace.stage === "gold-result") {
+    if (this.mode === "gold" && (pace.stage === "target" || pace.stage === "gold-result")) {
       state.chests = pace.chests.map(function (loot) { return loot[1]; });
       state.chosen = pace.chosen;
     }
     if (pace.stage === "target") {
+      var room = this;
       state.targets = Array.from(this.players.values()).filter(function (other) {
-        return other.id !== player.id && other.peer && !other.away;
+        return other.id !== player.id && other.peer && !other.away && (room.mode !== "terminal" || other.pace?.secret && other.score > 0);
       }).map(function (other) { return { id: other.order, name: other.name }; });
     }
     this.tell(player.peer, state);
@@ -103,13 +150,38 @@ var QuizPaced = (function () {
   };
 
   Pace.prototype.play = function (player, message) {
-    var actions = this.mode === "fish" ? ["cast", "reel"] : ["chest", "target"];
+    var actions = {fish:["cast","reel"], gold:["chest","target"], castle:["claim"], terminal:["password","chest","target","guess"]}[this.mode];
     if (!Number.isInteger(message.round) ||
         (message.t !== "answer" && message.t !== "continue" && !actions.includes(message.t))) return false;
     if (this.phase !== "paced" || !player.pace || player.pace.attempt !== message.round) return true;
     if (this.now() >= this.deadline) { this.finish(); return true; }
     var pace = player.pace;
-    if (message.t === "answer" && pace.stage === "question") {
+    if (message.t === "continue" && pace.stage === "ready-map" && this.now() >= pace.continueAt) {
+      pace.stage = "map";
+    } else if (message.t === "claim" && pace.stage === "map") {
+      var cell = message.index, side = player.team;
+      if (Number.isInteger(cell) && cell >= 0 && cell < 49 && this.owners[cell] !== side &&
+          this.owners.some((v,j) => v === side && PGQuiz.adjacent(cell,j))) {
+        this.owners[cell] = side;
+        player.score++;
+        player.streak = 0;
+        if (cell === this.settings.castles[1-side]) {
+          this.winner = side;
+          this.finish();
+          return true;
+        }
+        this.deal(player);
+        this.players.forEach(p => { if (p.pace?.stage === "map") this.sendState(p); });
+        this.changed();
+      }
+    } else if ((message.t === "password" || message.t === "guess") && message.t === pace.stage) {
+      if (!Number.isInteger(message.index) || message.index < 0 || message.index > 2) return false;
+      var choice = pace.choices[message.index];
+      if (pace.stage === "password") {
+        pace.secret = choice;
+        this.deal(player);
+      } else this.hack(player, choice);
+    } else if (message.t === "answer" && pace.stage === "question") {
       if (!PGQuiz.validAnswer(pace.question, message.answer)) return false;
       this.answerPaced(player, message);
     } else if (message.t === "continue" && pace.stage === "incorrect" && this.now() >= pace.continueAt) {
@@ -117,7 +189,7 @@ var QuizPaced = (function () {
       pace.feedback = "";
       if (this.mode === "fish") pace.stage = "cast";
       else this.deal(player);
-    } else if (message.t === "continue" && pace.stage === "gold-result") {
+    } else if (message.t === "continue" && (pace.stage === "gold-result" || pace.stage === "crypto-result")) {
       pace.chests = null;
       pace.chosen = null;
       this.deal(player);
@@ -131,15 +203,50 @@ var QuizPaced = (function () {
       var index = message.index;
       if (!Number.isInteger(index) || index < 0 || index >= pace.chests.length) return false;
       pace.chosen = index;
-      if (/^(swap|take)/.test(pace.chests[index][0])) pace.stage = "target";
+      if (this.mode === "terminal") {
+        var reward = pace.chests[index];
+        if (reward[0] === "hack") pace.stage = "target";
+        else {
+          player.score += reward[3];
+          pace.feedback = "Mined +" + reward[1];
+          pace.stage = "crypto-result";
+          this.changed();
+        }
+      } else if (/^(swap|take)/.test(pace.chests[index][0])) pace.stage = "target";
       else this.gold(player);
     } else if (message.t === "target" && pace.stage === "target") {
       if (message.id !== null && !Number.isInteger(message.id)) return false;
       var target = Array.from(this.players.values()).find(p => p.order === message.id);
-      if (message.id === null || (target && target !== player && target.peer && !target.away)) this.gold(player, target);
+      if (this.mode === "terminal") {
+        if (message.id === null) this.deal(player);
+        else if (target && target !== player && target.peer && !target.away && target.pace?.secret && target.score > 0) {
+          pace.target = target;
+          pace.choices = passwords(this.random, target.pace.secret);
+          pace.feedback = "Guess " + target.name + "’s password";
+          pace.stage = "guess";
+        }
+      } else if (message.id === null || (target && target !== player && target.peer && !target.away)) this.gold(player, target);
     } else return true;
     this.sendState(player);
     return true;
+  };
+
+  Pace.prototype.hack = function (player, choice) {
+    var pace = player.pace, target = pace.target;
+    pace.stage = "crypto-result";
+    pace.feedback = "Access denied. No crypto taken.";
+    if (!target.peer || target.away || target.score <= 0) pace.feedback = "Target unavailable.";
+    else if (choice === target.pace.secret) {
+      var amount = Math.ceil(target.score * (0.1 + this.random()*0.4));
+      player.score += amount;
+      target.score -= amount;
+      pace.feedback = "Access granted · +" + amount + " crypto from " + target.name;
+      this.tell(target.peer, {t:"pace-score",score:target.score,text:player.name+" took "+amount+" crypto."});
+      if (this.settings.distractions) this.tell(target.peer, {t:"pace-distraction",name:player.name,
+        effect:Loot.pick("effects",this.settings.effects,this.random)[0]});
+      this.changed();
+    }
+    pace.target = null;
   };
 
   Pace.prototype.answerPaced = function (player, message) {
@@ -148,18 +255,25 @@ var QuizPaced = (function () {
     var result = PGQuiz.grade(q, message.answer, this.settings.timed, elapsed, duration, false);
     player.quizPoints = (player.quizPoints || 0) + result.points;
     if (!result.correct) {
+      player.streak = 0;
       var penalty = this.settings.penalty ? this.settings.penaltyPoints : 0;
       player.score -= penalty;
       pace.feedback = (this.mode === "fish" ? "Incorrect. The fish got away." : "Incorrect.") +
-        (penalty ? " −" + penalty + (this.mode === "fish" ? " lb" : " gold") : "");
+        (penalty ? " −" + penalty + (this.mode === "fish" ? " lb" : this.mode === "terminal" ? " crypto" : this.owners ? " pts" : " gold") : "");
       pace.stage = "incorrect";
       pace.answer = message.answer;
       pace.continueAt = this.now() + INCORRECT_WAIT_MS;
       if (penalty) this.changed();
-    } else if (this.mode === "gold") {
+    } else if (this.owners) {
+      if (++player.streak === 3) {
+        pace.stage = "ready-map";
+        pace.continueAt = this.now()+INCORRECT_WAIT_MS;
+      } else this.deal(player);
+    } else if (this.mode === "gold" || this.mode === "terminal") {
+      var mode = this.mode;
       var loot = this.settings.loot, random = this.random;
       pace.stage = "chest";
-      pace.chests = Array.from({ length: 3 }, function () { return Loot.pick("gold", loot, random); });
+      pace.chests = Array.from({ length: 3 }, function () { return Loot.pick(mode, loot, random); });
       this.changed();
     } else {
       this.catchFish(player);

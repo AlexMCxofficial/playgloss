@@ -1,0 +1,2 @@
+PlayGloss 0.4.2
+Capture the Castle with two teams on a custom hex map. Mine crypto and guess rival passwords in Terminal Hack. Fix combined name formatting and desktop penalty alignment.

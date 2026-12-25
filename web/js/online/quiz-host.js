@@ -107,6 +107,12 @@
 }
  function drawRankings(){
  var art=room.art.bind(room);
+ if(room.owners){
+ questionTarget.replaceChildren(QuizView.castle(room.map(),null,true));
+ if(room.settings.podium&&(room.winner!=null||room.leaders.rows[0].score!==room.leaders.rows[1].score))
+ questionTarget.append(QuizView.podium(room.leaders.rows,art,"castle"));
+ return;
+}
  questionTarget.replaceChildren(room.phase==="podium"
 ?QuizView.podium(room.leaders.rows.slice(0,3),art,room.settings.mode)
 :QuizView.leaderboard(room.leaders.rows,room.leaders.highest,art,room.settings.mode));
@@ -145,6 +151,7 @@
  var mode=room.settings.mode;
  if(lastPhase!=="paced"){
  lastPhase="paced";
+ if(room.owners)PGQuiz.save({...room.settings,castles:[]});
  title.textContent=QuizLoot.modes[mode];
  var timer=el("span","quiz-timer");
  gameStatus.replaceChildren(document.createTextNode("Time left"),timer);
@@ -160,6 +167,10 @@
 }
 }
  status.textContent=room.players.size+" players"+(mode==="gold"?" · Dragon’s treasure "+QuizView.scoreText(room.dragonsGold,mode):"");
+ if(room.owners){
+ questionTarget.replaceChildren(QuizView.castle(room.map()));
+ return;
+}
  var leaders=room.rankings();
  questionTarget.replaceChildren(QuizView.leaderboard(leaders.rows,null,room.art.bind(room),mode));
  if(paceFeed){
@@ -184,7 +195,7 @@
 }
  if(lobby){
  lobby.remove();lobby=null;
- if(matchMedia("(max-width:42rem)").matches)get("quiz-invite").open=false;
+ if(room.mode!=="castle"&&matchMedia("(max-width:42rem)").matches)get("quiz-invite").open=false;
 }
  if(!game)buildGame();
  var phase=room.phase;
@@ -293,6 +304,9 @@
  return;
 }
  var settings=PGQuiz.load(capacity,requested.mode),rules=settings.rules;
+ if(settings.mode==="castle"){
+ if(settings.castles.length!==2)throw new Error("Place both castles in Map Settings.");
+}
  if(!rules)throw new Error("Your wheel settings could not be loaded. Set up the room again.");
  if(!settings.tiers&&!settings.questions.length)throw new Error("The question set is empty.");
  var levels=Wheel.getSlices(rules.levelColors).slice(0,8);

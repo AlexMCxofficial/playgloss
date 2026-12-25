@@ -33,7 +33,6 @@
  var shuffle=function(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return a;};
  var clean=function(v){return String(v==null?"":v).replace(/\s+/g," ").trim().slice(0,16);};
  var fixFmt=function(v){v=String(v||"");return STYLES.map(function(s){return s[0];}).filter(function(c){return v.indexOf(c)>=0;}).join("");};
- var nm=function(name,f){return h("span","nm"+(f?f.replace(/./g," $&"):""),name);};
  var fill=function(el,parts){el.textContent="";parts.forEach(function(x){el.appendChild(typeof x==="string"?h("span","",x):x);});};
  var other=function(ti){return ti?0:1;};
  function defaults(){
@@ -561,8 +560,10 @@
  header.appendChild(help);parent.appendChild(header);
  if(online)drawLayout(parent,quizCapacity>=2&&PGQuiz.enabled(internetRoom),quiz?quizSelected:false);
  if(quiz&&quizSelected==="kahoot"){
- pair(parent,"Game",[[false,"Solo"],[true,"Team"]],!!quizSettings.teams,function(team){
- if(team===!!quizSettings.teams)return;
+ pair(parent,"Game",[[false,"Solo"],[true,"Team"],["castle","Capture the Castle"]],quizSettings.mode==="castle"?"castle":!!quizSettings.teams,function(team){
+ if(team==="castle"){selectQuiz(team);drawSetup();return;}
+ if(quizSettings.mode==="castle")selectQuiz("kahoot");
+ if(team===!!quizSettings.teams){drawSetup();return;}
  if(team){
  quizSettings.teams=teamDrafts.get(quizSettings)||PGQuiz.teams(2);
  quizSettings.maxPlayers=Math.max(2*Math.ceil(quizSettings.teams.length/2),quizSettings.maxPlayers-quizSettings.maxPlayers%2);
@@ -576,7 +577,7 @@
 });
 }
  if(quiz&&quizSelected==="arcade"){
- pair(parent,"Game",[["gold","Gold Hunt"],["fish","Fish Catching"]],arcadeMode,function(mode){
+ pair(parent,"Game",[["gold","Gold Hunt"],["fish","Fish Catching"],["terminal","Terminal Hack"]],arcadeMode,function(mode){
  arcadeMode=mode;
  selectQuiz(mode);
  drawSetup();
@@ -1094,7 +1095,7 @@
  function field(label,val,f,set,setF){
  var wrap=h("div","field"),row=h("div","frow"),i=h("input"),ok=val;
  i.type="text";i.maxLength=16;i.value=val;i.autocomplete="off";i.spellcheck=false;i.setAttribute("aria-label",label);
- var look=function(){i.className=f.replace(/./g,"f$&").trim();};
+ var look=function(){i.className=View.nameClasses(f,"f");};
  i.oninput=function(){set(i.value);save();};
  i.onchange=function(){
  var v=clean(i.value);
@@ -1443,9 +1444,9 @@
  var player=g.players[i],guest=host.session.conns[seat.guest],team=g.teams[player.team];
  var setupTeam=hostCfg.teams[player.team];
  player.name=guest?seat.name:hostCfg.seats[i].name;
- player.fmt=guest?guest.fmt||"":g.mode==="1v1"?setupTeam.fmt:setupTeam.pfmt[i%2];
+ player.fmt=guest?guest.fmt||"":g.mode!=="2v2"?setupTeam.fmt:setupTeam.pfmt[i%2];
  player.color=guest?guest.color:undefined;
- if(g.mode==="1v1"){team.name=player.name;team.fmt=player.fmt;}
+ if(g.mode!=="2v2"){team.name=player.name;team.fmt=player.fmt;}
 });
  renderLobby(seats,phase);
 }
@@ -1781,7 +1782,7 @@
  gameWasOver=!!(g&&g.over);
  var playParams=new URLSearchParams(location.search);
  if(PGAdvanced.enabled()&&playParams.get("connection")==="internet")internetRoom=true;
- var source=playParams.get("setup"),returnFromQuiz=source==="quiz"||source==="gold"||source==="fish";
+ var source=playParams.get("setup"),returnFromQuiz=source==="castle"||source==="quiz"||source==="gold"||source==="fish"||source==="terminal";
  if(source==="market"){
  var pendingConfig=sessionStorage.getItem("playgloss-market-custom");
  if(pendingConfig){
@@ -1832,17 +1833,17 @@
 }
  function refreshQuizSetup(){
  updateQuizCapacity().then(function(loaded){
- if(loaded)selectQuiz(quizSelected==="arcade"?arcadeMode:"kahoot");
+ if(loaded)selectQuiz(quizSettings?.mode||"kahoot");
  if(online&&oTab==="host"&&!$("setup").hidden)drawSetup();
 });
 }
  updateQuizCapacity().then(function(loaded){
  if(!loaded)return;
- if(source==="gold"||source==="fish"){
+ if(source==="gold"||source==="fish"||source==="terminal"){
  arcadeMode=source;
  quizSelected="arcade";
 }else if(returnFromQuiz)quizSelected="kahoot";
- selectQuiz(quizSelected==="arcade"?arcadeMode:"kahoot");
+ selectQuiz(quizSelected==="arcade"?arcadeMode:source==="castle"?"castle":"kahoot");
  if(!$("setup").hidden&&online&&oTab==="host")drawSetup();
 });
 })();

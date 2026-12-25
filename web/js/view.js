@@ -6,7 +6,10 @@ var View = (function () {
   var h = function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   var fmt = PGPower.format;
   var pl = function (n, w) { return fmt(n) + " " + w + (n === 1 ? "" : "s"); };
-  var nm = function (name, f) { return h("span", "nm" + (f ? f.replace(/./g, " $&") : ""), name); };
+  function nameClasses(f, prefix = "") {
+    return Array.from(f || "", c => prefix + c).join(" ");
+  }
+  var nm = function (name, f) { return h("span", f ? "nm " + nameClasses(f) : "nm", name); };
   var fill = function (el, parts) { el.textContent = ""; parts.forEach(function (x) { el.appendChild(typeof x === "string" ? h("span", "", x) : x); }); };
   var tint = function (g, e, ti, color) { e.style.setProperty("--team", color || g.teams[ti].color); return e; };
 
@@ -184,5 +187,5 @@ var View = (function () {
     return tab;
   }
 
-  return { PU, runText, hearts, progress, stripe, h, fmt, pl, nm, fill, tint, paint, card, tbox, board, orderList, banner, lobbyName };
+  return { PU, runText, hearts, progress, stripe, h, fmt, pl, nm, nameClasses, fill, tint, paint, card, tbox, board, orderList, banner, lobbyName };
 })();
