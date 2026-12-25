@@ -32,6 +32,10 @@ jobs:
           test -s "$SNAP_FILE"
           unsquashfs -cat "$SNAP_FILE" meta/snap.yaml
           unsquashfs -ll "$SNAP_FILE" | grep -F 'squashfs-root/usr/bin/playgloss'
+          if unsquashfs -ll "$SNAP_FILE" | grep -E 'squashfs-root/usr/lib/x86_64-linux-gnu/(dri/|lib(EGL|GLX|gbm|webkit2gtk|javascriptcoregtk)[^/]*\.so)'; then
+            echo 'Unexpected duplicate graphics or WebKit runtime libraries' >&2
+            exit 1
+          fi
       - uses: actions/upload-artifact@v7
         with:
           name: PlayGloss-snap
