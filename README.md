@@ -1,6 +1,6 @@
 # PlayGloss
 
-[![Download PlayGloss](https://a.fsdn.com/con/app/sf-download-button)](https://sourceforge.net/projects/playgloss/files/latest/download)
+[![Download PlayGloss](https://a.fsdn.com/con/app/sf-download-button)](https://sourceforge.net/projects/playgloss/files/latest/download) [![Get it from the Snap Store](https://snapcraft.io/en/dark/install.svg)](https://snapcraft.io/playgloss)
 
 **[Apply for the free PlayGloss relay over Tailscale](TAILSCALE.md)** · [Terms of Use for Signaling](TERMSOFUSEFORSIGNALING.md)
 
@@ -19,10 +19,11 @@ Spin the wheel and guess what a word means in English, Science, Math, Social or 
 
 ## Download
 
-GitHub Releases is the primary download source for PlayGloss. PlayGloss is now also available on SourceForge.
+GitHub Releases is the primary download source for PlayGloss. PlayGloss is also available on SourceForge and the Snap Store.
 
 - **[Download from GitHub Releases](https://github.com/AlexMCxofficial/playgloss/releases)**. Choose the release asset for your platform.
 - [Download from SourceForge (alternative)](https://sourceforge.net/projects/playgloss/). Open the Files tab to choose your platform, package format or an older version.
+- [Get it from the Snap Store](https://snapcraft.io/playgloss) for Linux x86_64: `sudo snap install playgloss`.
 
 PlayGloss uses rounded desktop icons and a blue PlayGloss launcher icon on Android.
 
