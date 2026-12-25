@@ -1,0 +1,26 @@
+pkgbase = playgloss-bin
+	pkgdesc = Free and open-source educational vocabulary and multiplayer quiz game
+	pkgver = 0.4.2
+	pkgrel = 1
+	url = https://github.com/AlexMCxofficial/playgloss
+	arch = x86_64
+	license = MIT
+	depends = gtk3
+	depends = webkit2gtk-4.1
+	depends = cairo
+	depends = dbus
+	depends = gdk-pixbuf2
+	depends = glib2
+	depends = glibc
+	depends = gcc-libs
+	depends = libsoup3
+	depends = hicolor-icon-theme
+	provides = playgloss=0.4.2
+	conflicts = playgloss
+	options = !strip
+	options = !debug
+	source = https://github.com/AlexMCxofficial/playgloss/releases/download/v0.4.2/PlayGloss_0.4.2_amd64.deb
+	noextract = PlayGloss_0.4.2_amd64.deb
+	sha256sums = fbce8c1f2b5398c594132d2cf354e7deaeb3c2eea75dc38939bcea534e3b48b7
+
+pkgname = playgloss-bin
