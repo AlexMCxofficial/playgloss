@@ -75,8 +75,16 @@ jobs:
         run: python3 tools/prepare-linux-release.py --check-only
       - name: Publish Snap
         if: vars.SNAP_PUBLISH == 'true' && (github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish))
-        uses: snapcore/action-publish@v1
-        with:
-          store_login: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
-          snap: ${{ steps.build.outputs.snap }}
-          release: ${{ vars.SNAP_RELEASE_CHANNEL || 'edge' }}
+        shell: bash
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+          SNAP_CHANNEL: ${{ vars.SNAP_RELEASE_CHANNEL || 'edge' }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "::error::Missing SNAPCRAFT_STORE_CREDENTIALS secret"
+            exit 1
+          fi
+          test -s "$SNAP_FILE"
+          /snap/bin/snapcraft upload "$SNAP_FILE" --release="$SNAP_CHANNEL"
