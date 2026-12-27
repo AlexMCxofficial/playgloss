@@ -1,0 +1,36 @@
+Categories:
+  - Word Game
+License: MIT
+AuthorName: PlayGloss Contributors
+SourceCode: https://github.com/AlexMCxofficial/playgloss
+IssueTracker: https://github.com/AlexMCxofficial/playgloss/issues
+Changelog: https://github.com/AlexMCxofficial/playgloss/releases
+
+AutoName: PlayGloss
+
+RepoType: git
+Repo: https://github.com/AlexMCxofficial/playgloss.git
+
+Builds:
+  - versionName: "@VERSION@"
+    versionCode: @VERSION_CODE@
+    commit: @COMMIT@
+    sudo:
+      - apt-get update
+      - apt-get install -y nodejs npm python3 gcc make libc-dev pkg-config rustup openjdk-17-jdk-headless
+    output: native/src-tauri/gen/android/app/build/outputs/apk/universal/release/app-universal-release-unsigned.apk
+    build:
+      - export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
+      - export ANDROID_HOME=$$SDK$$ NDK_HOME=$$NDK$$
+      - sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - rustup default 1.96.0
+      - export PATH="$HOME/.cargo/bin:$PATH"
+      - rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android i686-linux-android
+      - bash tools/build-fdroid.sh
+    ndk: 28.2.13676358
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+UpdateCheckData: native/src-tauri/tauri.conf.json|"versionCode":\s*([0-9]+)|.|"version":\s*"([0-9.]+)"
+CurrentVersion: "@VERSION@"
+CurrentVersionCode: @VERSION_CODE@
