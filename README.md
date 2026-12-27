@@ -1,8 +1,6 @@
 # PlayGloss
 
-| Microsoft Store | SourceForge | Snap Store |
-|---|---|---|
-| [![Get PlayGloss from Microsoft Store](https://get.microsoft.com/images/en-us%20dark.svg)](https://apps.microsoft.com/detail/9MXZB6CL66CN) | [![Download PlayGloss from SourceForge](https://a.fsdn.com/con/app/sf-download-button)](https://sourceforge.net/projects/playgloss/files/latest/download) | [![Get PlayGloss from the Snap Store](https://snapcraft.io/en/dark/install.svg)](https://snapcraft.io/playgloss) |
+<a href="https://apps.microsoft.com/detail/9MXZB6CL66CN"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Get PlayGloss from Microsoft Store" height="48"></a> <a href="https://sourceforge.net/projects/playgloss/files/latest/download"><img src="https://a.fsdn.com/con/app/sf-download-button" alt="Download PlayGloss from SourceForge" height="48"></a> <a href="https://snapcraft.io/playgloss"><img src="https://snapcraft.io/en/dark/install.svg" alt="Get PlayGloss from the Snap Store" height="48"></a>
 
 **[Apply for the free PlayGloss relay over Tailscale](TAILSCALE.md)** · [Terms of Use for Signaling](TERMSOFUSEFORSIGNALING.md)
 
