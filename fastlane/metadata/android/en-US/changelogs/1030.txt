@@ -1,0 +1,2 @@
+PlayGloss 0.4.3
+Select either castle to move it without resetting the map. Discover a hidden Dino Run game with five customizable colors. Infinite mode now uses an original PlayGloss heart.

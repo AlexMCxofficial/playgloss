@@ -394,15 +394,38 @@ var PGQuizSetup = (function () {
         panels = panels.filter(([label]) => label !== "Timed Scores");
         panels.splice(1, 0, ["Map Settings", function () {
           note("Three correct answers in a row earn one adjacent hex after a 3-second wait. A miss resets the streak. Reach the rival castle or hold the most hexes when time runs out.");
-          var n = s.castles.length;
-          body.append(el("strong", "", n < 2 ? "Place " + s.teams[n].name + "’s castle" : "Both castles placed"));
-          body.append(PGQuiz.board(s, null, function (i) {
-            if (n === 2) s.castles = [];
-            if (!s.castles.includes(i)) s.castles.push(i);
-            commit();
-            show(currentTab);
-          }));
-          if (n === 2) note("Pick another hex to start over.");
+          let selected = s.castles.length === 1 ? 1 : 0;
+          const choices = el("div", "cp-tabs"), hint = el("p", "note"), area = el("div");
+          hint.setAttribute("role", "status");
+          const buttons = s.teams.map((team, k) => {
+            const b = button("Castle " + (k + 1) + " · " + team.name, () => choose(k));
+            b.classList.add("quiz-team");
+            b.style.setProperty("--team-color", team.color);
+            return b;
+          });
+          choices.append(...buttons);
+          body.append(choices, hint, area);
+          function choose(k) {
+            selected = k;
+            buttons[1].disabled = !s.castles.length;
+            buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === k));
+            s.castles.forEach((i, j) => area.firstChild.children[i].setAttribute("aria-pressed", j === k));
+            hint.textContent = "Select an open hex to " + (s.castles[k] == null ? "place " : "move ") + s.teams[k].name + "’s castle.";
+          }
+          function render() {
+            area.replaceChildren(PGQuiz.board(s, null, i => {
+              const other = s.castles.indexOf(i);
+              if (other >= 0) return choose(other);
+              const first = !s.castles.length;
+              s.castles[selected] = i;
+              if (first) selected = 1;
+              commit();
+              render();
+              area.firstChild.children[i].focus({preventScroll:true});
+            }));
+            choose(selected);
+          }
+          render();
         }]);
       } else panels.splice(panels.length - 1, 0, [mode === "gold" ? "Chest Loot" : mode === "terminal" ? "Crypto Loot" : "Fishing Loot", function () {
         editLoot(body, s, commit);

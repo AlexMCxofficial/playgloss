@@ -372,6 +372,17 @@
  $("direct-warning-status").textContent="The warning setting could not be saved.";
 }
 };
+ let taps=0,start=0;
+ $("build").onclick=()=>{
+ const now=performance.now(),status=$("build-status");
+ if(!taps||now-start>3000){start=now;taps=0;status.textContent="";}
+ if(++taps<7)return;
+ taps=0;
+ try{
+ localStorage.setItem("playgloss-dino","1");
+ status.textContent=" Dino Run unlocked on Home!";
+ }catch{status.textContent=" Could not save this setting.";}
+ };
  PGTheme.subscribe(paint);
  PGWallpaper.ready.then(paint);
  PGConfig.setupSettings($("settings-profiles"));

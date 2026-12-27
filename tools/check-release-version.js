@@ -30,6 +30,7 @@ if(bad.length){
  for(const[file,v]of Object.entries(found))problems.push(" "+file+":"+(v||"NOT FOUND"));
 }
 const code=tauri.bundle&&tauri.bundle.android&&tauri.bundle.android.versionCode;
+if(!readText("web/settings.html").includes('id="build">Build '+code+'<'))problems.push("About build must match Android versionCode.");
 const changelog="fastlane/metadata/android/en-US/changelogs/"+code+".txt";
 if(!Number.isInteger(code))problems.push("native/src-tauri/tauri.conf.json:bundle.android.versionCode is missing.");
 else if(!fs.existsSync(path.join(root,changelog)))problems.push("Android versionCode "+code+" has no store changelog("+changelog+").");

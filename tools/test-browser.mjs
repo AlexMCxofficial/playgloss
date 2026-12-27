@@ -31,6 +31,29 @@ async function test(server) {
   await new Promise(resolve => setTimeout(resolve, 500));
   if (requests !== 1) throw Error("Extra seat request");
   await transport.stop();
+  const open = page => new Promise(resolve => { frame.onload = resolve; frame.src = page + ".html"; });
+  await open("play");
+  const { PGQuiz, PGQuizSetup } = frame.contentWindow, settings = PGQuiz.defaults(24, "castle");
+  const root = frame.contentDocument.createElement("section");
+  PGQuizSetup.draw(root, settings, 24, () => PGQuiz.config(settings, 24));
+  root.querySelector("#quiz-setting-1").click();
+  const cell = i => root.querySelector(".castle-map").children[i].click();
+  cell(0); cell(48);
+  root.querySelector(".quiz-team").click();
+  cell(32);
+  if (String(settings.castles) !== "32,48") throw Error("Moving Castle 1 changed Castle 2");
+  cell(48); cell(11);
+  if (String(settings.castles) !== "32,11") throw Error("Selecting Castle 2 failed");
+  await open("settings");
+  for (let i = 0; i < 6; i++) get("build").click();
+  if (localStorage.getItem("playgloss-dino")) throw Error("Dino unlocked early");
+  get("build").click();
+  await open("index");
+  if (!get("dino").offsetWidth) throw Error("Dino missing from Home");
+  await open("dino");
+  if (get("parts").children.length !== 5 || !get("palette").querySelector(".cp")) throw Error("Dino colors missing");
+  get("disable").click();
+  if (localStorage.getItem("playgloss-dino") === "1") throw Error("Dino still enabled");
 }
 
 const origins = [], signal = createSignalingServer({ extraOrigins: origins, stunUrls: [] });
@@ -76,5 +99,5 @@ if (child.pid && child.exitCode === null && !child.signalCode) {
 }
 for (const server of [site, signal]) { server.close(); server.closeAllConnections(); }
 rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
-if (!passed) throw Error("Browser WebRTC join failed");
-console.log("ok  real WebRTC, encrypted join, approval, seat and tab focus");
+if (!passed) throw Error("Browser checks failed");
+console.log("ok  real WebRTC, encrypted join, approval, seat, tab focus, castle placement and Dino Run");

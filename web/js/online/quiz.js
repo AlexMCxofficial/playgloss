@@ -367,7 +367,7 @@ var PGQuiz=(function(){
  if(team)cell.style.backgroundColor=team.color;
  if(pick){
  cell.type="button";
- cell.disabled=!allowed||!owners&&s.castles.length===1&&castle>=0;
+ cell.disabled=!allowed;
  cell.onclick=()=>pick(i);
  }
  map.append(cell);

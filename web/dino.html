@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; form-action 'none'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dino Run · PlayGloss</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PlayGloss">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/mkv.js"></script>
+<script src="js/media.js"></script>
+<script src="js/theme.js"></script>
+<script src="js/wallpaper.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/pwa.js"></script>
+<script src="js/app.js"></script>
+<script src="js/color.js"></script>
+<style>
+main{width:min(100%,52rem);margin:auto;padding:1rem;gap:1rem}
+header,.controls{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;width:100%}
+h1{font-size:1.8rem;margin-right:auto}
+header a{text-decoration:none;font-size:1.6rem}
+#track{width:100%;border-radius:1rem;image-rendering:pixelated;cursor:pointer;touch-action:manipulation}
+.controls button{flex:1;min-height:48px;touch-action:none;user-select:none}
+#palette{width:min(100%,30rem);text-align:left}
+#parts button{flex:1;padding:0 .35rem}
+p{margin:0}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Dino Run</h1><strong id="score"></strong><a class="toggle" href="index.html" aria-label="Close">×</a></header>
+<canvas id="track" tabindex="0" width="360" height="126" aria-label="Desert run. Click, tap or press Space to jump."></canvas>
+<strong role="status" id="message">Jump to start</strong>
+<div class="controls"><button class="small act" id="jump">Jump ↑</button><button class="small" id="duck">Duck ↓</button></div>
+<p class="note">Click, tap or press Space to jump over cacti. Hold Duck or ↓ to dodge birds.</p>
+<section id="palette"><strong>Colors</strong><div class="cp-tabs" id="parts"></div></section>
+<button class="small" id="disable">Disable</button>
+</main>
+<script src="js/dino.js"></script>
+</body>
+</html>
