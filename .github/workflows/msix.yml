@@ -1,0 +1,85 @@
+name: Build Microsoft Store MSIX
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  msix:
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      MSIX_STORE_MANIFEST: ${{ vars.MSIX_STORE_MANIFEST }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Check Store configuration
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:MSIX_STORE_MANIFEST)) {
+            throw "Set the MSIX_STORE_MANIFEST repository variable using the approved Store package manifest."
+          }
+          python tools/test-msix.py
+          if ($LASTEXITCODE -ne 0) { throw "MSIX tests failed." }
+          python tools/prepare-msix.py --check
+          if ($LASTEXITCODE -ne 0) { throw "Invalid Store identity or version." }
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: native/package-lock.json
+      - name: Check release version
+        run: node tools/check-release-version.js
+      - name: Check release tag
+        if: github.event_name == 'release'
+        shell: pwsh
+        run: |
+          $version = node -p 'require("./package.json").version'
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw "Release tag does not match package version." }
+      - name: Run game tests
+        run: node tools/run-tests.js
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: native/src-tauri
+      - name: Install Tauri tools
+        working-directory: native
+        run: npm ci
+      - name: Build frontend assets for native tests
+        working-directory: native
+        run: npm run build:web
+      - name: Test native code
+        run: cargo test --locked --lib --manifest-path native/src-tauri/Cargo.toml
+      - name: Build Windows executable
+        working-directory: native
+        run: npx tauri build --no-bundle
+      - name: Package unsigned MSIX
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $version = node -p 'require("./package.json").version'
+          $stage = Join-Path $env:RUNNER_TEMP "playgloss-msix"
+          python tools/prepare-msix.py $stage
+          if ($LASTEXITCODE -ne 0) { throw "MSIX staging failed." }
+          $sdk = Join-Path ${env:ProgramFiles(x86)} "Windows Kits/10/bin"
+          $makeappx = Get-ChildItem "$sdk/*/x64/makeappx.exe" -File | Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          if (-not $makeappx) { throw "Windows SDK MakeAppx.exe not found." }
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          $output = Join-Path (Resolve-Path dist) "PlayGlossContributors.PlayGloss_${version}.0_x64__nedfkxpkzd11m.msix"
+          & $makeappx.FullName pack /d $stage /p $output /o
+          if ($LASTEXITCODE -ne 0) { throw "MakeAppx failed." }
+          python tools/prepare-msix.py $stage --verify $output
+          if ($LASTEXITCODE -ne 0) { throw "MSIX verification failed." }
+          Get-FileHash $output -Algorithm SHA256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PlayGloss-windows-msix
+          path: dist/*.msix
+          if-no-files-found: error
+          retention-days: 30
