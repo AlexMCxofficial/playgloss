@@ -6,6 +6,7 @@ import sys
 import tempfile
 import zipfile
 from pathlib import Path
+from urllib.parse import quote
 import unittest
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
@@ -65,8 +66,41 @@ class Tests(unittest.TestCase):
                 with zipfile.ZipFile(package, "a") as archive:
                     archive.writestr("AppxSignature.p7x", b"test signature")
                 with patch.object(sys, "argv", ["prepare-msix.py", "--verify", str(package)]):
-                    with self.assertRaisesRegex(ValueError, "unexpectedly signed"):
+                    with self.assertRaisesRegex(ValueError, "Unexpectedly signed"):
                         msix.main()
+
+    @patch.object(msix, "PUBLISHER_ID", msix.publisher_id("CN=Test Publisher"))
+    def test_makeappx_encoded_paths(self):
+        manifest, exe = msix.manifest(OLD.replace("ProgramFilesX64", "Local AppData"), "0.4.3.0")
+        with tempfile.TemporaryDirectory() as directory:
+            stage = Path(directory) / "stage"
+            target = stage.joinpath(*exe.parts)
+            target.parent.mkdir(parents=True)
+            target.write_bytes(b"test executable")
+            package = Path(directory) / "encoded.msix"
+
+            def write_package(payload=b"test executable", version="0.4.3.0", include_blockmap=True):
+                packed = ET.fromstring(ET.tostring(manifest))
+                packed.find(msix.q("Identity")).set("ResourceId", "")
+                packed.find(msix.q("Identity")).set("Version", version)
+                with zipfile.ZipFile(package, "w") as archive:
+                    archive.writestr("AppxManifest.xml", ET.tostring(packed))
+                    archive.writestr(quote(exe.as_posix()), payload)
+                    if include_blockmap:
+                        archive.writestr("AppxBlockMap.xml", "<test/>")
+
+            write_package()
+            self.assertIn("%20", quote(exe.as_posix()))
+            msix.verify_package(package, manifest, exe, stage)
+            write_package(payload=b"wrong executable")
+            with self.assertRaisesRegex(ValueError, "differs from the staged build"):
+                msix.verify_package(package, manifest, exe, stage)
+            write_package(version="0.4.4.0")
+            with self.assertRaisesRegex(ValueError, "identity mismatch: Version"):
+                msix.verify_package(package, manifest, exe, stage)
+            write_package(include_blockmap=False)
+            with self.assertRaisesRegex(ValueError, "Missing MSIX package entry: appxblockmap.xml"):
+                msix.verify_package(package, manifest, exe, stage)
 
     @patch.object(msix, "PUBLISHER_ID", msix.publisher_id("CN=Test Publisher"))
     def test_downgrade(self):

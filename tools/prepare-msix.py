@@ -7,6 +7,7 @@ import re
 import shutil
 import xml.etree.ElementTree as ET
 import zipfile
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 NS = "http://schemas.microsoft.com/appx/manifest/foundation/windows10"
@@ -85,6 +86,52 @@ def manifest(original, version):
     return root, exe
 
 
+def package_path(name):
+    return name.replace("\\", "/").casefold()
+
+
+def verify_package(path, expected, exe, stage=None):
+    with zipfile.ZipFile(path) as package:
+        names = {}
+        for item in package.infolist():
+            if item.is_dir():
+                continue
+            key = package_path(unquote(item.filename))
+            if key in names:
+                raise ValueError(f"Ambiguous package path: {key}")
+            names[key] = item
+        for required in ("appxmanifest.xml", "appxblockmap.xml", package_path(exe.as_posix())):
+            if required not in names:
+                raise ValueError(f"Missing MSIX package entry: {required}")
+        if "appxsignature.p7x" in names:
+            raise ValueError("Unexpectedly signed MSIX; Store upload must be unsigned.")
+        actual = ET.fromstring(package.read(names["appxmanifest.xml"]))
+        expected_identity = expected.find(q("Identity"))
+        identity = actual.find(q("Identity"))
+        if identity is None:
+            raise ValueError("Packed MSIX has no Identity element.")
+        for key, value in expected_identity.attrib.items():
+            if identity.get(key) != value:
+                raise ValueError(f"Packed MSIX identity mismatch: {key} (expected {value!r}, got {identity.get(key)!r})")
+        if identity.get("ResourceId", ""):
+            raise ValueError("Packed MSIX has an unexpected nonempty ResourceId.")
+        app_path = f"{q('Applications')}/{q('Application')}"
+        apps = actual.findall(app_path)
+        if len(apps) != 1:
+            raise ValueError(f"Expected one application, found {len(apps)}.")
+        app = apps[0]
+        for key, value in expected.find(app_path).attrib.items():
+            packed = app.get(key, "")
+            matches = package_path(packed) == package_path(value) if key == "Executable" else packed == value
+            if not matches:
+                raise ValueError(f"Packed MSIX application mismatch: {key} (expected {value!r}, got {packed!r})")
+        if stage is not None:
+            target = stage.joinpath(*exe.parts)
+            with package.open(names[package_path(exe.as_posix())]) as packed, target.open("rb") as source:
+                if hashlib.file_digest(packed, "sha256").digest() != hashlib.file_digest(source, "sha256").digest():
+                    raise ValueError("Packed executable differs from the staged build.")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("stage", type=Path, nargs="?")
@@ -100,18 +147,7 @@ def main():
         print(f"Store identity and version {version} verified.")
         return
     if args.verify:
-        with zipfile.ZipFile(args.verify) as package:
-            actual = ET.fromstring(package.read("AppxManifest.xml"))
-            expected_identity = root.find(q("Identity")).attrib
-            if actual.find(q("Identity")).attrib != expected_identity:
-                raise ValueError("Packed MSIX identity does not match.")
-            expected_app = root.find(f"{q('Applications')}/{q('Application')}").attrib
-            actual_app = actual.find(f"{q('Applications')}/{q('Application')}").attrib
-            if any(actual_app.get(k) != v for k, v in expected_app.items()):
-                raise ValueError("Packed MSIX application identity does not match.")
-            names = {name.replace("\\", "/").lower() for name in package.namelist()}
-            if exe.as_posix().lower() not in names or "appxblockmap.xml" not in names or "appxsignature.p7x" in names:
-                raise ValueError("Missing application/block map or unexpectedly signed MSIX.")
+        verify_package(args.verify, root, exe, args.stage)
         print(f"Verified unsigned {NAME}_{version}_x64__{PUBLISHER_ID}")
         return
     stage = args.stage
