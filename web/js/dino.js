@@ -102,6 +102,27 @@ function draw(){
  const score=Math.floor(d/10)+" m · Best "+best;
  if($("score").textContent!==score)$("score").textContent=score;
 }
+const cooldown=$("cooldown"),held=new Map(),stamina=$("stamina");
+cooldown.checked=read("-cooldown")!=="0";
+let left=5000,until=0,tick=0;
+function updateDuck(){
+ const now=performance.now();
+ if(cooldown.checked&&run&&duck){
+  left-=now-tick;
+  if(left<=0){until=now+5000+left;left=5000}
+ }
+ tick=now;
+ duck=held.size>0&&!y&&now>=until;
+ const wait=until>now;
+ const text=cooldown.checked?(wait?"Cooldown ":"Duck ")+(Math.ceil((wait?until-now:left)/100)/10).toFixed(1)+" s":"";
+ if(stamina.textContent!==text)stamina.textContent=text;
+}
+cooldown.onchange=()=>{
+ save("-cooldown",cooldown.checked?"1":"0");
+ left=5000;until=0;duck=false;
+ updateDuck();
+ track.focus({preventScroll:true});
+};
 function frame(t){
  const dt=Math.min(.032,(t-last)/1000),move=dt*Math.min(225,122+d/100);
  last=t;
@@ -113,7 +134,8 @@ function frame(t){
   x=360+Math.random()*80;
   bird=Math.random()<.4;
  }
- if(x<59&&x+15>37&&(bird?y<26&&(!duck||y>0):y<19)){
+ updateDuck();
+ if(x<59&&x+15>37&&(bird?!duck:y<19)){
   run=false;
   best=Math.max(best,Math.floor(d/10));
   save("-best",best);
@@ -124,6 +146,7 @@ function frame(t){
 }
 function jump(){
  if(!run){
+  left=5000;until=0;duck=false;
   run=true;
   d=y=0;
   x=245;
@@ -138,19 +161,47 @@ track.onclick=()=>{
  track.focus({preventScroll:true});
  jump();
 };
-$("jump").onclick=jump;
-$("duck").onkeydown=e=>{if(e.code==="Space"||e.key==="Enter")duck=true};
-$("duck").onkeyup=$("duck").onblur=()=>{duck=false};
-$("duck").onpointerdown=e=>{track.focus({preventScroll:true});e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);duck=true};
-$("duck").onlostpointercapture=window.onblur=()=>{duck=false};
-addEventListener("keydown",e=>{
- if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest("#palette,input,select,textarea"))return;
- if(e.key==="ArrowDown")duck=true;
- else if(e.key==="ArrowUp"||(e.code==="Space"||e.key===" ")&&!e.target.closest("a,button:not(#jump)")){
-  if(!e.repeat)jump();
- }else return;
+function labels(){
+ for(const id of ["jump","duck"]){
+  const keys=PGKeys.label(id);
+  $(id).textContent=(id==="jump"?"Jump":"Duck")+(keys?" · "+keys:"");
+ }
+}
+labels();
+addEventListener("pageshow",labels);
+addEventListener("storage",labels);
+$("jump").onclick=()=>{track.focus({preventScroll:true});jump()};
+const button=$("duck");
+function release(key){
+ held.delete(key);
+ updateDuck();
+}
+button.onpointerdown=e=>{
+ track.focus({preventScroll:true});
  e.preventDefault();
+ button.setPointerCapture(e.pointerId);
+ held.set(e.pointerId,"");
+ updateDuck();
+};
+button.onlostpointercapture=e=>release(e.pointerId);
+window.onblur=()=>{held.clear();updateDuck()};
+addEventListener("keydown",e=>{
+ if(e.defaultPrevented||e.target.closest("#palette,input,select,textarea,a,button:not(#jump,#duck)"))return;
+ const action=e.target===button&&[" ","Enter"].includes(e.key)?"duck":PGKeys.action(e,["jump","duck"]);
+ if(action!=="duck"&&action!=="jump")return;
+ e.preventDefault();
+ if(e.repeat)return;
+ if(action==="jump")jump();
+ else{
+  held.set(e.code||e.key,PGKeys.combo(e));
+  updateDuck();
+ }
 });
-addEventListener("keyup",e=>{if(e.key==="ArrowDown")duck=false});
+addEventListener("keyup",e=>{
+ release(e.code||e.key);
+ const mod=PGKeys.mods[e.key];
+ if(mod)for(const [key,combo] of held)if(combo.includes(mod+"+"))release(key);
+});
+updateDuck();
 draw();
 })();

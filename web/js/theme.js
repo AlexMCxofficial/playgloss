@@ -259,16 +259,9 @@ var PGTheme=(function(){
  shortcut.addEventListener("click",toggleExtreme);
  shortcut.setAttribute("aria-keyshortcuts","Control+e Meta+e");
  document.addEventListener("keydown",function(event){
- if(event.defaultPrevented||event.altKey||event.shiftKey||event.isComposing||document.querySelector("dialog[open]"))return;
+ if(event.defaultPrevented||event.altKey||event.shiftKey||event.isComposing||document.querySelector("dialog:modal"))return;
  var key=event.key.toLowerCase(),target=event.target;
  if(event.ctrlKey||event.metaKey){
- if(/^[biu]$/.test(key)&&target.matches("input")&&target.closest(".frow")){
- var button=target.closest(".frow").querySelector(".fmt."+key);
- if(!button)return;
- event.preventDefault();
- if(!event.repeat)button.click();
- return;
-}
  if(key!=="e")return;
 }else if(key!=="e"||!document.querySelector("[data-guest-theme]")||
  target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))return;

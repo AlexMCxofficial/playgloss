@@ -34,11 +34,15 @@ assert.equal(theme.get().tint,"#32abfe");
 assert.equal(colors.get("--glass-tint"),"rgba(50,171,254,0.86)");
 assert.equal(theme.get().transparency,99);
 events.DOMContentLoaded();
+const themeKey=events.keydown;
+load("keys",context);
 const clicks=[];
 const input={matches:()=>true,closest:()=>({querySelector:s=>({click:()=>clicks.push(s)})})};
 function key(key,extra){
  let prevented=false;
- events.keydown({key,target:input,ctrlKey:true,preventDefault(){prevented=true;},...extra});
+ const event={key,target:input,ctrlKey:true,preventDefault(){prevented=true;},...extra};
+ events.keydown(event);
+ if(!prevented)themeKey(event);
  return prevented;
 }
 for(const k of "biu")assert(key(k));
@@ -46,6 +50,10 @@ key("b",{repeat:true});
 assert(!key("i",{altKey:true}));
 assert(!key("u",{target:{matches:()=>false}}));
 assert.deepEqual(clicks,[".fmt.b",".fmt.i",".fmt.u"]);
+prefs.set("playgloss-keys",JSON.stringify({...vm.runInNewContext("PGKeys.defaults",context),b:["Alt+B","Ctrl+B"]}));
+assert(key("b",{ctrlKey:false,altKey:true}));
+assert(key("b"));
+assert(!key("b",{shiftKey:true}));
 assert(key("e"));
 assert.equal(theme.get().scheme,"extreme");
 assert(key("E",{ctrlKey:false,metaKey:true}));

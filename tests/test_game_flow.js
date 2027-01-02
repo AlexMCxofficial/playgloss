@@ -136,7 +136,7 @@ function sandbox(htmlFile,extra){
  }
  });
  const SHARED=["js/core/power.js","js/audio.js","js/vendor/nacl-fast.min.js","js/core/wheel.js","js/core/game.js","js/core/filter.js","js/profile.js","js/config.js"];
- await test("Gloss Flight accepts Space from the open panel and releases the shortcut on disposal",()=>{
+ await test("Gloss Flight accepts ArrowUp from the open panel and releases the shortcut on disposal",()=>{
  const listeners={},game=sandbox("play.html",{requestAnimationFrame:()=>1,cancelAnimationFrame(){}});
  Object.assign(game.page.doc,{
  querySelector:()=>null,
@@ -145,7 +145,7 @@ function sandbox(htmlFile,extra){
 });
  game.ctx.PGTheme={subscribe(){},get:()=>({}),setWallpaperPoster(){},contrast:()=>"#112233"};
  game.ctx.PGMedia={validId:()=>false,data:async()=>null};
- game.load(["js/color.js","js/wallpaper.js","js/online/quiz-view.js","js/online/quiz-flight.js"]);
+ game.load(["js/keys.js","js/color.js","js/wallpaper.js","js/online/quiz-view.js","js/online/quiz-flight.js"]);
  const flight=game.ctx.QuizFlight.create(),root=flight.el;
  root.isConnected=true;
  root.contains=()=>false;
@@ -161,11 +161,13 @@ function sandbox(htmlFile,extra){
  btn(root,"Custom").onclick();
  assert(!find(root,n=>n.className==="cp").hidden);
  for(const label of["Presets","Hex","RGB","Wheel"])assert(btn(root,label));
- const space=()=>listeners.keydown({key:" ",target:game.page.doc.body,preventDefault(){}});
- space();
+ const flap=(key="ArrowUp")=>listeners.keydown({key,target:game.page.doc.body,preventDefault(){}});
+ flap();
  assert(btn(root,"Start flight"));
  root.open=true;
- space();
+ flap(" ");
+ assert(btn(root,"Flap"));
+ flap();
  assert(btn(root,"Flap"));
  flight.dispose();
  assert(!listeners.keydown);

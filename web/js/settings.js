@@ -372,6 +372,64 @@
  $("direct-warning-status").textContent="The warning setting could not be saved.";
 }
 };
+ const keyBox=$("keybinds"),keyStatus=$("key-status");
+ function paintKeys(){
+ const map=PGKeys.read(),labels={b:"Bold",i:"Italic",u:"Underline",flight:"Jump in Gloss Flight",nav:"Toggle Navigation Bar"};
+ try{if(localStorage.getItem("playgloss-dino")==="1")Object.assign(labels,{jump:"Jump in Dino Run",duck:"Duck in Dino Run"})}catch{}
+ keyBox.replaceChildren();
+ function button(parent,text,fn){
+ const b=document.createElement("button");
+ b.type="button";b.className="small";b.textContent=text;b.onclick=fn;
+ parent.append(b);
+ return b;
+ }
+ function commit(next){
+ try{PGKeys.save(next);keyStatus.textContent="";paintKeys()}
+ catch{keyStatus.textContent="Could not save shortcuts."}
+ }
+ for(const [action,label] of Object.entries(labels)){
+ const row=document.createElement("div"),name=document.createElement("span"),group=document.createElement("div");
+ row.className="setrow";name.className="setlabel";name.textContent=label;group.className="row";
+ row.append(name,group);keyBox.append(row);
+ for(const key of map[action]){
+ button(group,key+" ×",()=>commit({...map,[action]:map[action].filter(k=>k!==key)})).setAttribute("aria-label","Remove "+key+" from "+label);
+ }
+ const add=button(group,"Add",()=>{
+ add.focus();
+ add.textContent="Press keys…";
+ keyStatus.textContent="";
+ let held="";
+ function stop(){
+ add.textContent="Add";
+ add.onkeydown=add.onkeyup=add.onblur=null;
+ }
+ function assign(key){
+ stop();
+ const shared=["Space","ArrowUp"].includes(key)&&["jump","flight"].includes(action);
+ const other=action==="jump"?"flight":"jump";
+ if(Object.entries(map).some(([id,list])=>(!shared||id!==other)&&list.includes(key))||["Ctrl+E","Meta+E","F11"].includes(key)){
+ keyStatus.textContent=key+" is already assigned.";return;
+ }
+ commit({...map,[action]:[...map[action],key]});
+ }
+ add.onblur=stop;
+ add.onkeydown=e=>{
+ e.preventDefault();e.stopPropagation();
+ if(e.repeat)return;
+ if(e.key==="Escape"||e.key==="Tab")return stop();
+ const key=PGKeys.combo(e);
+ if(PGKeys.mods[e.key])held=key;
+ else if(key)assign(key);
+ };
+ add.onkeyup=e=>{if(held&&PGKeys.mods[e.key])assign(held)};
+ });
+ add.setAttribute("aria-label","Add shortcut for "+label);
+ }
+ button(keyBox,"Restore defaults",()=>commit(PGKeys.defaults));
+ }
+ paintKeys();
+ window.addEventListener("pageshow",paintKeys);
+ window.addEventListener("storage",e=>{if(!e.key||["playgloss-dino","playgloss-keys"].includes(e.key))paintKeys()});
  let taps=0,start=0;
  $("build").onclick=()=>{
  const now=performance.now(),status=$("build-status");
@@ -380,6 +438,7 @@
  taps=0;
  try{
  localStorage.setItem("playgloss-dino","1");
+ paintKeys();
  status.textContent=" Dino Run unlocked on Home!";
  }catch{status.textContent=" Could not save this setting.";}
  };

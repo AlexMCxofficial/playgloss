@@ -114,14 +114,15 @@ var QuizFlight=(function(){
  skyContext.scale(sky.width/WIDTH,sky.height/HEIGHT);
 
  canvas.tabIndex=0;
- canvas.setAttribute("aria-label","Flight controls.Press Space or Up to flap.");
+ const keys=PGKeys.label("flight"),hint="Tap"+(keys?" or press "+keys:"")+" to fly through 100 gates.";
+ canvas.setAttribute("aria-label","Flight controls. "+hint);
  result.setAttribute("role","status");
  result.append(heading,finalScore,medal);
  result.hidden=true;
  stage.append(canvas,result);
  var controls=el("div","quiz-flight-controls");
  controls.append(button,score);
- root.append(el("summary","","Play Gloss Flight"),el("p","note","Tap or press Space to fly through 100 gates."),stage,controls);
+ root.append(el("summary","","Play Gloss Flight"),el("p","note",hint),stage,controls);
  score.textContent="0/"+GOAL;
  var key="playgloss-flight",prefs={},picture,pipe,source;
  try{var saved=JSON.parse(localStorage.getItem(key));if(saved&&typeof saved==="object")prefs=saved;}catch(e){}
@@ -271,8 +272,7 @@ var QuizFlight=(function(){
  activate();
 });
  function fly(event){
- if(!root.open||!root.isConnected||event.defaultPrevented||event.ctrlKey||event.metaKey||event.altKey||
- document.querySelector("dialog[open]")||(event.key!==" "&&event.code!=="Space"&&event.key!=="ArrowUp"))return;
+ if(!root.open||!root.isConnected||event.defaultPrevented||document.querySelector("dialog:modal")||PGKeys.action(event,["flight"])!=="flight")return;
  var target=event.target;
  if(target.isContentEditable||options.contains(target)||target===root.children[0]||(!root.contains(target)&&target.closest("input,textarea,select,button,a,summary")))return;
  event.preventDefault();

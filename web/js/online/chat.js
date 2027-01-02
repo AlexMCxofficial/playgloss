@@ -22,18 +22,17 @@ function QuizChat(info, send) {
   input.setAttribute("autocorrect", "off");
   input.onkeydown = function (e) {
     if (e.isComposing) return;
-    var i = ["b", "i", "u"].indexOf(e.key.toLowerCase());
-    if ((e.ctrlKey || e.metaKey) && i >= 0) {
-      e.preventDefault();
-      if (!e.repeat) styles[i].click();
-    } else if (e.key === "Enter") { e.preventDefault(); submit.click(); }
+    if (["b","i","u"].includes(PGKeys.action(e))) return;
+    if (e.key === "Enter") { e.preventDefault(); submit.click(); }
   };
   log.setAttribute("role", "log");
   status.setAttribute("role", "status");
   tools.append(cancel);
   composer.append(input, submit);
   var top = el("div", "chat-top");
-  top.append(channels, button("Close", () => dialog.close()));
+  var wide = matchMedia("(min-width: 64rem)"), side = true;
+  var mode = button("Pop out", () => { side = !side; layout(true); });
+  top.append(channels, mode, button("Close", hide));
   dialog.setAttribute("aria-label", "Room chat");
   dialog.append(top, log, status, tools, composer,
     el("small", "note", "Don't type any sensitive information in this chat."));
@@ -41,7 +40,32 @@ function QuizChat(info, send) {
   document.body.append(dialog);
   reset();
 
+  wide.addEventListener("change", resize);
+  resize();
+
+  function hide() {
+    dialog.close();
+    document.body.classList.remove("chat-side");
+    open.hidden = false;
+  }
+
+  function resize() { layout(wide.matches && side); }
+
+  function layout(visible) {
+    hide();
+    mode.hidden = !wide.matches;
+    mode.textContent = side ? "Pop out" : "Dock";
+    if (!visible) return;
+    if (wide.matches && side) {
+      document.body.classList.add("chat-side");
+      open.hidden = true;
+      dialog.open = true;
+      paint();
+    } else show();
+  }
+
   function show() {
+    if (wide.matches && side) return layout(true);
     dialog.showModal();
     paint();
     if (!muted) input.focus();
@@ -117,7 +141,8 @@ function QuizChat(info, send) {
   function receive(event) {
     if (event.closed) {
       clearTimeout(timeout);
-      logs.clear(); reset(); log.replaceChildren(); dialog.close(); dialog.remove(); open.remove();
+      wide.removeEventListener("change", resize);
+      logs.clear(); reset(); log.replaceChildren(); hide(); dialog.remove(); open.remove();
       return;
     }
     if (event.error || event.ack) {

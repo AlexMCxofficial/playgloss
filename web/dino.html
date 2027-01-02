@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="css/style.css">
 <script src="js/mkv.js"></script>
 <script src="js/media.js"></script>
-<script src="js/theme.js"></script>
+<script src="js/keys.js"></script><script src="js/theme.js"></script>
 <script src="js/wallpaper.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/pwa.js"></script>
@@ -37,11 +37,13 @@ p{margin:0}
 <body>
 <main>
 <header><h1>Dino Run</h1><strong id="score"></strong><a class="toggle" href="index.html" aria-label="Close">×</a></header>
-<canvas id="track" tabindex="0" width="360" height="126" aria-label="Desert run. Click, tap or press Space to jump."></canvas>
+<canvas id="track" tabindex="0" width="360" height="126" aria-label="Desert run. Jump over cacti and duck under birds."></canvas>
 <strong role="status" id="message">Jump to start</strong>
-<div class="controls"><button class="small act" id="jump">Jump ↑</button><button class="small" id="duck">Duck ↓</button></div>
-<p class="note">Click, tap or press Space to jump over cacti. Hold Duck or ↓ to dodge birds.</p>
-<section id="palette"><strong>Colors</strong><div class="cp-tabs" id="parts"></div></section>
+<div class="controls"><button class="small act" id="jump">Jump</button><button class="small" id="duck">Duck</button></div>
+<p class="note">Jump over cacti. You must duck under birds. <span id="stamina"></span></p>
+<section id="palette"><label><input id="cooldown" type="checkbox" checked> Duck cooldown</label>
+<p class="note">Use 5 seconds of ducking across any number of holds, then wait 5 seconds.</p>
+<strong>Colors</strong><div class="cp-tabs" id="parts"></div></section>
 <button class="small" id="disable">Disable</button>
 </main>
 <script src="js/dino.js"></script>

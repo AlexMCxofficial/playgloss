@@ -196,7 +196,7 @@ Which file lists third-party materials?|CREDITS.md|PRIVACY.md|index.html|sw.js
 Which tools process media locally?|Mediabunny and omggif|WordNet and Lato|GitHub and Cloudflare|Fira Code and JetBrains Mono
 Who decides which features to build?|PlayGloss Contributors|Font designers|Hosting provider|Wallpaper sites
 What must copies include under MIT?|Copyright and permission notices|Player list|Installers|A paid subscription
-Which year appears in the MIT notice?|2026|2020|2024|2030
+Which years appear in the MIT notice?|2026-2027|2020|2024|2030
 What warranty does MIT provide?|None|One year|Lifetime|Thirty days`,
     rules: `What does a successful retry earn?|Half a point|One point|Two points|Zero
 How many choices does each question offer?|Four|Two|Three|Five

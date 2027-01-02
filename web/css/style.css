@@ -916,8 +916,12 @@ body[data-guest-theme] .bar-end{margin-inline-start:auto}
 .docs-article code{overflow-wrap:anywhere}
 .docs-article pre{max-width:100%;overflow:auto}
 
+.chat-side{padding-inline-end:22rem}
+.chat-side .room-chat[open]{position:fixed;inset:1rem 1rem 1rem auto;margin:0;width:21rem;height:auto;max-height:none}
 .room-chat{text-align:start;width:min(30rem,96vw);max-width:96vw;padding:1rem;border:1px solid var(--border);border-radius:1rem;background:var(--bg);color:var(--fg)}
 .room-chat[open]{display:flex;flex-direction:column;gap:.6rem;height:min(38rem,92vh);height:min(38rem,92dvh)}
+.chat-side .room-chat>.chat-top{flex-wrap:wrap;justify-content:flex-end}
+.chat-side .room-chat select{flex-basis:100%}
 .room-chat::backdrop{background:#0008}
 .room-chat .note,.room-chat .row{margin:0}
 .room-chat .note:empty{display:none}

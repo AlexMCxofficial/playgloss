@@ -9,4 +9,4 @@ These terms apply to hosts and guests using the optional [PlayGloss relay over T
 5. **Privacy and third parties.** We use your application email and Tailscale sharing information to manage access. Read the [PlayGloss privacy notice](PRIVACY.md). Tailscale Inc. operates its own service under its [terms and privacy policies](https://tailscale.com/legal).
 6. **Responsibility.** You are responsible for your conduct and the content you share. To the extent permitted by applicable law, PlayGloss Contributors are not liable for damage caused by your misuse of the service. These terms do not limit rights or remedies that cannot legally be excluded.
 
-Copyright © 2026 PlayGloss Contributors
+Copyright © 2026-2027 PlayGloss Contributors

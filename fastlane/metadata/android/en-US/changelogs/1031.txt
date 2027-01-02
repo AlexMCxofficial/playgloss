@@ -1,0 +1,4 @@
+PlayGloss 0.4.4
+Customize formatting and game shortcuts in General settings.
+Duck under birds with Shift in Dino Run. Manage five seconds of duck time or turn off the cooldown in the color panel.
+Keep chat beside the lobby and game on large screens, or close it for more space.

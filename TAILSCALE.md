@@ -62,6 +62,6 @@ You need a reliable Internet connection, a non-temporary email address and a com
 - Speed and latency vary by location. If our relay is offline, the host can choose **Use defaults → Save** and create a new room. Send the new invite to everyone. Rooms never switch services automatically.
 - Report bugs through [GitHub Issues](https://github.com/AlexMCxofficial/playgloss/issues). Remove private details first. Follow the [security policy](SECURITY.md) for security reports.
 
-Copyright © 2026 PlayGloss Contributors
+Copyright © 2026-2027 PlayGloss Contributors
 
 PlayGloss is independent of Cloudflare, Tailscale Inc. and other third parties. They do not sponsor or endorse PlayGloss.

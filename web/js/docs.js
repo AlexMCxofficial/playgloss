@@ -235,6 +235,13 @@
  P.subscribe(renderResults);
  sidebar.addEventListener("click",function(e){if(e.target.closest("a[href]")&&!P.isWide())setDrawer(false);});
  document.addEventListener("keydown",function(e){
+ if(!e.defaultPrevented&&!sidebar.hidden&&PGKeys.action(e,["nav"])){
+ e.preventDefault();
+ if(e.repeat)return;
+ if(P.isWide())P.setOpen(!P.open());
+ else setDrawer(!drawerOpen,drawerOpen);
+ return;
+ }
  if(e.key==="Escape"&&drawerOpen){setDrawer(false,true);return;}
  if(e.key==="Tab"&&drawerOpen){
  var f=Array.prototype.filter.call(sidebar.querySelectorAll("a[href],button,input"),function(x){return!x.closest("[hidden]")&&!x.disabled;});
